@@ -16,7 +16,9 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
 import type { ContactLogContent } from "./communication-record";
 import { DENIED, NOT_FOUND, fail, id, seoulDate, type Fail, type Row } from "./org/common";
 import { storeContext } from "./org/context";
-import * as notes from "./org/notes";
+import * as Records from "./org/records";
+import type { RecordSource, StoredEvidence } from "./org/records";
+import * as Notes from "./org/notes";
 export { noteSnapshotText } from "./org/notes";
 
 export { seoulDate, type Fail };
@@ -222,9 +224,6 @@ export type TimelineFilter = { siteIds?: string[]; includeStudy?: boolean; from?
   order?: "asc" | "desc"; cursor?: { date: string; key: string }; limit?: number };
 /** Owner link set by the CRA: a project member, a confirmed external person, or neither (stated but unlinked, or unassigned). */
 export type OwnerChoice = { member: string | null; external: boolean };
-/** The product's calendar day for system timestamps and overdue checks (Korea). */
-/** A record's copy of a cited evidence record; `record` when it was borrowed from an approved record (rec-<id>:ev-NNNN). */
-type StoredEvidence = RecordEvidence & { record?: string };
 /** A shared AI answer's evidence: the exact registered version and location the conversation cited (never the private conversation). */
 export type QaPin = { versionId: string; sha256: string; documentName: string; location: string; reference: string };
 /** F1: an uncited source of a Mira snapshot (connected to its conversation) and the author's coverage; stored with the pins, never shown. */
@@ -233,7 +232,6 @@ export type QaCoverage = { coverage: { sites?: string[]; unblinded?: boolean } }
 type QaEvidence = QaPin | QaDependency | QaCoverage;
 export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; ok: boolean; title?: string | null; summary?: string | null; categories?: string[]; tags?: string[];
   infoType?: string | null; sites?: string[]; meta?: unknown };
-type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
 
 /** A transcription still marked running after this long belonged to a lost invocation. */
 const STALE_TRANSCRIPTION_MS = 20 * 60_000;
@@ -553,7 +551,7 @@ export class OrganizationStore extends DurableObject<Env> {
    */
   async myWork(actor: string) {
     if (!this.#s.orgRole(actor)) return DENIED;
-    const asOf = this.#asOf(), soon = new Date(Date.parse(`${asOf}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
+    const asOf = Records.asOfNow(this.#s), soon = new Date(Date.parse(`${asOf}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
     const CAP = 200;
     const projects = this.#sql<{ id: string; name: string }>("SELECT p.id, p.name FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? ORDER BY p.name", actor);
     const mine: Record<string, unknown>[] = [], unlinked: Record<string, unknown>[] = [], proposals: Record<string, unknown>[] = [];
@@ -561,26 +559,26 @@ export class OrganizationStore extends DurableObject<Env> {
     const due = (d: unknown) => (typeof d === "string" ? d : null);
     for (const p of projects) {
       const project = { id: p.id, name: p.name };
-      const w = this.#recordWhere(actor, p.id, { kinds: ["action", "issue", "milestone"], open: true, owner: actor });
+      const w = Records.recordWhere(this.#s, actor, p.id, { kinds: ["action", "issue", "milestone"], open: true, owner: actor });
       if (!w) continue;
       const rows = this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ORDER BY r.due_date IS NULL, r.due_date, r.id LIMIT ?`, ...w.args, CAP + 1);
       if (rows.length > CAP) truncated = true;
       for (const r of rows.slice(0, CAP)) {
         const d = due(r.due_date);
-        mine.push({ project, ...this.#timelineRecord(r), date: d, when: !d ? "undated" : d < asOf ? "overdue" : d <= soon ? "soon" : "later" });
+        mine.push({ project, ...Records.timelineRecord(this.#s, r), date: d, when: !d ? "undated" : d < asOf ? "overdue" : d <= soon ? "soon" : "later" });
       }
       if (projectAllows(w.member.role, "record.approve")) {
         const sites = w.member.sites;
-        const u = this.#recordWhere(actor, p.id, { kinds: ["action", "issue"], open: true, ...(sites.length ? { siteIds: sites, includeStudy: true } : {}) })!;
+        const u = Records.recordWhere(this.#s, actor, p.id, { kinds: ["action", "issue"], open: true, ...(sites.length ? { siteIds: sites, includeStudy: true } : {}) })!;
         u.where.push("r.owner_member IS NULL", "COALESCE(json_extract(r.content, '$.ownerExternal'), 0) = 0", "COALESCE(json_extract(r.content, '$.assignment'), '') <> 'proposed'");
         const urows = this.#sql(`SELECT r.* FROM records r WHERE ${u.where.join(" AND ")} ORDER BY r.due_date IS NULL, r.due_date, r.id LIMIT ?`, ...u.args, CAP + 1);
         if (urows.length > CAP) truncated = true;
-        for (const r of urows.slice(0, CAP)) unlinked.push({ project, ...this.#timelineRecord(r), date: due(r.due_date) });
+        for (const r of urows.slice(0, CAP)) unlinked.push({ project, ...Records.timelineRecord(this.#s, r), date: due(r.due_date) });
       }
-      const pr = this.#recordWhere(actor, p.id, { status: "proposed" })!;
+      const pr = Records.recordWhere(this.#s, actor, p.id, { status: "proposed" })!;
       const prow = this.#sql(`SELECT r.* FROM records r WHERE ${pr.where.join(" AND ")} ORDER BY r.proposed_at DESC LIMIT ?`, ...pr.args, CAP + 1);
       if (prow.length > CAP) truncated = true;
-      for (const r of prow.slice(0, CAP)) proposals.push({ project, ...this.#timelineRecord(r), conversationId: String(r.conversation_id), proposedAt: Number(r.proposed_at) });
+      for (const r of prow.slice(0, CAP)) proposals.push({ project, ...Records.timelineRecord(this.#s, r), conversationId: String(r.conversation_id), proposedAt: Number(r.proposed_at) });
     }
     const rank = { overdue: 0, soon: 1, later: 2, undated: 3 } as Record<string, number>;
     mine.sort((a, b) => rank[String(a.when)]! - rank[String(b.when)]! || String(a.date ?? "").localeCompare(String(b.date ?? "")));
@@ -731,8 +729,17 @@ export class OrganizationStore extends DurableObject<Env> {
     const a = this.#s.requireProject(actor, projectId, "doc.register");
     return !a ? NOT_FOUND : a === "denied" ? DENIED : { ok: true as const };
   }
-  /** The recording titles behind audio versions (display only; access is decided by the caller). */
-  #recordingTitle(versionId: string) { return this.#one<{ title: string }>("SELECT title FROM recordings WHERE version_id = ?", versionId)?.title ?? null; }
+  async proposeRecord(userId: string, conversationId: string, p: { kind: string; content: unknown; evidence: RecordEvidence[]; runId: string; updates?: string | null; change?: string | null }) { return Records.proposeRecord(this.#s, userId, conversationId, p); }
+  async conversationRecords(userId: string, conversationId: string) { return Records.conversationRecords(this.#s, userId, conversationId); }
+  async decideRecord(actor: string, recordId: string, d: { action: "approve" | "reject"; content?: unknown; scope?: "project" | "site"; siteId?: string | null;
+    siteIds?: string[]; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean; owner?: OwnerChoice; issue?: string | null; tracks?: { record: string; item: number }[] }) { return Records.decideRecord(this.#s, actor, recordId, d); }
+  async assignRecord(actor: string, recordId: string, a: OwnerChoice & { revision: number }) { return Records.assignRecord(this.#s, actor, recordId, a); }
+  async listRecords(actor: string, projectId: string, f: RecordFilter = {}) { return Records.listRecords(this.#s, actor, projectId, f); }
+  async agentRecords(userId: string, conversationId: string, q: { query?: string; sites?: string[]; from?: string; to?: string; methods?: string[]; kinds?: string[]; states?: string[];
+    open?: boolean; dueBefore?: string; limit?: number }) { return Records.agentRecords(this.#s, userId, conversationId, q); }
+  async recordHistory(actor: string, recordId: string) { return Records.recordHistory(this.#s, actor, recordId); }
+  async getRecord(actor: string, recordId: string) { return Records.getRecord(this.#s, actor, recordId); }
+  async recordEvidence(actor: string, recordId: string, reference: string) { return Records.recordEvidence(this.#s, actor, recordId, reference); }
 
   /**
    * A recording uploaded through Communications or attached in a conversation. Access (who may open it) is chosen separately from the
@@ -925,7 +932,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const rec = this.#sql<{ version_id: string; title_source: string }>(`SELECT version_id, title_source FROM recordings WHERE transcript_version_id IN (${sources.map(() => "?").join(",") || "NULL"})
       OR version_id IN (SELECT json_extract(meta, '$.transcript.audio.versionId') FROM versions WHERE id IN (${sources.map(() => "?").join(",") || "NULL"}))`, ...sources, ...sources);
     if (rec.length !== 1) return fail(400, rec.length ? "this conversation has several recordings: describe them in your reply" : "this conversation has no recording transcript");
-    const s = this.#suggestedSites(c.project_id, { sites: d.sites, mentionedSites: d.mentionedSites } as unknown as AnyContent, []);
+    const s = Records.siteSuggestions(this.#s, c.project_id, { sites: d.sites, mentionedSites: d.mentionedSites } as unknown as AnyContent, []);
     const title = (d.title ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
     const applyTitle = !!title && rec[0]!.title_source !== "user";
     this.#sql("UPDATE recordings SET suggested = ?, title = CASE WHEN ? THEN ? ELSE title END, title_source = CASE WHEN ? THEN 'ai' ELSE title_source END, updated_at = ? WHERE version_id = ?",
@@ -985,14 +992,14 @@ export class OrganizationStore extends DurableObject<Env> {
   // answer is explicitly published to the project or one site; shared AI answers are snapshots with version-pinned evidence, never the
   // private conversation, and every reader of a snapshot must be able to read every pinned source.
 
-  async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) { return notes.createNote(this.#s, actor, x); }
-  async updateNote(actor: string, id: string, x: { title?: string; body?: string; categories?: string[]; tags?: string[]; infoType?: string | null; pinned?: boolean; retrieval?: "auto" | "never"; deleted?: boolean }) { return notes.updateNote(this.#s, actor, id, x); }
-  async listNotes(actor: string, f: { projectId?: string | null; scopes?: string[]; siteIds?: string[]; category?: string; query?: string; mine?: boolean; cursor?: { at: number; id: string } | null; limit?: number }) { return notes.listNotes(this.#s, actor, f); }
-  noteViewPublic(actor: string, n: Row) { return notes.noteViewPublic(this.#s, actor, n); }
-  async agentNotes(actor: string, conversationId: string, f: { query?: string; sites?: string[]; personal?: boolean }) { return notes.agentNotes(this.#s, actor, conversationId, f); }
-  async discardNoteSnapshot(actor: string, versionId: string) { return notes.discardNoteSnapshot(this.#s, actor, versionId); }
-  async noteForSnapshot(actor: string, id: string) { return notes.noteForSnapshot(this.#s, actor, id); }
-  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, expectedRevision: number) { return notes.registerNoteSnapshot(this.#s, actor, noteId, documentId, versionId, v, expectedRevision); }
+  async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) { return Notes.createNote(this.#s, actor, x); }
+  async updateNote(actor: string, id: string, x: { title?: string; body?: string; categories?: string[]; tags?: string[]; infoType?: string | null; pinned?: boolean; retrieval?: "auto" | "never"; deleted?: boolean }) { return Notes.updateNote(this.#s, actor, id, x); }
+  async listNotes(actor: string, f: { projectId?: string | null; scopes?: string[]; siteIds?: string[]; category?: string; query?: string; mine?: boolean; cursor?: { at: number; id: string } | null; limit?: number }) { return Notes.listNotes(this.#s, actor, f); }
+  noteViewPublic(actor: string, n: Row) { return Notes.noteViewPublic(this.#s, actor, n); }
+  async agentNotes(actor: string, conversationId: string, f: { query?: string; sites?: string[]; personal?: boolean }) { return Notes.agentNotes(this.#s, actor, conversationId, f); }
+  async discardNoteSnapshot(actor: string, versionId: string) { return Notes.discardNoteSnapshot(this.#s, actor, versionId); }
+  async noteForSnapshot(actor: string, id: string) { return Notes.noteForSnapshot(this.#s, actor, id); }
+  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, expectedRevision: number) { return Notes.registerNoteSnapshot(this.#s, actor, noteId, documentId, versionId, v, expectedRevision); }
 
   #qaParticipant(threadId: string, userId: string) { return this.#one<{ role: string; pending: number; last_read_seq: number }>("SELECT role, pending, last_read_seq FROM qa_participants WHERE thread_id = ? AND user_id = ?", threadId, userId); }
   #qaReadable(actor: string, t: Row) {
@@ -1231,7 +1238,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (x.scope === "site" && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId ?? "", String(t.project_id))) return fail(400, "unknown site");
     const pins = this.#qaPins(threadId);
     if (pins.some((p) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p.versionId)?.blinded)) return fail(409, "answers resting on blinded sources stay with their participants");
-    const constraint = this.#accessConstraint([...new Set(pins.map((p) => p.versionId))].map((versionId) => ({ versionId, name: "", visibility: "project" as const, siteId: null, site: null, blinded: false, taskUpload: false })));
+    const constraint = Records.accessConstraint(this.#s, [...new Set(pins.map((p) => p.versionId))].map((versionId) => ({ versionId, name: "", visibility: "project" as const, siteId: null, site: null, blinded: false, taskUpload: false })));
     if (!constraint) return fail(400, "the cited sources span several sites: publish separate site answers");
     if (constraint.kind === "site" && (x.scope !== "site" || x.siteId !== constraint.siteId)) return fail(400, "the cited sources are site-restricted: publish to that site");
     // An answer made under a narrower coverage (one site's records; unblinded information) is published no wider than that coverage.
@@ -1374,7 +1381,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async agentQa(actor: string, conversationId: string, f: { query?: string; sites?: string[] }) {
     const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
     if (!c || c.user_id !== actor) return NOT_FOUND;
-    const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: notes.siteIdsByName(this.#s, c.project_id, f.sites ?? []), query: f.query, limit: 8 });
+    const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: Notes.siteIdsByName(this.#s, c.project_id, f.sites ?? []), query: f.query, limit: 8 });
     if (!r.ok) return r;
     if (r.threads.length) this.#s.audit(actor, "qa.agent_read", c.project_id, conversationId, { threads: r.threads.map((t) => t.id), sites: [...new Set(r.threads.filter((t) => t.visibility === "site" && t.site).map((t) => t.site!.id))] });
     const out = [];
@@ -1468,7 +1475,7 @@ export class OrganizationStore extends DurableObject<Env> {
   /** Explicit retry of an interrupted or failed organization (the user's choice; nothing repeats automatically). */
   async retryEnrichment(actor: string, kind: "note" | "qa", id: string) {
     const row = kind === "note" ? this.#one("SELECT * FROM notes WHERE id = ?", id) : this.#one("SELECT * FROM qa_threads WHERE id = ?", id);
-    if (!row || !(kind === "note" ? notes.noteReadable(this.#s, actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
+    if (!row || !(kind === "note" ? Notes.noteReadable(this.#s, actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
     if (row.enrich_status !== "interrupted" && row.enrich_status !== "failed") return fail(409, "organization is not interrupted or failed");
     // Usable once the interrupted run's bookings are recorded (otherwise its open booking would refuse the new one as a duplicate).
     // Recovery runs (best effort, for everything); the retry waits only for this item's own open bookings (unrelated failures never block it).
@@ -1516,7 +1523,7 @@ export class OrganizationStore extends DurableObject<Env> {
 
   #visitRow(actor: string, milestoneId: string) {
     const r = this.#one("SELECT * FROM records WHERE id = ? AND kind = 'milestone' AND status = 'approved' AND target_id IS NULL", milestoneId);
-    if (!r || !this.#recordReadable(actor, r)) return null;
+    if (!r || !Records.recordReadable(this.#s, actor, r)) return null;
     const c = JSON.parse(String(r.content)) as Record<string, unknown>;
     if (c.level !== "site") return null;
     return { r, c };
@@ -1577,7 +1584,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (rules.source?.versionId) {
       const src = this.#s.canRead(actor, rules.source.versionId);
       if (!src || (src.doc.scope !== "organization" && src.doc.project_id !== projectId)) return fail(400, "the cited source is not a document of this project that you can open");
-      if (!this.#projectWide(projectId, rules.source.versionId)) return fail(409, "the cited source is not readable by every project member (site-restricted, personal or blinded): cite a project-wide document");
+      if (!Records.projectWide(this.#s, projectId, rules.source.versionId)) return fail(409, "the cited source is not readable by every project member (site-restricted, personal or blinded): cite a project-wide document");
       rules = { ...rules, source: { ...rules.source, documentName: String(src.version.name) } };
     }
     const now = Date.now();
@@ -1598,18 +1605,18 @@ export class OrganizationStore extends DurableObject<Env> {
     const events = this.#visitEvents(String(r.id));
     const actual = typeof c.actualDate === "string" ? c.actualDate : null;
     const planned = (c.revisedPlannedDate as string | null) ?? (c.plannedDate as string | null) ?? null;
-    return { ...this.#timelineRecord(r), date: actual ?? planned, actualDate: actual, plannedDate: (c.plannedDate as string | null) ?? null, revisedPlannedDate: (c.revisedPlannedDate as string | null) ?? null,
+    return { ...Records.timelineRecord(this.#s, r), date: actual ?? planned, actualDate: actual, plannedDate: (c.plannedDate as string | null) ?? null, revisedPlannedDate: (c.revisedPlannedDate as string | null) ?? null,
       phase: actual ? "after" : planned && planned < asOf ? "overdue_visit" : "upcoming", events,
       deadlines: visitDeadlines(actual, rules, events, asOf, this.#deadlineContext(String(r.project_id), this.#one<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ? LIMIT 1", String(r.id))?.site_id ?? null)),
       links: this.#sql<{ purpose: string; n: number }>("SELECT purpose, COUNT(*) AS n FROM visit_links WHERE milestone_id = ? GROUP BY purpose", String(r.id)) };
   }
   /** Visits (site-level visit milestones the reader may see) around the as-of date, with their report deadlines. */
   async monitoringOverview(actor: string, projectId: string, f: { siteIds?: string[]; from?: string | null; to?: string | null } = {}) {
-    const w = this.#recordWhere(actor, projectId, { kinds: ["milestone"], siteIds: f.siteIds });
+    const w = Records.recordWhere(this.#s, actor, projectId, { kinds: ["milestone"], siteIds: f.siteIds });
     if (!w) return NOT_FOUND;
     w.where.push("json_extract(r.content, '$.level') = 'site'", "(json_extract(r.content, '$.visitType') IN ('SIV', 'MV', 'COV') OR json_extract(r.content, '$.category') = 'site_visit')",
       "json_extract(r.content, '$.state') <> 'cancelled'");
-    const asOf = this.#asOf(), rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
+    const asOf = Records.asOfNow(this.#s), rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
     const rows = this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ORDER BY COALESCE(json_extract(r.content, '$.actualDate'), json_extract(r.content, '$.revisedPlannedDate'), json_extract(r.content, '$.plannedDate')) LIMIT 300`, ...w.args);
     const visits = rows.map((r) => this.#visitSummary(actor, r, JSON.parse(String(r.content)) as Record<string, unknown>, rules, asOf))
       .filter((v) => (!f.from || !v.date || v.date >= f.from) && (!f.to || !v.date || v.date <= f.to));
@@ -1621,10 +1628,10 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!v) return NOT_FOUND;
     const projectId = String(v.r.project_id);
     const siteIds = this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", milestoneId).map((s) => s.site_id);
-    const asOf = this.#asOf(), rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
-    const brief = (r: Row) => this.#timelineRecord(r);
+    const asOf = Records.asOfNow(this.#s), rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
+    const brief = (r: Row) => Records.timelineRecord(this.#s, r);
     const q = (f: RecordFilter, extra = "", limit = 30) => {
-      const w = this.#recordWhere(actor, projectId, { ...f, siteIds, includeStudy: f.includeStudy })!;
+      const w = Records.recordWhere(this.#s, actor, projectId, { ...f, siteIds, includeStudy: f.includeStudy })!;
       return this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ${extra} LIMIT ?`, ...w.args, limit);
     };
     const open = q({ kinds: ["issue", "action"], open: true, includeStudy: true }, "ORDER BY r.due_date IS NULL, r.due_date", 60).map(brief);
@@ -1661,7 +1668,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
     return { ok: true as const, projectId, title: recordTitle("milestone", v.c as unknown as AnyContent), visitType: (v.c.visitType as string | null) ?? null, plannedDate: (v.c.plannedDate as string | null) ?? null,
       revisedPlannedDate: (v.c.revisedPlannedDate as string | null) ?? null, actualDate: (v.c.actualDate as string | null) ?? null, sites: siteIds.map((id) => this.#s.siteLabel(id) ?? id), siteIds,
-      rules, deadlines: visitDeadlines((v.c.actualDate as string | null) ?? null, rules, this.#visitEvents(milestoneId), this.#asOf(), this.#deadlineContext(projectId, siteIds[0] ?? null)) };
+      rules, deadlines: visitDeadlines((v.c.actualDate as string | null) ?? null, rules, this.#visitEvents(milestoneId), Records.asOfNow(this.#s), this.#deadlineContext(projectId, siteIds[0] ?? null)) };
   }
   async linkVisitConversation(actor: string, milestoneId: string, conversationId: string, purpose: string) {
     if (!this.#visitRow(actor, milestoneId)) return NOT_FOUND;
@@ -1676,7 +1683,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!v) return NOT_FOUND;
     if (!projectAllows(this.#s.member(String(v.r.project_id), actor)?.role, "assistant.use")) return DENIED;
     if (!(VISIT_EVENTS as readonly string[]).includes(x.kind) || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return fail(400, "an event kind and a date (YYYY-MM-DD) are required");
-    if (x.date > this.#asOf()) return fail(400, "a recorded step cannot be later than today");
+    if (x.date > Records.asOfNow(this.#s)) return fail(400, "a recorded step cannot be later than today");
     // The deadline and calendar basis in force when the step is recorded stay with it (rules and calendars may change later).
     const ctx = await this.visitContext(actor, milestoneId);
     const step = { report_submitted: "report_draft", report_approved: "report_final", followup_sent: "followup_letter" }[x.kind as string];
@@ -2126,291 +2133,28 @@ export class OrganizationStore extends DurableObject<Env> {
   // conversations (agentRecords). Raw conversation history is never shared: only the approved record and its cited registry versions.
   // Retrieval is a filtered, authorization-aware SQL query with cursor pagination (multicenter projects); nothing loads a whole project.
 
-  /** Visibility of each distinct cited version, plus each borrowed record (its own access scope and blinding, which the CRA may have narrowed). */
-  #recordSources(evidence: StoredEvidence[]): RecordSource[] {
-    const out: RecordSource[] = [];
-    for (const versionId of [...new Set(evidence.map((e) => e.versionId))]) {
-      const r = this.#one<{ name: string; scope: string; site_id: string | null; blinded: number; kind: string }>(
-        "SELECT v.name, d.scope, d.site_id, d.blinded, d.kind FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
-      if (!r) continue;
-      out.push({ versionId, name: r.name, visibility: r.scope === "user" ? "personal" : r.scope === "site" ? "site" : r.scope === "organization" ? "company" : "project",
-        siteId: r.site_id, site: r.site_id ? this.#s.siteLabel(r.site_id) : null, blinded: !!r.blinded, taskUpload: r.scope === "user" && r.kind !== "draft" });
-    }
-    for (const recordId of [...new Set(evidence.map((e) => e.record).filter((x): x is string => !!x))]) {
-      const r = this.#one("SELECT kind, scope, site_id, blinded, content FROM records WHERE id = ?", recordId);
-      if (!r) continue;
-      out.push({ versionId: "", recordId, name: recordTitle(String(r.kind), JSON.parse(String(r.content))), visibility: r.scope === "site" ? "site" : "project",
-        siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#s.siteLabel(String(r.site_id)) : null, blinded: !!r.blinded, taskUpload: false });
-    }
-    return out;
-  }
   /**
    * Whether the CRA changed what Think proposed for the CURRENT revision: compared with the proposal that produced it (the latest applied
    * update, else the record's own proposal). Owner links are the CRA's by design and do not count as an edit of the content.
    */
-  #edited(r: Row) {
-    const strip = (j: unknown) => { const c = JSON.parse(String(j)) as Record<string, unknown>; delete c.ownerMember; delete c.ownerExternal; return JSON.stringify(c); };
-    const src = r.status === "approved" ? this.#one("SELECT proposed_content FROM records WHERE target_id = ? AND status = 'applied' ORDER BY decided_at DESC LIMIT 1", String(r.id)) : undefined;
-    return strip(r.content) !== strip((src ?? r).proposed_content);
-  }
   /**
    * The widest ACCESS scope the record's sources allow (null: they span sites). A personal source (task upload or private draft) never
    * lifts the constraint: its own site and the scopes of everything it was derived from still count, so acknowledging a private source can
    * narrow the record but never widen it past a restricted source (pre-release review, 2026-12-11).
    */
-  /** True when every member of the project who may read documents can read this version (and everything it was derived from). */
-  #projectWide(projectId: string, versionId: string, depth = 0): boolean {
-    if (depth > 8) return false;
-    const v = this.#one<{ scope: string; project_id: string | null; blinded: number; derived_from: string }>(
-      "SELECT d.scope, d.project_id, d.blinded, v.derived_from FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
-    if (!v) return false;
-    if (v.scope === "organization") return true;
-    const restricted = !!this.#s.project(projectId)?.restrict_by_site;
-    if (v.project_id !== projectId || v.blinded || v.scope === "user" || (v.scope === "site" && restricted)) return false;
-    return (JSON.parse(v.derived_from || "[]") as string[]).every((parent) => this.#projectWide(projectId, parent, depth + 1));
-  }
-  #accessConstraint(sources: RecordSource[]): DocScope | null {
-    const scopes: DocScope[] = [];
-    const seen = new Set<string>();
-    const walk = (versionId: string, depth: number) => {
-      if (seen.has(versionId) || depth > 16) return;
-      seen.add(versionId);
-      const v = this.#one<{ scope: string; site_id: string | null; derived_from: string }>(
-        "SELECT d.scope, d.site_id, v.derived_from FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
-      if (!v) return;
-      if (v.scope === "site") scopes.push({ kind: "site", siteId: v.site_id ?? "" });
-      else if (v.scope === "project") scopes.push({ kind: "project" });
-      else if (v.scope === "user") {
-        if (v.site_id) scopes.push({ kind: "site", siteId: v.site_id });
-        for (const parent of JSON.parse(v.derived_from || "[]") as string[]) walk(parent, depth + 1);
-      }
-    };
-    for (const s of sources) {
-      if (s.recordId) scopes.push(s.visibility === "site" ? { kind: "site", siteId: s.siteId ?? "" } : { kind: "project" });
-      else walk(s.versionId, 0);
-    }
-    return promotionScope(scopes);
-  }
-  /** The scope offered by default: the constraint, except that a private source leaves a project-wide choice to the CRA. */
-  #suggestedScope(sources: RecordSource[]): DocScope | null {
-    const c = this.#accessConstraint(sources);
-    return c?.kind === "site" || !sources.some((s) => s.visibility === "personal") ? c : null;
-  }
   /**
    * Site associations suggested for the CRA: `selected` (preselected) are the sites the record is materially about and the sites of the
    * cited sources; `candidates` are sites only mentioned in passing or of uncertain relevance, offered unticked. Neither changes access.
    */
-  #suggestedSites(projectId: string, content: { sites?: string[]; mentionedSites?: string[] }, sources: RecordSource[]) {
-    const sites = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ?", projectId);
-    const match = (names: string[] | undefined) => {
-      const out = new Set<string>();
-      for (const n of (names ?? []).map((x) => x.toLowerCase())) {
-        for (const s of sites) if (n.includes(s.institution_name.toLowerCase()) || new RegExp(`(^|[^0-9])0*${Number(s.site_number) || s.site_number}([^0-9]|$)`).test(n)) out.add(s.id);
-      }
-      return out;
-    };
-    const selected = match(content.sites);
-    for (const s of sources) if (s.siteId && sites.some((x) => x.id === s.siteId)) selected.add(s.siteId);
-    return { selected: [...selected], candidates: [...match(content.mentionedSites)].filter((x) => !selected.has(x)) };
-  }
   /**
    * A citation borrowed from an approved record (`rec-<id>:ev-NNNN`): the record (or the applied update proposal that added it, whose
    * record is its target) must be approved and readable by the actor; the cited version must be readable too.
    */
-  #borrow(actor: string, ref: string): StoredEvidence | null {
-    const [rid, ev] = ref.split(":");
-    const row = this.#one("SELECT * FROM records WHERE id = ?", rid ?? "");
-    if (!row) return null;
-    const owner = row.target_id && row.status === "applied" ? this.#one("SELECT * FROM records WHERE id = ?", String(row.target_id)) : row;
-    if (!owner || owner.status !== "approved" || owner.target_id || !this.#recordReadable(actor, owner)) return null;
-    const e = (JSON.parse(String(row.evidence)) as StoredEvidence[]).find((x) => x.reference === ev || x.reference === ref);
-    if (!e || !this.#s.canRead(actor, e.versionId)) return null;
-    return { ...e, reference: ref, record: String(owner.id) };
-  }
-  /** Approved open records of the same kind whose titles share most words with this one (advisory: shown to Think and on the card). */
-  #similar(actor: string, projectId: string, kind: string, title: string, exclude: string) {
-    if (kind === "contact_log") return [];
-    const words = [...new Set(title.toLowerCase().split(/[\s,.;:()[\]{}"'“”‘’/·\-]+/).filter((w) => w.length > 1))];
-    if (!words.length) return [];
-    const q = this.#queryRecords(actor, projectId, { kinds: [kind], open: true, limit: 100 });
-    return (q?.rows ?? []).filter((r) => r.id !== exclude).map((r) => ({ r, score: words.filter((w) => String(r.search_text).includes(w)).length / words.length }))
-      .filter((x) => x.score >= 0.5).sort((a, b) => b.score - a.score).slice(0, 3)
-      .map(({ r }) => ({ id: String(r.id), title: recordTitle(kind, JSON.parse(String(r.content))), state: (r.state as string | null) ?? null, date: (r.contact_date as string | null) ?? null }));
-  }
-  #recordBrief(actor: string, x: Row | null | undefined) {
-    return x && (x.status === "approved" ? this.#recordReadable(actor, x) : x.proposed_by === actor)
-      ? { id: String(x.id), kind: String(x.kind), title: recordTitle(String(x.kind), JSON.parse(String(x.content))), status: String(x.status), state: (x.state as string | null) ?? null } : null;
-  }
-  #recordLinks(actor: string, r: Row, kind: string, content: AnyContent, evidence: StoredEvidence[]) {
-    if (r.status !== "approved") return null;
-    const row = (id: string) => this.#one("SELECT * FROM records WHERE id = ?", id);
-    const brief = (x: Row | null | undefined) => this.#recordBrief(actor, x);
-    const related = (relation: string) => this.#sql("SELECT r.* FROM record_links l JOIN records r ON r.id = l.record_id WHERE l.linked_id = ? AND l.relation = ? AND r.status = 'approved' LIMIT 50", String(r.id), relation)
-      .map(brief).filter((x) => x !== null);
-    const issueId = linkedIssue(kind, content);
-    // Contact Log items -> the tracked records that follow them up (only those this reader may open), with their CURRENT state.
-    const items = new Map<number, NonNullable<ReturnType<typeof brief>>[]>();
-    if (kind === "contact_log") {
-      for (const x of this.#sql("SELECT l.item AS tl_item, r.* FROM record_items l JOIN records r ON r.id = l.record_id WHERE l.log_id = ? AND r.status = 'approved' LIMIT 200", String(r.id))) {
-        const b = brief(x);
-        if (b) items.set(Number(x.tl_item), [...(items.get(Number(x.tl_item)) ?? []), b]);
-      }
-    }
-    const linkedRecords = [...new Map([...items.values()].flat().map((b) => [b.id, b])).values()];
-    return {
-      issue: issueId ? brief(row(issueId)) : null,
-      related: kind === "issue" ? related("issue") : kind === "contact_log" ? related("source") : [],
-      items: [...items.entries()].sort((x, y) => x[0] - y[0]).map(([item, records]) => ({ item, records })),
-      openLinked: linkedRecords.filter((b) => !b.state || !INACTIVE_STATES.includes(b.state)).length,
-      sources: [...new Set(evidence.map((e) => e.record).filter((x): x is string => !!x && x !== r.id))].map((x) => brief(row(x))).filter((x) => x !== null)
-    };
-  }
-  /** The Contact Log items a record follows up, as the reader may see them (proposals too: a log proposed in the same conversation is the owner's). */
-  #trackedView(actor: string, kind: string, content: AnyContent) {
-    return trackedItems(kind, content).map((t) => {
-      const log = this.#one("SELECT * FROM records WHERE id = ?", t.record), b = this.#recordBrief(actor, log);
-      const item = b && log ? (JSON.parse(String(log.content)) as ContactLogContent).items[t.item] : null;
-      return b ? { log: b, item: t.item, type: item?.type ?? null, text: item?.text ?? null, changed: !!(item && t.digest && itemDigest(item.text) !== t.digest) } : null;
-    }).filter((x) => x !== null);
-  }
-  #recordView(r: Row, forOwner: boolean, actor: string) {
-    const kind = String(r.kind);
-    const evidence = JSON.parse(String(r.evidence)) as StoredEvidence[];
-    const sources = this.#recordSources(evidence);
-    const content = JSON.parse(String(r.content)) as AnyContent;
-    const sitesOf = (id: string) => this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", id).map((x) => x.site_id);
-    const linked = sitesOf(String(r.id));
-    const name = (u: unknown) => u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", u as string)?.name ?? null : null;
-    const target = r.target_id ? this.#one("SELECT * FROM records WHERE id = ?", String(r.target_id)) : null;
-    const pendingUpdate = r.status === "proposed" && !!target;
-    let suggestedScope: { scope: "project" } | { scope: "site"; siteId: string } | null | undefined;
-    let suggestedSites: { selected: string[]; candidates: string[] } | undefined;
-    if (r.status === "proposed") {
-      const s = this.#suggestedSites(r.project_id as string, content, sources);
-      if (pendingUpdate && target) {
-        suggestedScope = target.scope === "site" ? { scope: "site", siteId: String(target.site_id) } : { scope: "project" };
-        const keep = sitesOf(String(target.id));
-        suggestedSites = { selected: [...new Set([...keep, ...s.selected])], candidates: s.candidates.filter((x) => !keep.includes(x)) };
-      } else {
-        const sc = this.#suggestedScope(sources);
-        suggestedScope = sc ? (sc.kind === "site" ? { scope: "site", siteId: sc.siteId } : { scope: "project" }) : null;
-        suggestedSites = s;
-      }
-    }
-    return { id: r.id as string, kind, status: r.status as string, projectId: r.project_id as string,
-      scope: r.scope as string | null, siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#s.siteLabel(r.site_id as string) : null, blinded: !!r.blinded,
-      sites: linked.map((id) => ({ id, label: this.#s.siteLabel(id) })),
-      content, edited: this.#edited(r), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
-      evidence: evidence.map((e) => {
-        const audio = (e.selection as { audio?: { versionId: string; start: number; end: number } } | undefined)?.audio;
-        return { reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#s.canRead(actor, e.versionId), record: e.record ?? null,
-          ...(audio && this.#s.canRead(actor, audio.versionId) ? { audio: { versionId: audio.versionId, start: audio.start, end: audio.end, title: this.#recordingTitle(audio.versionId) } } : {}) };
-      }),
-      sources: forOwner ? sources : sources.map(({ versionId, recordId, name, visibility, site, blinded }) => ({ versionId, recordId, name, visibility, site, blinded })),
-      ...(forOwner ? { conversationId: r.conversation_id as string } : {}),
-      proposedBy: name(r.proposed_by), proposedAt: r.proposed_at as number, decidedAt: (r.decided_at as number | null) ?? null, decisionNote: (r.decision_note as string | null) ?? null,
-      approvedBy: r.status === "approved" ? name(r.decided_by) ?? "CRA" : null, links: this.#recordLinks(actor, r, kind, content, evidence),
-      ownerName: name((content as { ownerMember?: string }).ownerMember),
-      tracked: this.#trackedView(actor, kind, content),
-      ...(r.target_id ? { targetId: String(r.target_id), change: (r.change_note as string | null) ?? null, baseRevision: Number(r.base_revision ?? 0) } : {}),
-      ...(pendingUpdate && target && this.#recordReadable(actor, target) ? { target: { content: JSON.parse(String(target.content)) as AnyContent, revision: Number(target.revision),
-        state: (target.state as string | null) ?? null, scope: target.scope as string, site: target.site_id ? this.#s.siteLabel(String(target.site_id)) : null } } : {}),
-      ...(r.status === "proposed" ? { dateIssues: futureActualDates(kind, content, this.#asOf()), asOf: this.#asOf(), suggestedScope, suggestedSites, ...(!r.target_id ? { similar: this.#similar(actor, r.project_id as string, kind, recordTitle(kind, content), String(r.id)) } : {}) } : {}) };
-  }
   /**
    * Think's proposal, through the conversation's own authorization. A bare reference must be a citation of this conversation's connected,
    * non-excluded source; `rec-<id>:ev-NNNN` must be evidence of an approved record the user can read. Bare references of operational
    * records are stored qualified with the proposal's id. `updates` proposes a new revision of an existing approved record.
    */
-  async proposeRecord(userId: string, conversationId: string, p: { kind: string; content: unknown; evidence: RecordEvidence[]; runId: string; updates?: string | null; change?: string | null }) {
-    const c = this.#one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId || c.status !== "open") return fail(404, "conversation is not open for this user");
-    const member = this.#s.member(c.project_id, userId);
-    if (!member || !projectAllows(member.role, "assistant.use")) return DENIED;
-    const kind = p.kind;
-    // Ownership links are the CRA's (never Mira's); item digests are the store's.
-    const raw = p.content && typeof p.content === "object" ? { ...(p.content as Record<string, unknown>) } : p.content;
-    if (raw && typeof raw === "object") {
-      const o = raw as Record<string, unknown>;
-      delete o.ownerMember; delete o.ownerExternal;
-      // A subject or title is a plain label: citation markers belong to the items.
-      for (const k of ["subject", "title"]) if (typeof o[k] === "string") o[k] = (o[k] as string).replace(/\s*\[(?:rec-[0-9a-f-]{36}:)?ev-\d{4,6}\]/g, "").trim();
-    }
-    const parsed = parseRecord(kind, raw);
-    if (!parsed.ok) return fail(400, parsed.error);
-    if (kind === "contact_log" && p.updates) return fail(400, "a Contact Log is an account of one contact: propose a new one instead of updating it");
-    const tracks: { record: string; item: number; digest: string }[] = [];
-    if (kind !== "contact_log") {
-      const seen = new Set<string>();
-      for (const t of trackedItems(kind, parsed.content)) {
-        if (seen.has(`${t.record}:${t.item}`)) continue;
-        seen.add(`${t.record}:${t.item}`);
-        const log = this.#one("SELECT * FROM records WHERE id = ?", t.record);
-        const usable = log && log.kind === "contact_log" && log.project_id === c.project_id && !log.target_id &&
-          ((log.status === "approved" && this.#recordReadable(userId, log)) || (log.status === "proposed" && log.conversation_id === conversationId));
-        if (!usable) return fail(400, "tracks: each record must be an approved Contact Log you can read, or one proposed in this conversation");
-        const item = (JSON.parse(String(log.content)) as ContactLogContent).items[t.item];
-        if (!item || !TRACKABLE_ITEMS.has(item.type)) return fail(400, `tracks: item ${t.item} of that Contact Log is not a follow-up action, unresolved item or decision`);
-        tracks.push({ record: t.record, item: t.item, digest: itemDigest(item.text) });
-      }
-      parsed.content = { ...(parsed.content as OperationalContent), tracks };
-    }
-    const refs = recordRefs(kind, parsed.content);
-    const bare = new Set(refs.filter((x) => !x.includes(":")));
-    const own = p.evidence.filter((e) => bare.has(e.reference));
-    if (own.length !== bare.size) return fail(400, "every cited reference needs its evidence record");
-    for (const e of own) {
-      const v = this.#one<{ sha256: string; excluded: number }>("SELECT v.sha256, s.excluded FROM versions v JOIN conversation_sources s ON s.version_id = v.id WHERE s.conversation_id = ? AND v.id = ?", conversationId, e.versionId);
-      if (!v || v.excluded || v.sha256 !== e.sha256 || !this.#s.canRead(userId, e.versionId)) return fail(400, `${e.reference} does not cite a readable source of this conversation`);
-    }
-    const borrowed: StoredEvidence[] = [];
-    for (const ref of refs.filter((x) => x.includes(":"))) {
-      const e = this.#borrow(userId, ref);
-      if (!e) return fail(400, `${ref} is not evidence of an approved record you can read`);
-      borrowed.push(e);
-    }
-    const recordId = id("rec");
-    const qualify = (ref: string) => (kind !== "contact_log" && !ref.includes(":") ? `${recordId}:${ref}` : ref);
-    const content = mapRefs(kind, parsed.content, qualify);
-    const evidence: StoredEvidence[] = [...own.map((e) => ({ ...e, reference: qualify(e.reference) })), ...borrowed];
-    const unverified = verifiedProblem(kind, content, evidence);
-    if (unverified) return fail(400, unverified);
-    const issueId = linkedIssue(kind, content);
-    if (issueId) {
-      const i = this.#one("SELECT * FROM records WHERE id = ?", issueId);
-      const usable = i && i.kind === "issue" && i.project_id === c.project_id && !i.target_id &&
-        ((i.status === "approved" && this.#recordReadable(userId, i)) || (i.status === "proposed" && i.conversation_id === conversationId));
-      if (!usable) return fail(400, "issue must be an approved issue you can read, or an issue proposed in this conversation");
-    }
-    let base: number | null = null;
-    if (p.updates) {
-      const t = this.#one("SELECT * FROM records WHERE id = ?", p.updates);
-      if (!t || t.project_id !== c.project_id || t.target_id || t.status !== "approved" || !this.#recordReadable(userId, t)) return fail(404, "the record to update was not found");
-      if (t.kind !== kind) return fail(400, `the record to update is a ${t.kind}, not a ${kind}`);
-      const baseline = this.#baselineProblem(kind, JSON.parse(String(t.content)) as AnyContent, content);
-      if (baseline) return fail(400, baseline);
-      base = Number(t.revision);
-    }
-    if ((this.#one<{ n: number }>("SELECT COUNT(*) AS n FROM records WHERE conversation_id = ? AND status = 'proposed'", conversationId)?.n ?? 0) >= 20) return fail(409, "this conversation has 20 open proposals; decide some first");
-    const now = Date.now(), json = JSON.stringify(content), col = recordColumns(kind, content);
-    this.#sql(`INSERT INTO records (id, project_id, kind, status, conversation_id, proposed_by, proposed_at, run_id, method, contact_date, recorded_date, state, due_date, search_text, content, proposed_content,
-      evidence, target_id, base_revision, change_note, updated_at) VALUES (?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, recordId, c.project_id, kind, conversationId, userId, now, p.runId,
-      col.method, col.date, col.recordedDate, col.state, col.dueDate, col.text, json, json, JSON.stringify(evidence), p.updates ?? null, base, p.updates ? (p.change ?? "").slice(0, 600) || null : null, now);
-    this.#s.audit(userId, "record.proposed", c.project_id, recordId, { kind, conversationId, runId: p.runId, evidence: [...new Set(evidence.map((e) => e.versionId))],
-      borrowedFrom: [...new Set(borrowed.map((e) => e.record))], updates: p.updates ?? null });
-    const asOf = this.#asOf(), dateIssues = futureActualDates(kind, content, asOf);
-    const similar = p.updates ? [] : this.#similar(userId, c.project_id, kind, recordTitle(kind, content), recordId);
-    // Titles of similar records are given to Think: recorded against the conversation like any record read (closure F1 coverage).
-    if (similar.length) this.#s.audit(userId, "record.agent_read", c.project_id, conversationId, { records: similar.map((x) => x.id), similar: true });
-    return { ok: true as const, recordId, dateIssues, asOf, sources: this.#recordSources(evidence), similar };
-  }
-  /** The proposals and records of one conversation, for its owner (the conversation card). */
-  async conversationRecords(userId: string, conversationId: string) {
-    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId || !this.#s.member(c.project_id, userId)) return NOT_FOUND;
-    const rows = this.#sql("SELECT * FROM records WHERE conversation_id = ? ORDER BY proposed_at", conversationId);
-    return { ok: true as const, records: rows.map((r) => this.#recordView(r, true, userId)) };
-  }
   /**
    * The owner's decision on a proposal: approve (optionally with edited content, a narrower access scope, the sites it concerns, or
    * blinding) or reject. A record citing a personal source (a task upload) is never promoted silently: the CRA must acknowledge that
@@ -2418,268 +2162,24 @@ export class OrganizationStore extends DurableObject<Env> {
    * records) allow; blinding is inherited. Site associations are validated project sites; they do not change access. An update keeps its
    * record's access scope and blinding, applies only to the revision it was proposed against, and keeps every approved content as a revision.
    */
-  async decideRecord(actor: string, recordId: string, d: { action: "approve" | "reject"; content?: unknown; scope?: "project" | "site"; siteId?: string | null;
-    siteIds?: string[]; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean; owner?: OwnerChoice; issue?: string | null; tracks?: { record: string; item: number }[] }) {
-    return this.ctx.storage.transactionSync(() => {
-      const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
-      if (!r || r.proposed_by !== actor) return NOT_FOUND;
-      const kind = String(r.kind);
-      const c = this.#one<{ user_id: string; status: string }>("SELECT user_id, status FROM conversations WHERE id = ?", r.conversation_id as string);
-      const member = this.#s.member(r.project_id as string, actor);
-      if (!c || c.user_id !== actor || !member) return NOT_FOUND;
-      if (r.status !== "proposed") return fail(409, `already ${r.status}`);
-      const note = typeof d.note === "string" ? d.note.slice(0, 1000) : null;
-      if (d.action === "reject") {
-        this.#sql("UPDATE records SET status = 'rejected', decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", actor, Date.now(), note, Date.now(), recordId);
-        this.#s.audit(actor, "record.rejected", r.project_id as string, recordId, { kind, note, updates: r.target_id ?? null });
-        return { ok: true as const, status: "rejected" };
-      }
-      if (!projectAllows(member.role, "record.approve")) return DENIED;
-      if (c.status !== "open") return fail(409, "the conversation is locked");
-      let evidence = JSON.parse(String(r.evidence)) as StoredEvidence[];
-      let content = JSON.parse(String(r.content)) as AnyContent;
-      if (d.content !== undefined) {
-        const parsed = parseRecord(kind, d.content);
-        if (!parsed.ok) return fail(400, parsed.error);
-        const known = new Set(evidence.map((e) => e.reference));
-        if (recordRefs(kind, parsed.content).some((x) => !known.has(x))) return fail(400, "edited items may cite only the proposal's evidence");
-        const unverified = verifiedProblem(kind, parsed.content, evidence);
-        if (unverified) return fail(400, unverified);
-        content = parsed.content;
-      }
-      // Citation cleanup: the record keeps only the evidence its final content cites, but AUTHORIZATION (scope, blinding, private sources)
-      // follows everything the proposal was built from, so removing a citation never widens who may read content derived from it.
-      const asOf = this.#asOf(), future = futureActualDates(kind, content, asOf);
-      if (future.length) return fail(400, `an actual date cannot be later than the as-of date ${asOf} (${future.join(", ")}): correct the date or reject the proposal`);
-      const proposed = evidence;
-      const cited = new Set(recordRefs(kind, content));
-      evidence = evidence.filter((e) => cited.has(e.reference));
-      const evidenceJson = JSON.stringify(evidence);
-      // The CRA's link overrides: undefined keeps the proposal's, null (issue) or [] (tracks) removes, a value replaces.
-      if (kind === "action" || kind === "decision") { if (d.issue !== undefined) content = { ...(content as OperationalContent), issue: d.issue } as AnyContent; }
-      else if (d.issue) return fail(400, "only actions and decisions link to an issue");
-      if (kind !== "contact_log" && d.tracks !== undefined) content = { ...(content as OperationalContent), tracks: d.tracks.slice(0, 10).map((t) => ({ record: t.record, item: t.item })) };
-      for (const e of proposed) if (!this.#s.canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
-      for (const rid of new Set(proposed.map((e) => e.record).filter((x): x is string => !!x))) {
-        const b = this.#one("SELECT * FROM records WHERE id = ?", rid);
-        if (!b || b.status !== "approved" || !this.#recordReadable(actor, b)) return fail(409, "a record this proposal relies on is no longer approved or readable by you");
-      }
-      const target = r.target_id ? this.#one("SELECT * FROM records WHERE id = ?", String(r.target_id)) : null;
-      if (r.target_id) {
-        if (!target || target.status !== "approved" || !this.#recordReadable(actor, target)) return fail(409, "the record to update is no longer available to you");
-        if (Number(target.revision) !== Number(r.base_revision)) return fail(409, "the record has changed since this update was proposed (for example its owner was changed): ask Mira to propose the update again");
-        const baseline = this.#baselineProblem(kind, JSON.parse(String(target.content)) as AnyContent, content);
-        if (baseline) return fail(400, baseline);
-      }
-      const sources = this.#recordSources(proposed);
-      const personal = sources.filter((s) => s.visibility === "personal");
-      if (personal.length && d.acknowledgePrivateSources !== true) {
-        return { ok: false as const, status: 409 as const, error: "private sources", privateSources: personal.map((s) => ({ versionId: s.versionId, name: s.name })),
-          detail: "This record cites a source only you can open (a task upload). Other members will see the record but not that source. Confirm with acknowledgePrivateSources, or register the note as a project or site document and propose again." };
-      }
-      const constraint = this.#accessConstraint(sources), suggested = this.#suggestedScope(sources);
-      const siteRestricted = !!this.#s.project(String(r.project_id))?.restrict_by_site;
-      // An update keeps its record's access scope: the new evidence must allow it.
-      const want = target ? { scope: target.scope as "project" | "site", siteId: (target.site_id as string | null) ?? null } : { scope: d.scope, siteId: d.siteId ?? null };
-      let scope: DocScope;
-      if (want.scope === "site") {
-        const site = this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", want.siteId ?? "");
-        if (!site || site.project_id !== r.project_id) return fail(400, "unknown site");
-        if (constraint?.kind === "site" && constraint.siteId !== want.siteId) return fail(400, target ? "the new evidence belongs to another site than the record" : "the sources belong to another site");
-        if (!constraint && siteRestricted) return fail(400, target ? "the new evidence spans several sites: propose separate site records" : "the sources span several sites: propose a separate record per site");
-        scope = { kind: "site", siteId: want.siteId! };
-      } else if (want.scope === "project") {
-        if (constraint?.kind === "site") return fail(400, target ? "the new evidence is site-restricted and the record is project-wide: propose a separate site record" : "the sources are site-restricted: the record stays at that site");
-        if (!constraint) return fail(400, target ? "the new evidence spans several sites and the record is project-wide: propose separate site records" : "the sources span several sites: propose a separate record per site");
-        scope = { kind: "project" };
-      } else if (suggested) scope = suggested;
-      else return fail(400, "choose who may read the record (project or one site)");
-      let blinded = sources.some((s) => s.blinded) || d.blinded === true;
-      if (target) {
-        if (blinded && !target.blinded) return fail(400, "blinded evidence cannot be added to an unblinded record: propose a separate blinded record");
-        blinded = !!target.blinded;
-      }
-      if (!scopeReadable(member, { restrictBySite: !!this.#s.project(r.project_id as string)?.restrict_by_site }, actor, scope, blinded)) return fail(400, "you could not read a record with this scope");
-      const issueId = linkedIssue(kind, content);
-      if (issueId) {
-        const i = this.#one("SELECT * FROM records WHERE id = ?", issueId);
-        if (!i || i.kind !== "issue" || i.project_id !== r.project_id || i.target_id || !this.#recordReadable(actor, i)) return fail(409, "the linked issue is not available: remove or replace the link");
-        if (i.status !== "approved") return fail(409, i.status === "proposed" ? "approve the linked issue first, or remove or replace the link" : "the linked issue was rejected: remove or replace the link");
-      }
-      // Contact Log item links: the log must be approved and readable, the item still the one the link was made for.
-      const tracked: { record: string; item: number; digest: string }[] = [];
-      for (const t of trackedItems(kind, content)) {
-        const log = this.#one("SELECT * FROM records WHERE id = ?", t.record);
-        if (!log || log.kind !== "contact_log" || log.project_id !== r.project_id || log.target_id || !this.#recordReadable(actor, log)) return fail(409, "a linked Contact Log is not available: remove or replace the link");
-        if (log.status !== "approved") return fail(409, log.status === "proposed" ? "approve the linked Contact Log first, or remove the link" : "the linked Contact Log was rejected: remove the link");
-        const item = (JSON.parse(String(log.content)) as ContactLogContent).items[t.item];
-        if (!item || !TRACKABLE_ITEMS.has(item.type)) return fail(409, `item ${t.item} of the linked Contact Log is not a follow-up action, unresolved item or decision: link it again or remove the link`);
-        const digest = itemDigest(item.text);
-        if (t.digest && t.digest !== digest) return fail(409, "the linked Contact Log item was edited before approval: link it again or remove the link");
-        if (!tracked.some((x) => x.record === t.record && x.item === t.item)) tracked.push({ record: t.record, item: t.item, digest });
-      }
-      if (kind !== "contact_log") content = { ...(content as OperationalContent), tracks: tracked };
-      // Ownership: only through the CRA's choice (d.owner); an update keeps the record's current owner link unless the CRA changes it.
-      if (ownable(kind)) {
-        const { ownerMember: _m, ownerExternal: _e, ...rest } = content as OperationalContent & { ownerMember?: string | null; ownerExternal?: boolean };
-        const prev = target ? JSON.parse(String(target.content)) as { ownerMember?: string | null; ownerExternal?: boolean } : {};
-        const own: OwnerChoice = d.owner ?? { member: prev.ownerMember ?? null, external: !!prev.ownerExternal };
-        const problem = this.#ownerProblem(String(r.project_id), kind, rest as AnyContent, own, scope, blinded);
-        if (problem) return fail(400, problem);
-        content = { ...rest, ...(own.member ? { ownerMember: own.member } : {}), ...(own.external ? { ownerExternal: true } : {}) } as AnyContent;
-      }
-      const recordKey = String((target ?? r).id);
-      const existing = target ? this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", recordKey).map((x) => x.site_id) : [];
-      // Without an explicit choice only the preselected sites are associated, never the incidental candidates.
-      const siteIds = [...new Set(d.siteIds ?? [...existing, ...this.#suggestedSites(r.project_id as string, content, sources).selected])].slice(0, 200);
-      for (const s of siteIds) if (this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", s)?.project_id !== r.project_id) return fail(400, "unknown site");
-      if (scope.kind === "site" && !siteIds.includes(scope.siteId)) siteIds.push(scope.siteId);
-      const now = Date.now(), json = JSON.stringify(content), col = recordColumns(kind, content);
-      const revision = target ? Number(target.revision) + 1 : 1;
-      if (target) {
-        this.#sql(`UPDATE records SET method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, owner_member = ?, search_text = ?, content = ?, evidence = ?, revision = ?, updated_at = ? WHERE id = ?`,
-          col.method, col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, evidenceJson, revision, now, recordKey);
-        this.#sql("UPDATE records SET status = 'applied', content = ?, evidence = ?, decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", json, evidenceJson, actor, now, note, now, recordId);
-      } else {
-        this.#sql(`UPDATE records SET status = 'approved', scope = ?, site_id = ?, blinded = ?, method = ?, contact_date = ?, recorded_date = ?, state = ?, due_date = ?, owner_member = ?, search_text = ?, content = ?,
-          evidence = ?, decided_by = ?, decided_at = ?, decision_note = ?, revision = 1, updated_at = ? WHERE id = ?`, scope.kind, scope.kind === "site" ? scope.siteId : null, blinded ? 1 : 0, col.method,
-          col.date, col.recordedDate, col.state, col.dueDate, col.owner, col.text, json, evidenceJson, actor, now, note, now, recordId);
-      }
-      this.#sql("INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        recordKey, revision, json, evidenceJson, actor, now, (r.change_note as string | null) ?? null, recordId);
-      this.#sql("DELETE FROM record_sites WHERE record_id = ?", recordKey);
-      for (const s of siteIds) this.#sql("INSERT OR IGNORE INTO record_sites (record_id, site_id) VALUES (?, ?)", recordKey, s);
-      this.#indexRecord(recordKey, kind, content, evidence);
-      this.#s.audit(actor, target ? "record.updated" : "record.approved", r.project_id as string, recordKey, { kind, proposal: recordId, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null,
-        sites: siteIds, blinded, state: col.state, edited: json !== r.proposed_content, privateSourcesAcknowledged: personal.map((s) => s.versionId), note });
-      return { ok: true as const, status: "approved", recordId: recordKey, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null, sites: siteIds, blinded };
-    });
-  }
   /**
    * The as-of date for actual-date checks and overdue counts: today (Korea), or MIRA_SYNTHETIC_AS_OF (YYYY-MM-DD) in the trusted
    * company-test environment only, for synthetic scenarios dated ahead of the calendar.
    */
-  #asOf() {
-    const e = this.env as unknown as { MIRA_ENV?: string; MIRA_ENV_INDICATOR?: string; MIRA_SYNTHETIC_AS_OF?: string };
-    return e.MIRA_ENV === "company-test" && e.MIRA_ENV_INDICATOR === "TEST" && /^\d{4}-\d{2}-\d{2}$/.test(e.MIRA_SYNTHETIC_AS_OF ?? "") ? e.MIRA_SYNTHETIC_AS_OF! : seoulDate(Date.now());
-  }
-  /** The derived indexes of an approved record (links, Contact Log items, Timeline dates), rebuilt from its content in the same transaction. */
-  #indexRecord(recordKey: string, kind: string, content: AnyContent, evidence: StoredEvidence[]) {
-    this.#sql("DELETE FROM record_links WHERE record_id = ?", recordKey);
-    const issueId = linkedIssue(kind, content);
-    if (issueId) this.#sql("INSERT OR IGNORE INTO record_links (record_id, linked_id, relation) VALUES (?, ?, 'issue')", recordKey, issueId);
-    for (const src of new Set(evidence.map((e) => e.record).filter((x): x is string => !!x && x !== recordKey))) {
-      this.#sql("INSERT OR IGNORE INTO record_links (record_id, linked_id, relation) VALUES (?, ?, 'source')", recordKey, src);
-    }
-    this.#sql("DELETE FROM record_items WHERE record_id = ?", recordKey);
-    for (const t of trackedItems(kind, content)) this.#sql("INSERT OR IGNORE INTO record_items (record_id, log_id, item) VALUES (?, ?, ?)", recordKey, t.record, t.item);
-    this.#sql("DELETE FROM record_dates WHERE record_id = ?", recordKey);
-    for (const x of recordDates(kind, content)) this.#sql("INSERT OR IGNORE INTO record_dates (record_id, date_kind, date) VALUES (?, ?, ?)", recordKey, x.kind, x.date);
-  }
-  /** A milestone's original planned date is its baseline: an update may set it once, never change it (a new plan is revisedPlannedDate). */
-  #baselineProblem(kind: string, before: AnyContent, after: AnyContent) {
-    if (kind !== "milestone") return null;
-    const was = (before as MilestoneContent).plannedDate ?? null, now = (after as MilestoneContent).plannedDate ?? null;
-    return was && now !== was ? `the original planned date (${was}) is the baseline and is kept: put the new plan in revisedPlannedDate` : null;
-  }
-  /** A CRA's owner link: an active project member who could read the record, or an external person; never on a Mira-proposed action. */
-  #ownerProblem(projectId: string, kind: string, content: AnyContent, own: OwnerChoice, scope: DocScope, blinded: boolean) {
-    if (!own.member && !own.external) return null;
-    if (own.member && own.external) return "an owner is either a project member or external, not both";
-    if (kind === "action" && (content as { assignment?: string }).assignment === "proposed") return "a Mira-proposed action has no owner: mark it assigned (with the owner as stated) before linking an owner";
-    if (!own.member) return null;
-    const m = this.#s.member(projectId, own.member);
-    if (!m) return "the owner must be a member of this project";
-    if (!scopeReadable(m, { restrictBySite: !!this.#s.project(projectId)?.restrict_by_site }, own.member, scope, blinded)) return "that member could not read this record (site or blinding): choose another owner";
-    return null;
-  }
   /**
    * The CRA links, changes or removes a record's owner (a new revision; the stated owner wording is kept). A pending update proposed
    * against the previous revision then no longer applies (409), as for any other change.
    */
-  async assignRecord(actor: string, recordId: string, a: OwnerChoice & { revision: number }) {
-    return this.ctx.storage.transactionSync(() => {
-      const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
-      if (!r || r.status !== "approved" || r.target_id || !this.#recordReadable(actor, r)) return NOT_FOUND;
-      const kind = String(r.kind);
-      if (!ownable(kind)) return fail(400, "only issues, actions and milestones have owners");
-      const member = this.#s.member(String(r.project_id), actor);
-      if (!member || !projectAllows(member.role, "record.approve")) return DENIED;
-      if (Number(r.revision) !== a.revision) return fail(409, "the record has changed: reload it and choose again");
-      const content = JSON.parse(String(r.content)) as OperationalContent & { ownerMember?: string | null; ownerExternal?: boolean };
-      const before = { member: content.ownerMember ?? null, external: !!content.ownerExternal };
-      if (before.member === a.member && before.external === a.external) return { ok: true as const, revision: Number(r.revision), unchanged: true };
-      const scope: DocScope = r.scope === "site" ? { kind: "site", siteId: String(r.site_id) } : { kind: "project" };
-      const { ownerMember: _m, ownerExternal: _e, ...rest } = content;
-      const problem = this.#ownerProblem(String(r.project_id), kind, rest as AnyContent, a, scope, !!r.blinded);
-      if (problem) return fail(400, problem);
-      const next = { ...rest, ...(a.member ? { ownerMember: a.member } : {}), ...(a.external ? { ownerExternal: true } : {}) } as AnyContent;
-      const label = (o: OwnerChoice) => o.member ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", o.member)?.name ?? "구성원" : o.external ? "외부 담당자" : "연결 없음";
-      const now = Date.now(), json = JSON.stringify(next), revision = Number(r.revision) + 1, change = `담당자 연결 변경: ${label(before)} → ${label(a)}`;
-      this.#sql("UPDATE records SET content = ?, owner_member = ?, revision = ?, updated_at = ? WHERE id = ?", json, a.member, revision, now, recordId);
-      this.#sql("INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
-        recordId, revision, json, String(r.evidence), actor, now, change);
-      this.#s.audit(actor, "record.owner_changed", String(r.project_id), recordId, { kind, revision, from: before, to: { member: a.member, external: a.external } });
-      return { ok: true as const, revision };
-    });
-  }
   /**
    * The reader's authorization and the shared filters, as SQL over `records r` (approved, current records only). Every list, count and
    * Timeline query goes through it, so a site-limited or blinded reader never counts what they could not open.
    */
-  #recordWhere(actor: string, projectId: string, f: RecordFilter) {
-    const project = this.#s.project(projectId);
-    const member = project ? this.#s.member(projectId, actor) : null;
-    if (!project || !member || !projectAllows(member.role, "doc.read")) return null;
-    const where = ["r.project_id = ?", "r.target_id IS NULL"], args: SqlStorageValue[] = [projectId];
-    const status = f.status ?? "approved";
-    where.push("r.status = ?"); args.push(status);
-    if (status !== "approved") { where.push("r.proposed_by = ?"); args.push(actor); }
-    else {
-      if (!member.unblinded) where.push("r.blinded = 0");
-      if (project.restrict_by_site && SITE_LIMITED.includes(member.role)) {
-        where.push(`(r.scope = 'project' OR r.site_id IN (${member.sites.map(() => "?").join(",") || "NULL"}))`); args.push(...member.sites);
-      }
-    }
-    if (f.kinds?.length) { where.push(`r.kind IN (${f.kinds.map(() => "?").join(",")})`); args.push(...f.kinds); }
-    if (f.states?.length) { where.push(`r.state IN (${f.states.map(() => "?").join(",")})`); args.push(...f.states); }
-    if (f.open) { where.push(`(r.state IS NULL OR r.state NOT IN (${INACTIVE_STATES.map(() => "?").join(",")}))`); args.push(...INACTIVE_STATES); }
-    if (f.dueBefore) { where.push("r.due_date IS NOT NULL AND r.due_date <= ?"); args.push(f.dueBefore); }
-    if (f.owner) { where.push("r.owner_member = ?"); args.push(f.owner); }
-    if (f.categories?.length) { where.push(`EXISTS (SELECT 1 FROM json_each(r.content, '$.categories') j WHERE j.value IN (${f.categories.map(() => "?").join(",")}))`); args.push(...f.categories); }
-    if (f.siteIds?.length) {
-      const any = `EXISTS (SELECT 1 FROM record_sites x WHERE x.record_id = r.id AND x.site_id IN (${f.siteIds.map(() => "?").join(",")}))`;
-      where.push(f.includeStudy ? `(${any} OR NOT EXISTS (SELECT 1 FROM record_sites y WHERE y.record_id = r.id))` : any); args.push(...f.siteIds);
-    }
-    return { where, args, project, member };
-  }
   /**
    * The one record query: project, then the reader's authorization IN SQL (record access scope against the reader's site assignments,
    * blinding), then the filters (kinds, states, associated sites, sort-date range, due date, methods, proposer or approver, words), newest
    * first, with a cursor. Approved records are shared; proposed and rejected ones are listed only for their own proposer. Update proposals
    * are never listed as records.
    */
-  #queryRecords(actor: string, projectId: string, f: RecordFilter) {
-    const w = this.#recordWhere(actor, projectId, f);
-    if (!w) return null;
-    const { where, args } = w;
-    if (f.from) { where.push("r.contact_date >= ?"); args.push(f.from); }
-    if (f.to) { where.push("r.contact_date <= ?"); args.push(f.to); }
-    if (f.methods?.length) { where.push(`r.method IN (${f.methods.map(() => "?").join(",")})`); args.push(...f.methods); }
-    if (f.by) { where.push("(r.proposed_by = ? OR r.decided_by = ?)"); args.push(f.by, f.by); }
-    for (const t of (f.query ?? "").toLowerCase().split(/\s+/).filter((x) => x.length > 1).slice(0, 8)) { where.push("instr(r.search_text, ?) > 0"); args.push(t); }
-    if (f.cursor) { where.push("(COALESCE(r.contact_date, ''), r.id) < (?, ?)"); args.push(f.cursor.date, f.cursor.id); }
-    const limit = Math.max(1, Math.min(f.limit ?? 50, 100));
-    const rows = this.#sql(`SELECT r.* FROM records r WHERE ${where.join(" AND ")} ORDER BY COALESCE(r.contact_date, '') DESC, r.id DESC LIMIT ?`, ...args, limit + 1);
-    const page = rows.slice(0, limit), last = page.at(-1);
-    return { rows: page, next: rows.length > limit && last ? { date: String(last.contact_date ?? ""), id: String(last.id) } : null };
-  }
-  /** A project list of records (Communications, Issues and Actions; project-wide or per site): one filtered, authorized page. */
-  async listRecords(actor: string, projectId: string, f: RecordFilter = {}) {
-    const q = this.#queryRecords(actor, projectId, { ...f, kinds: f.kinds?.length ? f.kinds : ["contact_log"] });
-    if (!q) return NOT_FOUND;
-    return { ok: true as const, records: q.rows.map((r) => this.#recordView(r, false, actor)), next: q.next };
-  }
   /**
    * The Project Workbook's data (deterministic export, 2026-12-11; complete-or-refused since the 2026-12-12 review): the approved records,
    * visits and Q&A threads the exporting user may read, through the same readers as the screens (#queryRecords, monitoringOverview, listQa),
@@ -2699,7 +2199,7 @@ export class OrganizationStore extends DurableObject<Env> {
       if (!want.has(kind)) continue;
       let cursor: { date: string; id: string } | undefined;
       do {
-        const q = this.#queryRecords(actor, projectId, { kinds: [kind], status: "approved", limit: 100, cursor, siteIds: f.siteIds?.length ? f.siteIds : undefined,
+        const q = Records.queryRecords(this.#s, actor, projectId, { kinds: [kind], status: "approved", limit: 100, cursor, siteIds: f.siteIds?.length ? f.siteIds : undefined,
           includeStudy: !!f.siteIds?.length, from: f.from ?? undefined, to: f.to ?? undefined });
         if (!q) return NOT_FOUND;
         rows.push(...q.rows);
@@ -2736,7 +2236,7 @@ export class OrganizationStore extends DurableObject<Env> {
         qaCursor = r.next;
       } while (qaCursor);
     }
-    return { ok: true as const, data: { project: { name: project.name, protocol: project.protocol }, asOf: this.#asOf(), exportedBy: me.name ?? me.email, exportedAt: Date.now(),
+    return { ok: true as const, data: { project: { name: project.name, protocol: project.protocol }, asOf: Records.asOfNow(this.#s), exportedBy: me.name ?? me.email, exportedAt: Date.now(),
       records, visits, qa, filters: { siteIds: f.siteIds ?? [], sites: (f.siteIds ?? []).map((id) => this.#s.siteLabel(id)), from: f.from ?? null, to: f.to ?? null } } };
   }
   /** The audit of a delivered export (project.export), recorded by the route after the file was built. */
@@ -2759,45 +2259,6 @@ export class OrganizationStore extends DurableObject<Env> {
    * shared project knowledge). Under the conversation's own authorization; structured filters plus words; only approved records the user
    * may read; at most 10 per call; audited.
    */
-  async agentRecords(userId: string, conversationId: string, q: { query?: string; sites?: string[]; from?: string; to?: string; methods?: string[]; kinds?: string[]; states?: string[];
-    open?: boolean; dueBefore?: string; limit?: number }) {
-    const c = this.#one<{ project_id: string; user_id: string; status: string }>("SELECT project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId || c.status !== "open") return fail(404, "conversation is not open for this user");
-    const all = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ?", c.project_id);
-    const siteIds = (q.sites ?? []).flatMap((n) => { const x = n.toLowerCase().trim(); return all.filter((s) => s.site_number.toLowerCase() === x || s.institution_name.toLowerCase().includes(x)).map((s) => s.id); });
-    if (q.sites?.length && !siteIds.length) return { ok: true as const, records: [], total: 0, note: "No project site matches those names." };
-    const r = this.#queryRecords(userId, c.project_id, { query: q.query, siteIds, from: isoDate(q.from) ?? undefined, to: isoDate(q.to) ?? undefined, methods: q.methods,
-      kinds: q.kinds, states: q.states, open: q.open, dueBefore: isoDate(q.dueBefore) ?? undefined, limit: Math.min(q.limit ?? 10, 10) });
-    if (!r) return NOT_FOUND;
-    const picked = r.rows.map((x) => this.#recordView(x, false, userId));
-    this.#s.audit(userId, "record.agent_read", c.project_id, conversationId, { records: picked.map((p) => p.id), query: q.query ?? null, sites: siteIds, kinds: q.kinds ?? null });
-    return { ok: true as const, records: picked, more: !!r.next };
-  }
-  /** Every approved revision of a record (oldest first), for a reader who may see the record. */
-  async recordHistory(actor: string, recordId: string) {
-    const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
-    if (!r || r.status !== "approved" || !this.#recordReadable(actor, r)) return NOT_FOUND;
-    const name = (u: unknown) => this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null;
-    return { ok: true as const, revisions: this.#sql("SELECT * FROM record_revisions WHERE record_id = ? ORDER BY revision", recordId).map((x) => ({ revision: Number(x.revision),
-      content: JSON.parse(String(x.content)) as AnyContent, decidedBy: name(x.decided_by), decidedAt: Number(x.decided_at), change: (x.change_note as string | null) ?? null })) };
-  }
-  /** One approved record for a reader who may see it (a Timeline entry opens the authoritative record). */
-  async getRecord(actor: string, recordId: string) {
-    const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
-    if (!r || r.status !== "approved" || r.target_id || !this.#recordReadable(actor, r)) return NOT_FOUND;
-    return { ok: true as const, record: this.#recordView(r, false, actor) };
-  }
-  /** A Timeline entry's reference to its record: the identity and the few fields a timeline row shows, read from the record now (never copied). */
-  #timelineRecord(r: Row) {
-    const kind = String(r.kind), c = JSON.parse(String(r.content)) as Record<string, unknown>;
-    const pick = (k: string) => (typeof c[k] === "string" ? c[k] as string : null);
-    const owner = r.owner_member ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(r.owner_member))?.name ?? null : null;
-    return { id: String(r.id), kind, title: recordTitle(kind, c as unknown as AnyContent), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
-      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#s.siteLabel(x.site_id) })),
-      level: pick("level"), category: pick("category"), visitType: pick("visitType"), plannedDate: pick("plannedDate"), revisedPlannedDate: pick("revisedPlannedDate"),
-      actualDate: pick("actualDate"), due: pick("due"), dueDate: pick("dueDate"), method: pick("method"), assignment: pick("assignment"), owner: pick("owner"),
-      ownerMember: (r.owner_member as string | null) ?? null, ownerName: owner, ownerExternal: c.ownerExternal === true };
-  }
   /**
    * The Timeline: dated facets of approved records (record_dates) and shared document events (a version registered; a formal review
    * approved), newest first or oldest first, one page per call with a cursor. Records go through #recordWhere (the reader's site and
@@ -2808,7 +2269,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const recordKinds = (f.types ?? []).filter((t) => t !== "document");
     const wantDocs = (!f.types?.length || f.types.includes("document")) && !f.owner && !f.states?.length;
     const wantRecords = !f.types?.length || recordKinds.length > 0;
-    const w = this.#recordWhere(actor, projectId, { kinds: recordKinds, states: f.states, owner: f.owner, siteIds: f.siteIds, includeStudy: f.includeStudy });
+    const w = Records.recordWhere(this.#s, actor, projectId, { kinds: recordKinds, states: f.states, owner: f.owner, siteIds: f.siteIds, includeStudy: f.includeStudy });
     if (!w) return NOT_FOUND;
     const limit = Math.max(1, Math.min(f.limit ?? 50, 200)), desc = f.order !== "asc", cmp = desc ? "<" : ">", dir = desc ? "DESC" : "ASC";
     type Entry = { date: string; key: string; type: "record" | "document"; [k: string]: unknown };
@@ -2829,7 +2290,7 @@ export class OrganizationStore extends DurableObject<Env> {
       const rows = this.#sql(`SELECT r.*, d.date_kind AS tl_kind, d.date AS tl_date FROM record_dates d JOIN records r ON r.id = d.record_id WHERE ${where.join(" AND ")}
         ORDER BY d.date ${dir}, r.id || ':' || d.date_kind ${dir} LIMIT ?`, ...args, limit + 1);
       if (rows.length > limit) mark({ date: String(rows[limit - 1]!.tl_date), key: `${rows[limit - 1]!.id}:${rows[limit - 1]!.tl_kind}` });
-      for (const r of rows.slice(0, limit)) out.push({ date: String(r.tl_date), key: `${r.id}:${r.tl_kind}`, type: "record", dateKind: String(r.tl_kind), record: this.#timelineRecord(r) });
+      for (const r of rows.slice(0, limit)) out.push({ date: String(r.tl_date), key: `${r.id}:${r.tl_kind}`, type: "record", dateKind: String(r.tl_kind), record: Records.timelineRecord(this.#s, r) });
     }
     if (wantDocs) {
       const docWhere = (alias: string) => {
@@ -2874,32 +2335,17 @@ export class OrganizationStore extends DurableObject<Env> {
    * plus every milestone (planned, revised and actual dates) for the overview and the site comparison. `today` is the Korean calendar day.
    */
   async timelineSummary(actor: string, projectId: string, f: { siteIds?: string[] } = {}) {
-    const today = this.#asOf();
-    const w = this.#recordWhere(actor, projectId, { kinds: ["issue", "action", "milestone"], open: true });
+    const today = Records.asOfNow(this.#s);
+    const w = Records.recordWhere(this.#s, actor, projectId, { kinds: ["issue", "action", "milestone"], open: true });
     if (!w) return NOT_FOUND;
     const counts = this.#sql<{ site_id: string | null; kind: string; n: number; overdue: number }>(`SELECT x.site_id AS site_id, r.kind AS kind, COUNT(*) AS n,
       SUM(CASE WHEN r.due_date IS NOT NULL AND r.due_date < ? THEN 1 ELSE 0 END) AS overdue FROM records r LEFT JOIN record_sites x ON x.record_id = r.id
       WHERE ${w.where.join(" AND ")} GROUP BY x.site_id, r.kind`, today, ...w.args);
-    const m = this.#recordWhere(actor, projectId, { kinds: ["milestone"], siteIds: f.siteIds, includeStudy: true })!;
-    const milestones = this.#sql(`SELECT r.* FROM records r WHERE ${m.where.join(" AND ")} ORDER BY COALESCE(r.contact_date, '') ASC, r.id LIMIT 500`, ...m.args).map((r) => this.#timelineRecord(r));
+    const m = Records.recordWhere(this.#s, actor, projectId, { kinds: ["milestone"], siteIds: f.siteIds, includeStudy: true })!;
+    const milestones = this.#sql(`SELECT r.* FROM records r WHERE ${m.where.join(" AND ")} ORDER BY COALESCE(r.contact_date, '') ASC, r.id LIMIT 500`, ...m.args).map((r) => Records.timelineRecord(this.#s, r));
     const sites = this.#sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ? ORDER BY site_number", projectId)
       .map((x) => ({ id: x.id, label: `${x.site_number} ${x.institution_name}` }));
     return { ok: true as const, today, sites, counts: counts.map((x) => ({ siteId: x.site_id, kind: x.kind, open: Number(x.n), overdue: Number(x.overdue) })), milestones };
-  }
-  /** One record's cited evidence, for the excerpt route: the reader must see the record AND open the cited version now. */
-  async recordEvidence(actor: string, recordId: string, reference: string) {
-    const r = this.#one("SELECT * FROM records WHERE id = ?", recordId);
-    if (!r) return NOT_FOUND;
-    const visible = r.status === "approved" ? this.#recordReadable(actor, r) : r.proposed_by === actor;
-    if (!visible) return NOT_FOUND;
-    const e = (JSON.parse(String(r.evidence)) as StoredEvidence[]).find((x) => x.reference === reference);
-    if (!e) return NOT_FOUND;
-    return { ok: true as const, evidence: e, projectId: r.project_id as string };
-  }
-  #recordReadable(actor: string, r: Row) {
-    const project = this.#s.project(r.project_id as string);
-    const member = project ? this.#s.member(project.id, actor) : null;
-    return !!project && scopeReadable(member, { restrictBySite: !!project.restrict_by_site }, actor, r.scope === "site" ? { kind: "site", siteId: String(r.site_id) } : { kind: "project" }, !!r.blinded);
   }
 
   async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#s.audit(actor, action, projectId, target, detail); }
