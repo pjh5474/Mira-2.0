@@ -156,12 +156,14 @@
       "containers": [{
         "class_name": "DocumentAgent",
         "scheduling_policy": "durable_object",
-        // Company registry only (pushed 2026-12-07 from 0b59f2a, linux/amd64). The digests equal env.dev's: the same image content, built
-        // from the same Dockerfiles, package lists and task Skills, so the 2026-12-04 image verification applies.
+        // Company registry only (linux/amd64). Reader: pushed 2026-12-07 from 0b59f2a. Writer/Judge (release v2.0.0-pilot.5, 2026-12-12): built
+        // from e093be0 (the 5dbaa8f DOCX quality image plus the shared clinical writing Skills), the images company-test runs since 5c0c3b03;
+        // setup.ts, the Dockerfile and the Skills are unchanged since e093be0. The previous 63ebfba7…/b9d1a187… (0b59f2a, Skills 7b9f1cfc…/
+        // 81a22b51…) match only pilot.1-era code: the current code's image check refuses them.
         "images": {
           "reader": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" },
-          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:63ebfba7cc24336323f1f770ff5d75625ad205a72e5e28aa89295a343a3dda90" },
-          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b9d1a1879a53eb410a47e82825dac58bbb8f98058186dd4451e91683ba557d4b" }
+          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:d2977077dc1d43aac6d68beb82279cac23cbc59c26e3cff4293f2adccc77cca5" },
+          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:84bb9e4ac2695f699839c81445609afb9cde201776acfdba0a430dfc51eaff19" }
         }
       }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-dev" }],
@@ -194,9 +196,9 @@
         "MIRA_BUDGET_TASK_USD": "2.00",
         "MIRA_BUDGET_MIN_START_USD": "0.25",
         "MIRA_RUN_DEADLINE_MIN": "30",
-        // Prebuilt Writer/Judge images; the Skills digests are the npm run image:prepare output for 0b59f2a (src/runtime/agent-image.ts).
+        // Prebuilt Writer/Judge images; the Skills digests are the npm run image:prepare output for e093be0 and v2.0.0-pilot.5 (src/runtime/agent-image.ts).
         "MIRA_AGENT_IMAGES": "prebuilt",
-        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806\",\"judge\":\"81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f\"}"
+        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"b83421de7f7c9502a5cdf50bf0f703f95844f5d25e9318f8f26bfbe481a5d6b4\",\"judge\":\"5a260991e784077745d6362c1710713beffca37cf1373c83ce1f09a7155ef256\"}"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }
@@ -228,8 +230,8 @@
         "class_name": "DocumentAgent",
         "scheduling_policy": "durable_object",
         // Writer/Judge: built from e093be0 (2026-12-12): the 5dbaa8f DOCX quality image plus the shared clinical writing Skills (clinical-core,
-        // mvr-, follow-up-letter-, deviation-report-, capa-writing), bound to company-test ONLY; company-dev keeps 63ebfba7…/b9d1a187… until a
-        // release decision. Recovery: restore df06b72b…/b01fc691… (5dbaa8f) here with their MIRA_AGENT_IMAGE_SKILLS (7b9f1cfc…/81a22b51…) and roll out.
+        // mvr-, follow-up-letter-, deviation-report-, capa-writing); company-dev pins the same images since
+        // v2.0.0-pilot.5. Recovery: restore df06b72b…/b01fc691… (5dbaa8f) here with their MIRA_AGENT_IMAGE_SKILLS (7b9f1cfc…/81a22b51…) and roll out.
         // Reader: the env.company-dev digest (pushed 2026-12-07 from 0b59f2a).
         "images": {
           "reader": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" },
