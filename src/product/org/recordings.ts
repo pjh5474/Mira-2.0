@@ -9,6 +9,12 @@ import * as Enrichment from "./enrichment";
 import type { DocumentMeta } from "../organization";
 import type { OrgCtx } from "./context";
 
+// ---- recordings: the direct Communications workflow (ADR-86) -------------------------------------------------------------------------
+
+/**
+ * Who may transcribe a registered audio version: a reader of it who may register documents at its access scope (the transcript is
+ * registered there, derived from the audio, so it is never readable by anyone who cannot read the audio). Returns what the Worker needs.
+ */
 export async function audioForTranscription(db: OrgCtx, actor: string, versionId: string) {
   const r = db.canRead(actor, versionId);
   if (!r || !AUDIO_NAME.test(String(r.version.name))) return NOT_FOUND;
@@ -109,6 +115,12 @@ export async function canRecord(db: OrgCtx, actor: string, projectId: string) {
   return !a ? NOT_FOUND : a === "denied" ? DENIED : { ok: true as const };
 }
 
+/**
+ * A recording uploaded through Communications or attached in a conversation. Access (who may open it) is chosen separately from the
+ * relevant sites (association): one site, project-wide, or private to the uploader until confirmed (the default when Mira is asked to
+ * find the sites, and always for a conversation attachment). The row is queued; the store's alarm transcribes it, then optionally starts
+ * a conversation that prepares proposals. Nothing is approved automatically.
+ */
 export async function registerRecording(db: OrgCtx, actor: string, projectId: string, documentId: string, versionId: string, o: { access: "site" | "project" | "private"; accessSite?: string | null;
   siteMode: "sites" | "study" | "auto"; siteIds: string[]; title?: string | null; contactDate?: string | null; analyze: boolean; keyterms?: string[]; originConversationId?: string | null },
   v: { name: string; sha256: string; size: number; key: string }) {
@@ -235,6 +247,11 @@ export async function retryRecording(db: OrgCtx, actor: string, versionId: strin
   return { ok: true as const };
 }
 
+/**
+ * Claim a recording for transcription (one paid run per recording): queued, uploaded or failed -> transcribing. Refused while another
+ * run holds it or once a transcript exists. A transcription left 'transcribing' for 20 minutes is a lost run: recovery records its booking
+ * as unknown cost and fails it; a new claim of a recording run before waits only until that recording's own booking is settled.
+ */
 export async function claimTranscription(db: OrgCtx, actor: string, versionId: string) {
   if (!db.canRead(actor, versionId)) return NOT_FOUND;
   ensureRecording(db, actor, versionId, "uploaded");
@@ -288,6 +305,10 @@ export async function recordingTranscribed(db: OrgCtx, versionId: string) {
   db.sql("UPDATE recordings SET status = 'transcribed', updated_at = ? WHERE version_id = ? AND status IN ('queued', 'transcribing')", Date.now(), versionId);
 }
 
+/**
+ * Think's description of a recording it analyzed (describeRecording): a short title, only when the user gave none, and suggested sites
+ * (materially related vs mentioned). Suggestions only: the user confirms sites, and access never changes here.
+ */
 export async function describeRecording(db: OrgCtx, actor: string, conversationId: string, d: { title?: string | null; sites: string[]; mentionedSites: string[] }) {
   const c = db.one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ?", conversationId);
   if (!c || c.user_id !== actor) return NOT_FOUND;

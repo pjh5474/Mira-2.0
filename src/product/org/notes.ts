@@ -4,6 +4,13 @@ import { projectAllows, scopeReadable } from "../permissions";
 import { DENIED, NOT_FOUND, fail, seoulDate, type Row } from "./common";
 import type { OrgCtx } from "./context";
 
+// ---- Notes and Project Q&A (owner direction 2026-12-11; research: docs/research/mira-human-in-the-loop-collaboration-research.md) ------
+// Both live here with the rest of the project's authorization. Organizational metadata (titles, summaries, categories, tags, info type,
+// suggested sites) is applied automatically by the enrichment step and stays editable; a field the user edited is never overwritten.
+// Visibility is chosen by the user and never changed by enrichment. Q&A threads are shared by their participants only until a confirmed
+// answer is explicitly published to the project or one site; shared AI answers are snapshots with version-pinned evidence, never the
+// private conversation, and every reader of a snapshot must be able to read every pinned source.
+
 /** The text of a note snapshot document (the same in preparation and registration). */
 export const noteSnapshotText = (title: string, body: string) => `# ${title}\n\n${body}\n`;
 

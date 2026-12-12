@@ -8,6 +8,11 @@ import * as Records from "./records";
 import type { RecordFilter } from "../organization";
 import type { OrgCtx } from "./context";
 
+// ---- Monitoring Intelligence (owner direction 2026-12-11): visits are approved site-level visit milestones; their workspace gathers what
+// the reader may already see (site records, Q&A, notes, recordings, earlier visits, documents made for the visit) and the report deadlines
+// computed from the project's own monitoring rules. Preparation, post-visit records and report drafting are ordinary conversations
+// linked to the visit; drafts, reviews and approvals stay in the Document Workspace.
+
 export function visitRow(db: OrgCtx, actor: string, milestoneId: string) {
   const r = db.one("SELECT * FROM records WHERE id = ? AND kind = 'milestone' AND status = 'approved' AND target_id IS NULL", milestoneId);
   if (!r || !Records.recordReadable(db, actor, r)) return null;
@@ -23,6 +28,11 @@ export async function monitoringRules(db: OrgCtx, actor: string, projectId: stri
   return { ok: true as const, rules, setBy: row ? db.one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
 }
 
+/**
+ * Every delivery of monitoring rules (current rules, overview, visit workspace, audit details) goes through here. The governing source's
+ * name, location and quotation are issued only to a reader who can open that source now; a quotation stored without its source document
+ * (before the closure F2 check) is unverified content and never issued. Rule values and the user's own note stay.
+ */
 export function rulesView(db: OrgCtx, actor: string, rules: MonitoringRules): MonitoringRules {
   if (!rules?.source) return rules;
   if (rules.source.versionId && !db.canRead(actor, rules.source.versionId)) return { ...rules, source: { documentName: "", versionId: null, location: "", quote: "", withheld: true } };

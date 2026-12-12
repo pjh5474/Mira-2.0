@@ -54,6 +54,12 @@ export function qaCoverage(db: OrgCtx, threadId: string) {
     .flatMap((p) => JSON.parse(p.evidence) as QaEvidence[]).filter((e): e is QaCoverage => !!(e as QaCoverage).coverage).map((e) => e.coverage);
 }
 
+/**
+ * F1 (pilot.4 review): the information scope of a Mira answer shared from a conversation. Besides its resolved citations, Think may have
+ * used anything connected to the conversation (cited or not) and the operational records, notes and Q&A its author can read. A snapshot
+ * therefore carries (a) every version connected to the conversation as an uncited dependency and (b) its author's coverage where it is
+ * narrower than the project (site-restricted projects, unblinded members). Refused when personal notes were given to Think in it.
+ */
 export function snapshotScope(db: OrgCtx, actor: string, projectId: string, conversationId: string): { ok: true; deps: QaDependency[]; coverage: QaCoverage[] } | { ok: false; status: number; error: string } {
   const c = db.one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
   if (!c || c.user_id !== actor || c.project_id !== projectId) return fail(404, "the source conversation is not yours in this project");
@@ -133,6 +139,11 @@ export function qaAdd(db: OrgCtx, threadId: string, users: string[], role: strin
     ON CONFLICT(thread_id, user_id) DO UPDATE SET pending = MAX(pending, excluded.pending)`, threadId, u, role, pending ? 1 : 0, by, Date.now());
 }
 
+/**
+ * A new Q&A thread. `direct`: a question to members (no model call). `manual`: a question and answer that happened elsewhere, recorded by
+ * the CRA (the answer is a record of what someone said, not their confirmation; a member respondent may be asked to confirm). `review`: a
+ * selected Mira answer snapshot (built by the Worker from the conversation turn) sent to reviewers. Only participants can read it.
+ */
 export async function createQa(db: OrgCtx, actor: string, projectId: string, x: { origin: "direct" | "manual" | "review"; question: string; title?: string | null; recipients?: string[]; siteIds?: string[];
   questioner?: string | null; questionDate?: string | null; channel?: string | null; answer?: { body: string; onBehalf?: string | null; saidDate?: string | null; channel?: string | null } | null;
   confirmer?: string | null; ai?: { body: string; evidence: QaPin[]; conversationId: string; runId: string; instructions?: string | null } | null; clientId?: string | null }) {
@@ -212,6 +223,11 @@ export async function postQa(db: OrgCtx, actor: string, threadId: string, x: { k
   return { ok: true as const, postId: post.id, seq: post.seq };
 }
 
+/**
+ * Confirmation of one answer: 'direct' when the person who gave the answer confirms it (its author, or the member asked to confirm a
+ * recorded answer), 'recorded' when someone else records it as the answer, 'reviewed' when a person accepts Mira's answer. The stated
+ * authority (PM, Medical Monitor, Sponsor...) is the confirmer's statement; a PM's answer is not by itself a medical decision.
+ */
 export async function confirmQa(db: OrgCtx, actor: string, threadId: string, x: { postId: string; authority?: string | null }) {
   const t = db.one("SELECT * FROM qa_threads WHERE id = ?", threadId);
   const me = t ? qaParticipant(db, threadId, actor) : undefined;
@@ -356,6 +372,10 @@ export async function listQa(db: OrgCtx, actor: string, projectId: string | null
 
 export function qaSummaryPublic(db: OrgCtx, actor: string, t: Row) { return qaSummary(db, actor, t); }
 
+/**
+ * Q&A counts for the project overview (review 2026-12-12 M3): every thread the reader may read in the project (same readability as listQa's
+ * "all" view, checked per row), counted by status, plus the threads waiting on the reader. Not paged, so counts never stop at the first page.
+ */
 export function qaCounts(db: OrgCtx, actor: string, projectId: string) {
   if (!db.member(projectId, actor)) return NOT_FOUND;
   const rows = db.sql(`SELECT t.*, (SELECT q.pending FROM qa_participants q WHERE q.thread_id = t.id AND q.user_id = ?) AS my_pending FROM qa_threads t

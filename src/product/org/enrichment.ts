@@ -54,6 +54,13 @@ export async function bookingOpen(db: OrgCtx, match: (label: string) => boolean)
   } catch { return true; }
 }
 
+/**
+ * Accounting recovery (closure F4/F7), one invariant for transcription and enrichment: a ledger booking whose execution is no longer
+ * active (its recording is not transcribing, or is stale; its enrichment claim is no longer running, or is stale) is recorded as unknown
+ * cost. A stale execution is closed (recording failed, note or thread interrupted) at once, but its recovery is complete only once the
+ * ledger has acknowledged every such booking; until then this returns false and the alarm retries. Repeating it is safe (an entry
+ * already settled, e.g. after a lost acknowledgement, is left as it is) and it never dispatches anything.
+ */
 export async function recoverBookings(db: OrgCtx) {
   const now = Date.now();
   for (const c of db.sql<{ kind: string; id: string; revision: number; run_ids: string }>("SELECT kind, id, revision, run_ids FROM enrich_claims WHERE state = 'running' AND claimed_at < ?", now - STALE_ENRICHMENT_MS)) {

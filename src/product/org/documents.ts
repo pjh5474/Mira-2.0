@@ -5,6 +5,12 @@ import { DENIED, KNOWLEDGE_KINDS, NOT_FOUND, fail, id, type Fail, type Row } fro
 import type { DocumentMeta, KnowledgeMeta } from "../organization";
 import type { OrgCtx } from "./context";
 
+// ---- Company Knowledge (slice 2) ---------------------------------------------------------------------------------------------------
+// Organization-scoped registry documents: SOPs, working files and company templates. Owners and admins register, version and retire
+// them; every active member reads them and may select a current one as a conversation source, from where the existing Think, Reader and
+// Writer paths use it like any other registry version (pinned by version and digest). Versions are immutable; a retired document stays
+// readable (conversations that pinned it keep working) but cannot be selected for new work.
+
 export type VersionPurpose = "view" | "meta" | "export" | "review";
 
 /** ADR-88 backfill: every registered version of shared, unblinded, non-draft documents (identities and storage keys only). */
@@ -55,6 +61,12 @@ export async function listDocuments(db: OrgCtx, actor: string, projectId: string
   return { ok: true as const, documents: out };
 }
 
+/**
+ * Access to one version, decided from the current records (a pinned version never overrides current permissions). PF-04: the editable
+ * bytes of a DRAFT are served only through the export purpose (draft.export, DRAFT-labelled); a reader without export permission reviews a
+ * draft through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
+ * documents; "meta" the metadata. Pure decision, no audit.
+ */
 export function versionAccess(db: OrgCtx, actor: string, versionId: string, purpose: VersionPurpose): { ok: true; r: { doc: Row; version: Row }; projectId: string | null } | (Fail & { denial?: string }) {
   const r = db.canRead(actor, versionId);
   if (!r) return NOT_FOUND;
@@ -73,6 +85,10 @@ export function versionAccess(db: OrgCtx, actor: string, versionId: string, purp
   return { ok: true, r, projectId };
 }
 
+/**
+ * The authorization at the START of a version request (before the Worker reads any byte): the decision, plus the export attempt or denial
+ * audit. Nothing is issued here: the Worker reads and verifies the bytes, then asks issue() for the final decision (PF-04).
+ */
 export async function readVersion(db: OrgCtx, actor: string, versionId: string, purpose: VersionPurpose) {
   const d = versionAccess(db, actor, versionId, purpose);
   if (!d.ok) {
@@ -91,6 +107,13 @@ export async function readVersion(db: OrgCtx, actor: string, versionId: string, 
     runId: (r.version.run_id as string | null) ?? null };
 }
 
+/**
+ * PF-03/PF-04: the FINAL decision for one content-bearing version response, made after the Worker's I/O (R2 read, digest verification,
+ * text extraction) and immediately before the response is returned, with its audit event in the same synchronous step: the issued
+ * export (`draft.export`), the review view, a blinded read, or the denial when access changed during the I/O. `sha256` is the digest the
+ * Worker verified; it must still be the registered one. This is the linearization point of the response: a revocation committed before it
+ * suppresses the response; one committed after it is after issuance (not withdrawn).
+ */
 export async function issue(db: OrgCtx, actor: string, versionId: string, purpose: VersionPurpose, sha256: string, form: "text" | "pdf" | "excerpt" = "text") {
   const d = versionAccess(db, actor, versionId, purpose);
   if (!d.ok) {
@@ -118,6 +141,10 @@ export function projectOfVersion(db: OrgCtx, versionId: string) {
   return db.one<{ project_id: string }>("SELECT d.project_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId)?.project_id || null;
 }
 
+/**
+ * PF-01: a version's Writer metadata as this actor may see it. The run and proposal identifiers link a draft to the private conversation it
+ * came from; they are kept only for the draft's creator (whose conversation it is), never for other readers of a shared draft.
+ */
 export function metaFor(db: OrgCtx, actor: string, version: Row): string | null {
   if (!version.meta) return null;
   if (version.created_by === actor && version.conversation_id && db.one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", String(version.conversation_id))?.user_id === actor) return String(version.meta);

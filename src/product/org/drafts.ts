@@ -3,10 +3,16 @@ import { projectAllows, promotionScope } from "../permissions";
 import { DENIED, NOT_FOUND, fail, id, type Row } from "./common";
 import type { OrgCtx } from "./context";
 
-/** Idempotent by run. The draft starts personal to the conversation owner, inherits blinding, and is derived from the staged sources. */
+// ---- formal review workflow (slice 2) -----------------------------------------------------------------------------------------------
+// A review request pins one shared draft version by id and digest. Only a Reviewer/QA (draft.approve) who can read that version now, and
+// who is neither the requester nor the draft's author, decides it: approved (formal approval of that exact version; not release, issuance
+// or transmission) or changes requested (with a reason). The requester may withdraw an open request. One open request per version.
+// Nothing here needs the user to list reference documents or assign their purposes: a request carries the draft and an optional scope.
+
 /** The most requests one queue response shows; applied after the read check and queue eligibility (open requests first). */
 export const REVIEW_QUEUE_LIMIT = 200;
 
+/** Idempotent by run. The draft starts personal to the conversation owner, inherits blinding, and is derived from the staged sources. */
 export async function publishDraft(db: OrgCtx, actor: string, conversationId: string, d: { runId: string; documentId: string; versionId: string; title: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: unknown; execGen?: number }) {
   const existing = db.one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", d.runId);
   if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
@@ -34,6 +40,10 @@ export async function publishDraft(db: OrgCtx, actor: string, conversationId: st
   return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false };
 }
 
+/**
+ * The working document behind a draft version the actor can read: its generating run (null for an uploaded first version), conversation,
+ * digest, name and, for an uploaded first version, the conversation source it copies (the case file a Judge or revision stages). Or null.
+ */
 export async function draftOrigin(db: OrgCtx, actor: string, versionId: string) {
   const r = db.canRead(actor, versionId);
   if (!r || r.doc.kind !== "draft" || !r.version.conversation_id) return null;
@@ -52,6 +62,11 @@ export async function recordDocumentRun(db: OrgCtx, actor: string, versionId: st
   return { ok: true as const };
 }
 
+/**
+ * The user's control of one conversation source: exclude (or include again), required reading, and template selection (at most one per
+ * conversation; selecting another replaces it). Excluding clears required and template. Applies to tasks started from now on; earlier
+ * versions keep the sources they were made from. No approval step: the conversation owner decides.
+ */
 export async function setSourceControl(db: OrgCtx, actor: string, conversationId: string, versionId: string, x: { excluded?: boolean; required?: boolean; template?: boolean }) {
   const access = await db.self.conversationAccess(actor, conversationId);
   if (!access.ok) return access;
@@ -77,6 +92,10 @@ export async function sourceControls(db: OrgCtx, actor: string, conversationId: 
     : { ok: false as const };
 }
 
+/**
+ * A task-specific upload: a document for this conversation's task only (scope 'user', readable by its uploader alone, connected to this
+ * conversation). It is not registered in the project or the company knowledge and is never indexed for search.
+ */
 export async function canRegisterTask(db: OrgCtx, actor: string, conversationId: string) {
   const access = await db.self.conversationAccess(actor, conversationId);
   return access.ok ? { ok: true as const } : access;
@@ -103,6 +122,10 @@ export async function dropDocumentRun(db: OrgCtx, actor: string, runId: string) 
   db.sql("DELETE FROM document_runs WHERE run_id = ? AND created_by = ?", runId, actor);
 }
 
+/**
+ * The Document Workspace view of one working document: every version the actor can read (number, parent, author or generating run,
+ * time, request, the runs that concern it) and the final designation. Older versions stay readable; nothing is overwritten.
+ */
 export async function documentLifecycle(db: OrgCtx, actor: string, versionId: string) {
   const r = db.canRead(actor, versionId);
   if (!r || r.doc.kind !== "draft") return NOT_FOUND;
@@ -123,6 +146,11 @@ export async function pendingRevisions(db: OrgCtx, actor: string, documentId: st
     .map((x) => ({ runId: x.run_id as string, parentVersionId: x.version_id as string, requestJson: (x.request as string | null) ?? null }));
 }
 
+/**
+ * Publishes a succeeded revision as the NEXT immutable version of the same working document, with its actual parent (idempotent by run).
+ * As the first draft: personal, derived from the parent's sources and every source staged for the run (all of the conversation's), and
+ * only under the execution authorization the run was admitted with (PF-03).
+ */
 export async function publishRevision(db: OrgCtx, actor: string, d: { runId: string; versionId: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: Record<string, unknown>; execGen?: number }) {
   const existing = db.one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", d.runId);
   if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
@@ -149,6 +177,10 @@ export async function publishRevision(db: OrgCtx, actor: string, d: { runId: str
   return { ok: true as const, documentId: run.document_id, versionId: d.versionId, existing: false };
 }
 
+/**
+ * An uploaded document enters the same lifecycle: its working document's first version is a byte copy (own key) of a source connected to
+ * the conversation; the registered original stays unchanged. Personal to the conversation owner, derived from that source.
+ */
 export async function startUploadedDocument(db: OrgCtx, actor: string, conversationId: string, d: { sourceVersionId: string; documentId: string; versionId: string; key: string; title: string }) {
   const access = await db.self.conversationAccess(actor, conversationId, "execution.approve");
   if (!access.ok) return access;
@@ -273,6 +305,11 @@ export async function withdrawReview(db: OrgCtx, actor: string, requestId: strin
   return { ok: true as const };
 }
 
+/**
+ * Review requests the actor may see: of one version (its full history, newest first), of one project (the PM queue), or the actor's own
+ * queue across projects. A queue is a workspace, not a history list: open requests come first, and the display limit is applied only
+ * after the read check and queue eligibility, so newer closed or unreadable requests can never hide actionable pending work.
+ */
 export async function reviewRequests(db: OrgCtx, actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) {
   if (!db.orgRole(actor)) return DENIED;
   if (filter.projectId && !db.member(filter.projectId, actor)) return NOT_FOUND;

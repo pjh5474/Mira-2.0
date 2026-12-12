@@ -6,6 +6,12 @@ import * as Documents from "./documents";
 import { SCHEMA_VERSION } from "../organization";
 import type { OrgCtx } from "./context";
 
+/**
+ * PF-07. Which conversations' runs the actor may see usage for, with their attribution (organization implicit, project, user,
+ * conversation, case). The Worker derives the amounts from those cases' ledgers, the authoritative settlement records, so usage never
+ * depends on a conversation being reopened, and deleted or locked conversations stay attributed. Organization usage needs org.usage;
+ * project usage needs usage.read; any other project member sees only their own conversations, without user attribution.
+ */
 export async function usageScope(db: OrgCtx, actor: string, projectId?: string) {
   const rows = (where: string, ...args: SqlStorageValue[]) => db.sql<{ id: string; case_id: string; project_id: string; user_id: string; status: string }>(
     `SELECT id, case_id, project_id, user_id, status FROM conversations ${where}`, ...args);
@@ -24,6 +30,14 @@ export async function activityCases(db: OrgCtx) {
   return db.sql<{ case_id: string; status: string }>("SELECT case_id, status FROM conversations").map((r) => ({ caseId: r.case_id, conversationStatus: r.status }));
 }
 
+/**
+ * PF-01: one audit event as this actor may see it. Audit permission is permission to see that actions happened, not to inspect what
+ * they touched: a referenced record (target or any id in the detail) is shown only when the actor could reach it through the ordinary
+ * APIs now: a conversation only its owner, a version only when readable (scope and blinding), a document when one of its versions is.
+ * Detail is shown only when every record it references is visible; identifiers that link an event to a private conversation (run, case,
+ * conversation, sources) are shown only when that conversation is the actor's own. Organization structure (users, projects, sites,
+ * invitations) is visible to whoever may see the event.
+ */
 export function eventView(db: OrgCtx, actor: string, e: Row, withDetail: boolean) {
   const ownConversation = (id: string) => db.one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", id)?.user_id === actor;
   const visible = (id: string): boolean => {
@@ -69,6 +83,20 @@ export async function auditLog(db: OrgCtx, actor: string, projectId?: string) {
     .map((e) => ({ at: e.at, actor: e.actor, action: e.action, project_id: e.project_id, target: eventView(db, actor, e, false).target })) };
 }
 
+/**
+ * PF-01. Portability export for an organization owner, with an explicit boundary: organization ownership grants no access to project
+ * content, private conversations or blinded information, so every content-bearing field is authorized record by record against what the
+ * exporting owner could reach through the ordinary APIs NOW, with explicit field allowlists:
+ * - organization structure: organization, members, invitations, projects, project roles, sites, site assignments;
+ * - documents and versions the owner can read (title, file name, digest, storage key, derivation, Writer metadata as #metaFor shows it).
+ *   A version's run and conversation linkage is included only when that conversation is the owner's own;
+ * - reviews of those versions;
+ * - the owner's own conversations, each with only the sources the owner can read now (a locked conversation's revoked sources are not
+ *   listed, not even by name);
+ * - audit events through #eventView (targets and details only where the referenced records are visible to the owner; details of project
+ *   events only where the owner holds audit.read, of organization events only with org.members).
+ * No R2 bytes are included. There is no privileged export of other members' material.
+ */
 export async function exportRecords(db: OrgCtx, actor: string) {
   if (db.orgRole(actor) !== "owner") return DENIED;
   const pick = (row: Row, fields: readonly string[]) => Object.fromEntries(fields.map((f) => [f, row[f] ?? null]));

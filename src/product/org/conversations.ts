@@ -52,6 +52,10 @@ export async function createConversation(db: OrgCtx, actor: string, projectId: s
   return { ok: true as const, conversationId, sources };
 }
 
+/**
+ * A version a conversation of this project may use as a source, decided from the current records: readable by the actor now, a document
+ * of this project or the organization's Company Knowledge, and not a Mira-produced draft (ADR-66, ADR-70 decision 2). Null otherwise.
+ */
 export function usableSource(db: OrgCtx, actor: string, projectId: string, versionId: string) {
   const r = db.canRead(actor, versionId);
   // Audio is used through its transcript (a text version derived from it), never staged as a conversation source itself.
@@ -72,6 +76,12 @@ export function label(db: OrgCtx, doc: Row, version: Row) {
     ...(site ? [`site ${site}`] : []), `registered ${seoulDate(Number(version.created_at))}`].join("; ").slice(0, 600);
 }
 
+/**
+ * ADR-70: the metadata catalog Mira searches during a turn of this conversation: the project's documents and the organization's Company
+ * Knowledge the owner can read now, drafts excluded; the current version of each (with `includeHistory`, every version and retired
+ * company documents). Metadata only: returning an entry grants no access to its content and is not evidence; nothing is attached or
+ * audited here. `connected` marks the versions already sources of this conversation.
+ */
 export async function discoverDocuments(db: OrgCtx, actor: string, conversationId: string, opts: { query?: string; includeHistory?: boolean } = {}, candidates: KnowledgeCandidate[] = []) {
   const gate = await db.self.agentAccess(actor, conversationId, { purpose: "think.discover" });
   if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
@@ -117,6 +127,12 @@ export async function discoverDocuments(db: OrgCtx, actor: string, conversationI
     connectedCount: connected.size, limit: CONVERSATION_SOURCES };
 }
 
+/**
+ * ADR-70: connects one version to this conversation when Mira opens it during a turn (append-only; a version already connected is
+ * returned as it is). The same rules as a user selection (#usableSource), checked now; historical versions are allowed. The conversation
+ * keeps at most CONVERSATION_SOURCES versions: at the limit nothing is evicted or replaced and the caller is told why. A file name already
+ * used by another version gets a version suffix, so every source keeps one citation name. Audited as an attachment, not as a reading.
+ */
 export async function attachSource(db: OrgCtx, actor: string, conversationId: string, versionId: string) {
   const gate = await db.self.agentAccess(actor, conversationId, { purpose: "think.open" });
   if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
@@ -154,6 +170,11 @@ export function lock(db: OrgCtx, c: { id: string; project_id: string; user_id: s
   db.audit(c.user_id, "conversation.locked", c.project_id, c.id, { reason });
 }
 
+/**
+ * PF-03: an access change takes effect on the conversation durably at the moment it is made. Every open conversation of the affected
+ * user whose access no longer holds is locked now, in the same request as the change, so a later restoration (revoke, then restore,
+ * before the user's next operation) can never reopen a context that contained the revoked material.
+ */
 export function lockRevoked(db: OrgCtx, userId: string) {
   for (const c of db.sql<{ id: string; project_id: string; user_id: string }>("SELECT id, project_id, user_id FROM conversations WHERE user_id = ? AND status = 'open'", userId)) {
     const reason = revocation(db, c);
@@ -161,6 +182,13 @@ export function lockRevoked(db: OrgCtx, userId: string) {
   }
 }
 
+/**
+ * The gate for every conversation operation: owner only (no role, organization admin or platform operator sees another user's private
+ * conversation); open; the owner still a project member allowed to use the assistant (and, for execution, to approve it); and every source
+ * still readable by the owner NOW. A conversation whose sources or membership were revoked is locked for good (by the access change
+ * itself, and here as a fallback), so its history cannot be used to reach revoked content. Checked before every operation and again
+ * after the operation's work and before its result is delivered (PF-03).
+ */
 export async function conversationAccess(db: OrgCtx, actor: string, conversationId: string, action: "assistant.use" | "execution.approve" = "assistant.use") {
   const c = db.one<{ id: string; project_id: string; user_id: string; case_id: string; title: string; status: string; status_reason: string | null; exec_gen: number }>("SELECT * FROM conversations WHERE id = ?", conversationId);
   if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
@@ -194,6 +222,16 @@ export async function conversationAccess(db: OrgCtx, actor: string, conversation
     execGen: Number(c.exec_gen) };
 }
 
+/**
+ * The one authorization at every agent-use boundary of a product conversation (PF-03, PF-07): Think staging its sources at turn start,
+ * each Reader selection (before the container starts, again before the bytes are staged and again before its result is returned), and
+ * Writer admission and staging. The conversation must be open and owned by this user, the user must still hold assistant.use (and
+ * execution.approve for the Writer) and read every conversation source now. Every registry storage key given must be a source version of
+ * this conversation with that exact digest. A revoked conversation is locked here (durably). With `audit`, the AUTHORIZATION of agent
+ * access to blinded source versions is recorded as `blinded.access_authorized` (purpose, conversation, version). It is not a record that
+ * the bytes were staged or read: the agent records that separately, after it happened (recordAgentUse; PF-07).
+ * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
+ */
 export async function agentAccess(db: OrgCtx, userId: string, conversationId: string, use: { purpose: "think.stage" | "think.discover" | "think.open" | "think.dispatch" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
   sources?: { key: string; sha256: string }[]; audit?: boolean; execGen?: number }): Promise<{ ok: true; versionIds: string[]; execGen: number } | { ok: false; reason: string }> {
   const c = db.one<{ id: string; project_id: string; user_id: string; status: string; exec_gen: number }>("SELECT id, project_id, user_id, status, exec_gen FROM conversations WHERE id = ?", conversationId);
@@ -223,6 +261,11 @@ export async function agentAccess(db: OrgCtx, userId: string, conversationId: st
   return { ok: true, versionIds, execGen: Number(c.exec_gen) };
 }
 
+/**
+ * PF-07: the record of an agent's ACTUAL use of blinded source versions, made by the agent after it happened: "staged" (the bytes were
+ * placed into the agent's environment: Think's workspace or the Writer's container) or "read" (the Reader returned a reading of it).
+ * Only blinded versions that are sources of this conversation are recorded. Records a fact; authorizes nothing.
+ */
 export async function recordAgentUse(db: OrgCtx, userId: string, conversationId: string, use: { purpose: string; kind: "staged" | "read"; sources: { key: string; sha256: string }[] }) {
   const c = db.one<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM conversations WHERE id = ?", conversationId);
   if (!c || c.user_id !== userId) return { recorded: 0 };
@@ -237,6 +280,10 @@ export async function recordAgentUse(db: OrgCtx, userId: string, conversationId:
   return { recorded };
 }
 
+/**
+ * The original-reader boundary (DocumentAgent, before any container or parser work): agentAccess with purpose "reader.read" (audited) for
+ * a registry original, or for the delivered draft of one of the conversation's own production runs when no key is given.
+ */
 export async function readerAccess(db: OrgCtx, userId: string, conversationId: string, source?: { key: string; sha256: string }): Promise<{ ok: true; versionId: string | null } | { ok: false; reason: string }> {
   const r = await db.self.agentAccess(userId, conversationId, { purpose: "reader.read", ...(source ? { sources: [source] } : {}), audit: true });
   return r.ok ? { ok: true, versionId: r.versionIds[0] ?? null } : r;
@@ -249,6 +296,11 @@ export async function listConversations(db: OrgCtx, actor: string, projectId: st
   return { ok: true as const, conversations: db.sql("SELECT id, title, status, status_reason, updated_at FROM conversations WHERE project_id = ? AND user_id = ? AND status != 'deleted' ORDER BY updated_at DESC", projectId, actor) };
 }
 
+/**
+ * Basic lifecycle: open -> locked (revocation) -> deleted. Deletion removes the conversation from every product view and API at once.
+ * The Think session content itself is retained by the platform until session purge exists (limitations: required before genuine
+ * multi-user operational use); no product route can reach it.
+ */
 export async function deleteConversation(db: OrgCtx, actor: string, conversationId: string) {
   const c = db.one<{ user_id: string; project_id: string; status: string }>("SELECT user_id, project_id, status FROM conversations WHERE id = ?", conversationId);
   if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;

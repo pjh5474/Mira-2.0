@@ -16,6 +16,7 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
 import type { ContactLogContent } from "./communication-record";
 import { CONVERSATION_SOURCES, DENIED, KNOWLEDGE_KINDS, NOT_FOUND, fail, id, seoulDate, type Fail, type KnowledgeKind, type Row } from "./org/common";
 import { storeContext } from "./org/context";
+import * as Home from "./org/home";
 import * as Activity from "./org/activity";
 import * as Conversations from "./org/conversations";
 import * as Documents from "./org/documents";
@@ -212,7 +213,6 @@ const MIGRATIONS: string[][] = [[
   "CREATE TABLE start_requests (user_id TEXT NOT NULL, request_key TEXT NOT NULL, scope TEXT NOT NULL, conversation_id TEXT, state TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, request_key))"
 ]];
 
-
 /** `knowledge`: for a Company Knowledge source, the label the agents see (kind, title, version, effective date, applicability). */
 export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string; origin?: "user" | "agent" }
 export interface KnowledgeMeta { title: string; kind: KnowledgeKind; applicability: string; effectiveFrom: string | null; note: string }
@@ -232,7 +232,6 @@ export type QaDependency = { versionId: string; documentName: string; dependency
 export type QaCoverage = { coverage: { sites?: string[]; unblinded?: boolean } };
 export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; ok: boolean; title?: string | null; summary?: string | null; categories?: string[]; tags?: string[];
   infoType?: string | null; sites?: string[]; meta?: unknown };
-
 
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
@@ -260,12 +259,6 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#ready = true;
   }
 
-
-  // ---- membership and authorization (authoritative here) ------------------------------------------------------------------------------
-
-
-
-
   // ---- organization lifecycle (platform bootstrap) and invitations ------------------------------------------------------------------
 
   /** Platform operator bootstrap: creates the organization record and the first owner's invitation. Grants no content access to anyone. */
@@ -278,15 +271,6 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, invitationId: inv };
   }
   async info() { const o = this.#one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
-  async indexableVersions() { return Documents.indexableVersions(this.#s); }
-  async canRegister(actor: string, projectId: string, meta: DocumentMeta) { return Documents.canRegister(this.#s, actor, projectId, meta); }
-  async registerDocument(actor: string, projectId: string, documentId: string, versionId: string, meta: DocumentMeta, v: { name: string; sha256: string; size: number; key: string }) { return Documents.registerDocument(this.#s, actor, projectId, documentId, versionId, meta, v); }
-  async listDocuments(actor: string, projectId: string) { return Documents.listDocuments(this.#s, actor, projectId); }
-  async readVersion(actor: string, versionId: string, purpose: VersionPurpose) { return Documents.readVersion(this.#s, actor, versionId, purpose); }
-  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string, form: "text" | "pdf" | "excerpt" = "text") { return Documents.issue(this.#s, actor, versionId, purpose, sha256, form); }
-  async outcome(actor: string, versionId: string, action: "draft.export_failed" | "document.content_failed", detail: unknown) { return Documents.outcome(this.#s, actor, versionId, action, detail); }
-  async canManageKnowledge(actor: string) { return Documents.canManageKnowledge(this.#s, actor); }
-  async registerKnowledge(actor: string, documentId: string, versionId: string, meta: KnowledgeMeta, v: { name: string; sha256: string; size: number; key: string }) { return Documents.registerKnowledge(this.#s, actor, documentId, versionId, meta, v); }
   async addKnowledgeVersion(actor: string, documentId: string, versionId: string, m: { effectiveFrom: string | null; note: string; applicability?: string },
     v: { name: string; sha256: string; size: number; key: string }) { return Documents.addKnowledgeVersion(this.#s, actor, documentId, versionId, m, v); }
   async retireKnowledge(actor: string, documentId: string, retired: boolean) { return Documents.retireKnowledge(this.#s, actor, documentId, retired); }
@@ -523,88 +507,12 @@ export class OrganizationStore extends DurableObject<Env> {
 
   // ---- workspace views (permission-filtered) -----------------------------------------------------------------------------------------
 
-  async workspace(actor: string) {
-    const orgRole = this.#s.orgRole(actor);
-    if (!orgRole) return DENIED;
-    const org = await this.info();
-    const projects = this.#sql<{ id: string; name: string; protocol: string | null; role: string; blinded: number; restrict_by_site: number }>(
-      "SELECT p.id, p.name, p.protocol, p.blinded, p.restrict_by_site, m.role FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? ORDER BY p.name", actor);
-    const sites = this.#sql("SELECT s.id, s.project_id, s.site_number, s.institution_name FROM site_assignments a JOIN sites s ON s.id = a.site_id WHERE a.user_id = ? ORDER BY s.site_number", actor);
-    const conversations = this.#sql("SELECT id, project_id, title, status, status_reason, updated_at FROM conversations WHERE user_id = ? AND status != 'deleted' ORDER BY updated_at DESC LIMIT 20", actor);
-    const drafts = this.#sql<{ id: string; project_id: string; title: string; scope: string; version_id: string; meta: string | null; created_at: number }>(
-      `SELECT d.id, d.project_id, d.title, d.scope, v.id AS version_id, v.meta, v.created_at FROM documents d JOIN versions v ON v.document_id = d.id
-       WHERE d.kind = 'draft' AND d.created_by = ? ORDER BY v.created_at DESC LIMIT 20`, actor)
-      .filter((d) => this.#s.canRead(actor, d.version_id))
-      .map(({ meta, ...d }) => ({ ...d, needsAttention: meta ? !!(JSON.parse(meta) as { assessment?: { needsAttention?: boolean } }).assessment?.needsAttention : null }));
-    return { ok: true as const, org, orgRole, orgActions: (["org.members", "org.audit", "org.usage", "project.create", "unblinding.delegate", "knowledge.manage"] as OrgAction[]).filter((a) => orgAllows(orgRole, a)),
-      projects: projects.map((p) => ({ ...p, actions: PROJECT_ACTIONS.filter((a) => projectAllows(p.role as ProjectRole, a)) })), sites, conversations, drafts };
-  }
-
-  /**
-   * My Workspace / My Actions: across my projects, through the same record query and authorization as every other list (site restriction,
-   * blinding, approved records only). `mine`: open actions, issues and milestones the CRA linked to me as owner (never a name match),
-   * overdue first. `unlinked`: open actions and issues at my sites (or project-wide) with neither a member link nor an external owner, for
-   * members who may link owners. `proposals`: record proposals awaiting my decision in my own conversations. Each list is capped and says so.
-   */
-  async myWork(actor: string) {
-    if (!this.#s.orgRole(actor)) return DENIED;
-    const asOf = Records.asOfNow(this.#s), soon = new Date(Date.parse(`${asOf}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
-    const CAP = 200;
-    const projects = this.#sql<{ id: string; name: string }>("SELECT p.id, p.name FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? ORDER BY p.name", actor);
-    const mine: Record<string, unknown>[] = [], unlinked: Record<string, unknown>[] = [], proposals: Record<string, unknown>[] = [];
-    let truncated = false;
-    const due = (d: unknown) => (typeof d === "string" ? d : null);
-    for (const p of projects) {
-      const project = { id: p.id, name: p.name };
-      const w = Records.recordWhere(this.#s, actor, p.id, { kinds: ["action", "issue", "milestone"], open: true, owner: actor });
-      if (!w) continue;
-      const rows = this.#sql(`SELECT r.* FROM records r WHERE ${w.where.join(" AND ")} ORDER BY r.due_date IS NULL, r.due_date, r.id LIMIT ?`, ...w.args, CAP + 1);
-      if (rows.length > CAP) truncated = true;
-      for (const r of rows.slice(0, CAP)) {
-        const d = due(r.due_date);
-        mine.push({ project, ...Records.timelineRecord(this.#s, r), date: d, when: !d ? "undated" : d < asOf ? "overdue" : d <= soon ? "soon" : "later" });
-      }
-      if (projectAllows(w.member.role, "record.approve")) {
-        const sites = w.member.sites;
-        const u = Records.recordWhere(this.#s, actor, p.id, { kinds: ["action", "issue"], open: true, ...(sites.length ? { siteIds: sites, includeStudy: true } : {}) })!;
-        u.where.push("r.owner_member IS NULL", "COALESCE(json_extract(r.content, '$.ownerExternal'), 0) = 0", "COALESCE(json_extract(r.content, '$.assignment'), '') <> 'proposed'");
-        const urows = this.#sql(`SELECT r.* FROM records r WHERE ${u.where.join(" AND ")} ORDER BY r.due_date IS NULL, r.due_date, r.id LIMIT ?`, ...u.args, CAP + 1);
-        if (urows.length > CAP) truncated = true;
-        for (const r of urows.slice(0, CAP)) unlinked.push({ project, ...Records.timelineRecord(this.#s, r), date: due(r.due_date) });
-      }
-      const pr = Records.recordWhere(this.#s, actor, p.id, { status: "proposed" })!;
-      const prow = this.#sql(`SELECT r.* FROM records r WHERE ${pr.where.join(" AND ")} ORDER BY r.proposed_at DESC LIMIT ?`, ...pr.args, CAP + 1);
-      if (prow.length > CAP) truncated = true;
-      for (const r of prow.slice(0, CAP)) proposals.push({ project, ...Records.timelineRecord(this.#s, r), conversationId: String(r.conversation_id), proposedAt: Number(r.proposed_at) });
-    }
-    const rank = { overdue: 0, soon: 1, later: 2, undated: 3 } as Record<string, number>;
-    mine.sort((a, b) => rank[String(a.when)]! - rank[String(b.when)]! || String(a.date ?? "").localeCompare(String(b.date ?? "")));
-    // Q&A waiting on me or with new messages, across my projects (the thread's own state; no Action is created for it).
-    const qa = await this.listQa(actor, null, { view: "inbox", limit: 50 });
-    return { ok: true as const, asOf, mine, unlinked, proposals, truncated, questions: qa.ok ? qa.threads : [] };
-  }
-
-  async projectOverview(actor: string, projectId: string) {
-    const project = this.#s.project(projectId);
-    const me = project ? this.#s.member(projectId, actor) : null;
-    if (!project || !me) return NOT_FOUND;
-    const team = this.#sql("SELECT m.user_id, m.role, m.unblinded, m.unblinding_authority, o.name, o.email FROM project_members m JOIN members o ON o.user_id = m.user_id WHERE m.project_id = ? ORDER BY m.role", projectId);
-    const sites = this.#sql("SELECT id, institution_id, institution_name, site_number FROM sites WHERE project_id = ? ORDER BY site_number", projectId)
-      .map((s) => ({ ...s, assigned: this.#sql("SELECT user_id FROM site_assignments WHERE site_id = ?", s.id as string).map((r) => r.user_id) }));
-    return { ok: true as const, project: { id: project.id, name: project.name, protocol: project.protocol, blinded: !!project.blinded, restrictBySite: !!project.restrict_by_site },
-      me: { role: me.role, unblinded: me.unblinded, unblindingAuthority: me.authority, sites: me.sites, actions: PROJECT_ACTIONS.filter((a) => projectAllows(me.role, a)) },
-      team, sites };
-  }
-
-  // ---- document registry ------------------------------------------------------------------------------------------------------------
-
+  async workspace(actor: string) { return Home.workspace(this.#s, actor); }
+  async myWork(actor: string) { return Home.myWork(this.#s, actor); }
+  async projectOverview(actor: string, projectId: string) { return Home.projectOverview(this.#s, actor, projectId); }
 
   // ---- audio and transcripts (ADR-86) ---------------------------------------------------------------------------------------------------
 
-  /**
-   * Who may transcribe a registered audio version: a reader of it who may register documents at its access scope (the transcript is
-   * registered there, derived from the audio, so it is never readable by anyone who cannot read the audio). Returns what the Worker needs.
-   */
   async audioForTranscription(actor: string, versionId: string) { return Recordings.audioForTranscription(this.#s, actor, versionId); }
   async registerTranscript(actor: string, audioVersionId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, transcript: Record<string, unknown>) { return Recordings.registerTranscript(this.#s, actor, audioVersionId, documentId, versionId, v, transcript); }
   async transcriptOf(actor: string, versionId: string) { return Recordings.transcriptOf(this.#s, actor, versionId); }
@@ -624,7 +532,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async recordingTranscribed(versionId: string) { return Recordings.recordingTranscribed(this.#s, versionId); }
   async describeRecording(actor: string, conversationId: string, d: { title?: string | null; sites: string[]; mentionedSites: string[] }) { return Recordings.describeRecording(this.#s, actor, conversationId, d); }
 
-  // ---- recordings: the direct Communications workflow (ADR-86) -------------------------------------------------------------------------
+  // ---- operational records (org/records.ts) --------------------------------------------------------------------------------------------
 
   async proposeRecord(userId: string, conversationId: string, p: { kind: string; content: unknown; evidence: RecordEvidence[]; runId: string; updates?: string | null; change?: string | null }) { return Records.proposeRecord(this.#s, userId, conversationId, p); }
   async conversationRecords(userId: string, conversationId: string) { return Records.conversationRecords(this.#s, userId, conversationId); }
@@ -638,22 +546,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async getRecord(actor: string, recordId: string) { return Records.getRecord(this.#s, actor, recordId); }
   async recordEvidence(actor: string, recordId: string, reference: string) { return Records.recordEvidence(this.#s, actor, recordId, reference); }
 
-  /**
-   * A recording uploaded through Communications or attached in a conversation. Access (who may open it) is chosen separately from the
-   * relevant sites (association): one site, project-wide, or private to the uploader until confirmed (the default when Mira is asked to
-   * find the sites, and always for a conversation attachment). The row is queued; the store's alarm transcribes it, then optionally starts
-   * a conversation that prepares proposals. Nothing is approved automatically.
-   */
-
-  /**
-   * Claim a recording for transcription (one paid run per recording): queued, uploaded or failed -> transcribing. Refused while another
-   * run holds it or once a transcript exists. A transcription left 'transcribing' for 20 minutes is a lost run: recovery records its booking
-   * as unknown cost and fails it; a new claim of a recording run before waits only until that recording's own booking is settled.
-   */
-  /**
-   * Think's description of a recording it analyzed (describeRecording): a short title, only when the user gave none, and suggested sites
-   * (materially related vs mentioned). Suggestions only: the user confirms sites, and access never changes here.
-   */
+  // ---- background work (alarm) ---------------------------------------------------------------------------------------------------------
 
   /** Background processing of queued recordings (transcription, then optional analysis), one at a time; reschedules itself while work remains. */
   async alarm() {
@@ -700,12 +593,7 @@ export class OrganizationStore extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(Date.now() + 1000);
   }
 
-  // ---- Notes and Project Q&A (owner direction 2026-12-11; research: docs/research/mira-human-in-the-loop-collaboration-research.md) ------
-  // Both live here with the rest of the project's authorization. Organizational metadata (titles, summaries, categories, tags, info type,
-  // suggested sites) is applied automatically by the enrichment step and stays editable; a field the user edited is never overwritten.
-  // Visibility is chosen by the user and never changed by enrichment. Q&A threads are shared by their participants only until a confirmed
-  // answer is explicitly published to the project or one site; shared AI answers are snapshots with version-pinned evidence, never the
-  // private conversation, and every reader of a snapshot must be able to read every pinned source.
+  // ---- Notes and Project Q&A (org/notes.ts, org/qa.ts) ----------------------------------------------------------------------------
 
   async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) { return Notes.createNote(this.#s, actor, x); }
   async updateNote(actor: string, id: string, x: { title?: string; body?: string; categories?: string[]; tags?: string[]; infoType?: string | null; pinned?: boolean; retrieval?: "auto" | "never"; deleted?: boolean }) { return Notes.updateNote(this.#s, actor, id, x); }
@@ -732,22 +620,8 @@ export class OrganizationStore extends DurableObject<Env> {
   qaCounts(actor: string, projectId: string) { return Qa.qaCounts(this.#s, actor, projectId); }
   async agentQa(actor: string, conversationId: string, f: { query?: string; sites?: string[] }) { return Qa.agentQa(this.#s, actor, conversationId, f); }
 
-  /**
-   * F1 (pilot.4 review): the information scope of a Mira answer shared from a conversation. Besides its resolved citations, Think may have
-   * used anything connected to the conversation (cited or not) and the operational records, notes and Q&A its author can read. A snapshot
-   * therefore carries (a) every version connected to the conversation as an uncited dependency and (b) its author's coverage where it is
-   * narrower than the project (site-restricted projects, unblinded members). Refused when personal notes were given to Think in it.
-   */
-  /**
-   * A new Q&A thread. `direct`: a question to members (no model call). `manual`: a question and answer that happened elsewhere, recorded by
-   * the CRA (the answer is a record of what someone said, not their confirmation; a member respondent may be asked to confirm). `review`: a
-   * selected Mira answer snapshot (built by the Worker from the conversation turn) sent to reviewers. Only participants can read it.
-   */
-  /**
-   * Confirmation of one answer: 'direct' when the person who gave the answer confirms it (its author, or the member asked to confirm a
-   * recorded answer), 'recorded' when someone else records it as the answer, 'reviewed' when a person accepts Mira's answer. The stated
-   * authority (PM, Medical Monitor, Sponsor...) is the confirmer's statement; a PM's answer is not by itself a medical decision.
-   */
+  // ---- request identity for actions that start a conversation --------------------------------------------------------------------------
+
   /**
    * Request identity for actions that start a conversation (review 2026-12-12 L5). claimStart: "new" (the caller starts it, then settles),
    * "done" with the conversation an earlier identical request started, or "pending" while that request is still starting. A key reused for a
@@ -768,26 +642,14 @@ export class OrganizationStore extends DurableObject<Env> {
     else this.#sql("DELETE FROM start_requests WHERE user_id = ? AND request_key = ? AND state = 'pending'", actor, key);
     return { ok: true as const };
   }
-  /**
-   * Q&A counts for the project overview (review 2026-12-12 M3): every thread the reader may read in the project (same readability as listQa's
-   * "all" view, checked per row), counted by status, plus the threads waiting on the reader. Not paged, so counts never stop at the first page.
-   */
+
+  // ---- background enrichment (org/enrichment.ts) ---------------------------------------------------------------------------------------
 
   async pendingEnrichment(limit = 8) { return Enrichment.pendingEnrichment(this.#s, limit); }
   async retryEnrichment(actor: string, kind: "note" | "qa", id: string) { return Enrichment.retryEnrichment(this.#s, actor, kind, id); }
   async applyEnrichment(r: EnrichResult) { return Enrichment.applyEnrichment(this.#s, r); }
-  /**
-   * Accounting recovery (closure F4/F7), one invariant for transcription and enrichment: a ledger booking whose execution is no longer
-   * active (its recording is not transcribing, or is stale; its enrichment claim is no longer running, or is stale) is recorded as unknown
-   * cost. A stale execution is closed (recording failed, note or thread interrupted) at once, but its recovery is complete only once the
-   * ledger has acknowledged every such booking; until then this returns false and the alarm retries. Repeating it is safe (an entry
-   * already settled, e.g. after a lost acknowledgement, is left as it is) and it never dispatches anything.
-   */
 
-  // ---- Monitoring Intelligence (owner direction 2026-12-11): visits are approved site-level visit milestones; their workspace gathers what
-  // the reader may already see (site records, Q&A, notes, recordings, earlier visits, documents made for the visit) and the report deadlines
-  // computed from the project's own monitoring rules. Preparation, post-visit records and report drafting are ordinary conversations
-  // linked to the visit; drafts, reviews and approvals stay in the Document Workspace.
+  // ---- Monitoring Intelligence (org/monitoring.ts) ---------------------------------------------------------------------------------
 
   async monitoringRules(actor: string, projectId: string) { return Monitoring.monitoringRules(this.#s, actor, projectId); }
   async holidayCalendars(actor: string, country?: string | null) { return Monitoring.holidayCalendars(this.#s, actor, country); }
@@ -798,41 +660,18 @@ export class OrganizationStore extends DurableObject<Env> {
   async visitContext(actor: string, milestoneId: string) { return Monitoring.visitContext(this.#s, actor, milestoneId); }
   async linkVisitConversation(actor: string, milestoneId: string, conversationId: string, purpose: string) { return Monitoring.linkVisitConversation(this.#s, actor, milestoneId, conversationId, purpose); }
   async addVisitEvent(actor: string, milestoneId: string, x: { kind: string; date: string; note?: string | null }) { return Monitoring.addVisitEvent(this.#s, actor, milestoneId, x); }
-  /**
-   * Every delivery of monitoring rules (current rules, overview, visit workspace, audit details) goes through here. The governing source's
-   * name, location and quotation are issued only to a reader who can open that source now; a quotation stored without its source document
-   * (before the closure F2 check) is unverified content and never issued. Rule values and the user's own note stay.
-   */
 
+  // ---- document registry and Company Knowledge (org/documents.ts) ----------------------------------------------------------------------
 
-  /**
-   * Access to one version, decided from the current records (a pinned version never overrides current permissions). PF-04: the editable
-   * bytes of a DRAFT are served only through the export purpose (draft.export, DRAFT-labelled); a reader without export permission reviews a
-   * draft through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
-   * documents; "meta" the metadata. Pure decision, no audit.
-   */
-  /**
-   * The authorization at the START of a version request (before the Worker reads any byte): the decision, plus the export attempt or denial
-   * audit. Nothing is issued here: the Worker reads and verifies the bytes, then asks issue() for the final decision (PF-04).
-   */
-  /**
-   * PF-03/PF-04: the FINAL decision for one content-bearing version response, made after the Worker's I/O (R2 read, digest verification,
-   * text extraction) and immediately before the response is returned, with its audit event in the same synchronous step: the issued
-   * export (`draft.export`), the review view, a blinded read, or the denial when access changed during the I/O. `sha256` is the digest the
-   * Worker verified; it must still be the registered one. This is the linearization point of the response: a revocation committed before it
-   * suppresses the response; one committed after it is after issuance (not withdrawn).
-   */
-  /**
-   * PF-01: a version's Writer metadata as this actor may see it. The run and proposal identifiers link a draft to the private conversation it
-   * came from; they are kept only for the draft's creator (whose conversation it is), never for other readers of a shared draft.
-   */
-
-  // ---- Company Knowledge (slice 2) ---------------------------------------------------------------------------------------------------
-  // Organization-scoped registry documents: SOPs, working files and company templates. Owners and admins register, version and retire
-  // them; every active member reads them and may select a current one as a conversation source, from where the existing Think, Reader and
-  // Writer paths use it like any other registry version (pinned by version and digest). Versions are immutable; a retired document stays
-  // readable (conversations that pinned it keep working) but cannot be selected for new work.
-
+  async indexableVersions() { return Documents.indexableVersions(this.#s); }
+  async canRegister(actor: string, projectId: string, meta: DocumentMeta) { return Documents.canRegister(this.#s, actor, projectId, meta); }
+  async registerDocument(actor: string, projectId: string, documentId: string, versionId: string, meta: DocumentMeta, v: { name: string; sha256: string; size: number; key: string }) { return Documents.registerDocument(this.#s, actor, projectId, documentId, versionId, meta, v); }
+  async listDocuments(actor: string, projectId: string) { return Documents.listDocuments(this.#s, actor, projectId); }
+  async readVersion(actor: string, versionId: string, purpose: VersionPurpose) { return Documents.readVersion(this.#s, actor, versionId, purpose); }
+  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string, form: "text" | "pdf" | "excerpt" = "text") { return Documents.issue(this.#s, actor, versionId, purpose, sha256, form); }
+  async outcome(actor: string, versionId: string, action: "draft.export_failed" | "document.content_failed", detail: unknown) { return Documents.outcome(this.#s, actor, versionId, action, detail); }
+  async canManageKnowledge(actor: string) { return Documents.canManageKnowledge(this.#s, actor); }
+  async registerKnowledge(actor: string, documentId: string, versionId: string, meta: KnowledgeMeta, v: { name: string; sha256: string; size: number; key: string }) { return Documents.registerKnowledge(this.#s, actor, documentId, versionId, meta, v); }
 
   // ---- private conversations --------------------------------------------------------------------------------------------------------
 
@@ -848,150 +687,15 @@ export class OrganizationStore extends DurableObject<Env> {
   async listConversations(actor: string, projectId: string) { return Conversations.listConversations(this.#s, actor, projectId); }
   async deleteConversation(actor: string, conversationId: string) { return Conversations.deleteConversation(this.#s, actor, conversationId); }
 
-  /**
-   * A version a conversation of this project may use as a source, decided from the current records: readable by the actor now, a document
-   * of this project or the organization's Company Knowledge, and not a Mira-produced draft (ADR-66, ADR-70 decision 2). Null otherwise.
-   */
+  // ---- Timeline and Project Workbook data (org/timeline.ts) ----------------------------------------------------------------------------
 
-  /**
-   * ADR-70: the metadata catalog Mira searches during a turn of this conversation: the project's documents and the organization's Company
-   * Knowledge the owner can read now, drafts excluded; the current version of each (with `includeHistory`, every version and retired
-   * company documents). Metadata only: returning an entry grants no access to its content and is not evidence; nothing is attached or
-   * audited here. `connected` marks the versions already sources of this conversation.
-   */
-
-  /**
-   * ADR-70: connects one version to this conversation when Mira opens it during a turn (append-only; a version already connected is
-   * returned as it is). The same rules as a user selection (#usableSource), checked now; historical versions are allowed. The conversation
-   * keeps at most CONVERSATION_SOURCES versions: at the limit nothing is evicted or replaced and the caller is told why. A file name already
-   * used by another version gets a version suffix, so every source keeps one citation name. Audited as an attachment, not as a reading.
-   */
-
-  /**
-   * PF-03: an access change takes effect on the conversation durably at the moment it is made. Every open conversation of the affected
-   * user whose access no longer holds is locked now, in the same request as the change, so a later restoration (revoke, then restore,
-   * before the user's next operation) can never reopen a context that contained the revoked material.
-   */
-
-  /**
-   * The gate for every conversation operation: owner only (no role, organization admin or platform operator sees another user's private
-   * conversation); open; the owner still a project member allowed to use the assistant (and, for execution, to approve it); and every source
-   * still readable by the owner NOW. A conversation whose sources or membership were revoked is locked for good (by the access change
-   * itself, and here as a fallback), so its history cannot be used to reach revoked content. Checked before every operation and again
-   * after the operation's work and before its result is delivered (PF-03).
-   */
-
-  /**
-   * The one authorization at every agent-use boundary of a product conversation (PF-03, PF-07): Think staging its sources at turn start,
-   * each Reader selection (before the container starts, again before the bytes are staged and again before its result is returned), and
-   * Writer admission and staging. The conversation must be open and owned by this user, the user must still hold assistant.use (and
-   * execution.approve for the Writer) and read every conversation source now. Every registry storage key given must be a source version of
-   * this conversation with that exact digest. A revoked conversation is locked here (durably). With `audit`, the AUTHORIZATION of agent
-   * access to blinded source versions is recorded as `blinded.access_authorized` (purpose, conversation, version). It is not a record that
-   * the bytes were staged or read: the agent records that separately, after it happened (recordAgentUse; PF-07).
-   * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
-   */
-  /**
-   * PF-07: the record of an agent's ACTUAL use of blinded source versions, made by the agent after it happened: "staged" (the bytes were
-   * placed into the agent's environment: Think's workspace or the Writer's container) or "read" (the Reader returned a reading of it).
-   * Only blinded versions that are sources of this conversation are recorded. Records a fact; authorizes nothing.
-   */
-  /**
-   * The original-reader boundary (DocumentAgent, before any container or parser work): agentAccess with purpose "reader.read" (audited) for
-   * a registry original, or for the delivered draft of one of the conversation's own production runs when no key is given.
-   */
-
-  /** An audit event recorded by the Worker for an action it performed after this store authorized it (no content, metadata only). */
-
-  // ---- Operational Records: Contact Log (schema 10) ----------------------------------------------------------------------------------
-  // Proposed by Think in its owner's private conversation (proposeRecord, through the agent with the conversation's own authorization);
-  // visible only to that owner until the owner approves it (record.approve). Approved records are shared project knowledge: read by any
-  // project member whose site assignment and blinding admit the record's ACCESS scope, and found by Think in that member's other
-  // conversations (agentRecords). Raw conversation history is never shared: only the approved record and its cited registry versions.
-  // Retrieval is a filtered, authorization-aware SQL query with cursor pagination (multicenter projects); nothing loads a whole project.
-
-  /**
-   * Whether the CRA changed what Think proposed for the CURRENT revision: compared with the proposal that produced it (the latest applied
-   * update, else the record's own proposal). Owner links are the CRA's by design and do not count as an edit of the content.
-   */
-  /**
-   * The widest ACCESS scope the record's sources allow (null: they span sites). A personal source (task upload or private draft) never
-   * lifts the constraint: its own site and the scopes of everything it was derived from still count, so acknowledging a private source can
-   * narrow the record but never widen it past a restricted source (pre-release review, 2026-12-11).
-   */
-  /**
-   * Site associations suggested for the CRA: `selected` (preselected) are the sites the record is materially about and the sites of the
-   * cited sources; `candidates` are sites only mentioned in passing or of uncertain relevance, offered unticked. Neither changes access.
-   */
-  /**
-   * A citation borrowed from an approved record (`rec-<id>:ev-NNNN`): the record (or the applied update proposal that added it, whose
-   * record is its target) must be approved and readable by the actor; the cited version must be readable too.
-   */
-  /**
-   * Think's proposal, through the conversation's own authorization. A bare reference must be a citation of this conversation's connected,
-   * non-excluded source; `rec-<id>:ev-NNNN` must be evidence of an approved record the user can read. Bare references of operational
-   * records are stored qualified with the proposal's id. `updates` proposes a new revision of an existing approved record.
-   */
-  /**
-   * The owner's decision on a proposal: approve (optionally with edited content, a narrower access scope, the sites it concerns, or
-   * blinding) or reject. A record citing a personal source (a task upload) is never promoted silently: the CRA must acknowledge that
-   * other members cannot open that source and choose the scope. The access scope may never be wider than the sources (and borrowed
-   * records) allow; blinding is inherited. Site associations are validated project sites; they do not change access. An update keeps its
-   * record's access scope and blinding, applies only to the revision it was proposed against, and keeps every approved content as a revision.
-   */
-  /**
-   * The as-of date for actual-date checks and overdue counts: today (Korea), or MIRA_SYNTHETIC_AS_OF (YYYY-MM-DD) in the trusted
-   * company-test environment only, for synthetic scenarios dated ahead of the calendar.
-   */
-  /**
-   * The CRA links, changes or removes a record's owner (a new revision; the stated owner wording is kept). A pending update proposed
-   * against the previous revision then no longer applies (409), as for any other change.
-   */
-  /**
-   * The reader's authorization and the shared filters, as SQL over `records r` (approved, current records only). Every list, count and
-   * Timeline query goes through it, so a site-limited or blinded reader never counts what they could not open.
-   */
-  /**
-   * The one record query: project, then the reader's authorization IN SQL (record access scope against the reader's site assignments,
-   * blinding), then the filters (kinds, states, associated sites, sort-date range, due date, methods, proposer or approver, words), newest
-   * first, with a cursor. Approved records are shared; proposed and rejected ones are listed only for their own proposer. Update proposals
-   * are never listed as records.
-   */
-  /**
-   * The Project Workbook's data (deterministic export, 2026-12-11; complete-or-refused since the 2026-12-12 review): the approved records,
-   * visits and Q&A threads the exporting user may read, through the same readers as the screens (#queryRecords, monitoringOverview, listQa),
-   * so site access and blinding apply unchanged. Only the requested datasets are read (one CSV sheet reads only its own); optional site and
-   * date filters narrow it. An export is never truncated: when a dataset exceeds its bound (records 5000, Q&A 2000) the request is refused
-   * with 413 and how to narrow it. The caller records the export (recordExport) only after the file is built.
-   */
   async projectExportData(actor: string, projectId: string, f: { datasets: ExportDataset[]; siteIds?: string[]; from?: string | null; to?: string | null }) { return Timeline.projectExportData(this.#s, actor, projectId, f); }
   async recordExport(actor: string, projectId: string, detail: Record<string, unknown>) { return Timeline.recordExport(this.#s, actor, projectId, detail); }
   async timeline(actor: string, projectId: string, f: TimelineFilter) { return Timeline.timeline(this.#s, actor, projectId, f); }
   async timelineSummary(actor: string, projectId: string, f: { siteIds?: string[] } = {}) { return Timeline.timelineSummary(this.#s, actor, projectId, f); }
-  /**
-   * Think's discovery of approved records in the user's project, from any conversation (owner decision 2026-12-11: approved records are
-   * shared project knowledge). Under the conversation's own authorization; structured filters plus words; only approved records the user
-   * may read; at most 10 per call; audited.
-   */
-  /**
-   * The Timeline: dated facets of approved records (record_dates) and shared document events (a version registered; a formal review
-   * approved), newest first or oldest first, one page per call with a cursor. Records go through #recordWhere (the reader's site and
-   * blinding); document events cover project and site documents only (never personal uploads, unshared drafts or company knowledge) and
-   * each is checked with #canRead. System timestamps are placed on the Korean calendar day. Owner and state filters select records only.
-   */
-  /**
-   * The project overview: per site (and study level), the open issues, open actions and overdue actions and milestones the reader may see,
-   * plus every milestone (planned, revised and actual dates) for the overview and the site comparison. `today` is the Korean calendar day.
-   */
 
+  /** An audit event recorded by the Worker for an action it performed after this store authorized it (no content, metadata only). */
   async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#s.audit(actor, action, projectId, target, detail); }
-
-
-  /**
-   * Basic lifecycle: open -> locked (revocation) -> deleted. Deletion removes the conversation from every product view and API at once.
-   * The Think session content itself is retained by the platform until session purge exists (limitations: required before genuine
-   * multi-user operational use); no product route can reach it.
-   */
 
   // ---- drafts: publication of a Writer output into the registry, review, sharing ----------------------------------------------------
 
@@ -1017,98 +721,15 @@ export class OrganizationStore extends DurableObject<Env> {
   async withdrawReview(actor: string, requestId: string) { return Drafts.withdrawReview(this.#s, actor, requestId); }
   async reviewRequests(actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) { return Drafts.reviewRequests(this.#s, actor, filter); }
   async shareDraft(actor: string, documentId: string) { return Drafts.shareDraft(this.#s, actor, documentId); }
-  /**
-   * The working document behind a draft version the actor can read: its generating run (null for an uploaded first version), conversation,
-   * digest, name and, for an uploaded first version, the conversation source it copies (the case file a Judge or revision stages). Or null.
-   */
-
-
-  /**
-   * The user's control of one conversation source: exclude (or include again), required reading, and template selection (at most one per
-   * conversation; selecting another replaces it). Excluding clears required and template. Applies to tasks started from now on; earlier
-   * versions keep the sources they were made from. No approval step: the conversation owner decides.
-   */
-
-
-  /**
-   * A task-specific upload: a document for this conversation's task only (scope 'user', readable by its uploader alone, connected to this
-   * conversation). It is not registered in the project or the company knowledge and is never indexed for search.
-   */
-
-
-  /**
-   * The Document Workspace view of one working document: every version the actor can read (number, parent, author or generating run,
-   * time, request, the runs that concern it) and the final designation. Older versions stay readable; nothing is overwritten.
-   */
-
-
-  /**
-   * Publishes a succeeded revision as the NEXT immutable version of the same working document, with its actual parent (idempotent by run).
-   * As the first draft: personal, derived from the parent's sources and every source staged for the run (all of the conversation's), and
-   * only under the execution authorization the run was admitted with (PF-03).
-   */
-
-  /**
-   * An uploaded document enters the same lifecycle: its working document's first version is a byte copy (own key) of a source connected to
-   * the conversation; the registered original stays unchanged. Personal to the conversation owner, derived from that source.
-   */
-
-
-
-
-  // ---- formal review workflow (slice 2) -----------------------------------------------------------------------------------------------
-  // A review request pins one shared draft version by id and digest. Only a Reviewer/QA (draft.approve) who can read that version now, and
-  // who is neither the requester nor the draft's author, decides it: approved (formal approval of that exact version; not release, issuance
-  // or transmission) or changes requested (with a reason). The requester may withdraw an open request. One open request per version.
-  // Nothing here needs the user to list reference documents or assign their purposes: a request carries the draft and an optional scope.
-
-  /**
-   * Review requests the actor may see: of one version (its full history, newest first), of one project (the PM queue), or the actor's own
-   * queue across projects. A queue is a workspace, not a history list: open requests come first, and the display limit is applied only
-   * after the read check and queue eligibility, so newer closed or unreadable requests can never hide actionable pending work.
-   */
-
 
   // ---- usage and audit ---------------------------------------------------------------------------------------------------------------
 
-  /**
-   * PF-07. Which conversations' runs the actor may see usage for, with their attribution (organization implicit, project, user,
-   * conversation, case). The Worker derives the amounts from those cases' ledgers, the authoritative settlement records, so usage never
-   * depends on a conversation being reopened, and deleted or locked conversations stay attributed. Organization usage needs org.usage;
-   * project usage needs usage.read; any other project member sees only their own conversations, without user attribution.
-   */
   async usageScope(actor: string, projectId?: string) { return Activity.usageScope(this.#s, actor, projectId); }
   async activityCases() { return Activity.activityCases(this.#s); }
   async auditLog(actor: string, projectId?: string) { return Activity.auditLog(this.#s, actor, projectId); }
   async exportRecords(actor: string) { return Activity.exportRecords(this.#s, actor); }
-  /**
-   * PF-01: one audit event as this actor may see it. Audit permission is permission to see that actions happened, not to inspect what
-   * they touched: a referenced record (target or any id in the detail) is shown only when the actor could reach it through the ordinary
-   * APIs now: a conversation only its owner, a version only when readable (scope and blinding), a document when one of its versions is.
-   * Detail is shown only when every record it references is visible; identifiers that link an event to a private conversation (run, case,
-   * conversation, sources) are shown only when that conversation is the actor's own. Organization structure (users, projects, sites,
-   * invitations) is visible to whoever may see the event.
-   */
 
-
-  /**
-   * PF-01. Portability export for an organization owner, with an explicit boundary: organization ownership grants no access to project
-   * content, private conversations or blinded information, so every content-bearing field is authorized record by record against what the
-   * exporting owner could reach through the ordinary APIs NOW, with explicit field allowlists:
-   * - organization structure: organization, members, invitations, projects, project roles, sites, site assignments;
-   * - documents and versions the owner can read (title, file name, digest, storage key, derivation, Writer metadata as #metaFor shows it).
-   *   A version's run and conversation linkage is included only when that conversation is the owner's own;
-   * - reviews of those versions;
-   * - the owner's own conversations, each with only the sources the owner can read now (a locked conversation's revoked sources are not
-   *   listed, not even by name);
-   * - audit events through #eventView (targets and details only where the referenced records are visible to the owner; details of project
-   *   events only where the owner holds audit.read, of organization events only with org.members).
-   * No R2 bytes are included. There is no privileged export of other members' material.
-   */
   /** The schema version stored with this organization's data (PF-11 compatibility check; metadata only). */
   async storedSchema() { this.#sql("SELECT 1"); return Number(this.#one<{ v: string }>("SELECT v FROM meta WHERE k = 'schema'")?.v ?? 0); }
 }
-
-
-const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "draft.approve", "record.approve", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
 

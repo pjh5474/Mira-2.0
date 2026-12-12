@@ -12,6 +12,13 @@ export type ExportDataset = "contact_log" | "issue" | "action" | "decision" | "m
 export const EXPORT_RECORD_LIMIT = 5000, EXPORT_QA_LIMIT = 2000;
 export const inRange = (d: string, from?: string | null, to?: string | null) => (!from || d >= from) && (!to || d <= to);
 
+/**
+ * The Project Workbook's data (deterministic export, 2026-12-11; complete-or-refused since the 2026-12-12 review): the approved records,
+ * visits and Q&A threads the exporting user may read, through the same readers as the screens (#queryRecords, monitoringOverview, listQa),
+ * so site access and blinding apply unchanged. Only the requested datasets are read (one CSV sheet reads only its own); optional site and
+ * date filters narrow it. An export is never truncated: when a dataset exceeds its bound (records 5000, Q&A 2000) the request is refused
+ * with 413 and how to narrow it. The caller records the export (recordExport) only after the file is built.
+ */
 export async function projectExportData(db: OrgCtx, actor: string, projectId: string, f: { datasets: ExportDataset[]; siteIds?: string[]; from?: string | null; to?: string | null }) {
   const project = db.project(projectId);
   const me = db.one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", actor);
@@ -82,6 +89,12 @@ export function exportRecord(db: OrgCtx, r: Row) {
     approvedBy: by ? by.name ?? by.email : null, decidedAt: (r.decided_at as number | null) ?? null, ownerName: owner ? owner.name ?? owner.email : null };
 }
 
+/**
+ * The Timeline: dated facets of approved records (record_dates) and shared document events (a version registered; a formal review
+ * approved), newest first or oldest first, one page per call with a cursor. Records go through #recordWhere (the reader's site and
+ * blinding); document events cover project and site documents only (never personal uploads, unshared drafts or company knowledge) and
+ * each is checked with #canRead. System timestamps are placed on the Korean calendar day. Owner and state filters select records only.
+ */
 export async function timeline(db: OrgCtx, actor: string, projectId: string, f: TimelineFilter) {
   const recordKinds = (f.types ?? []).filter((t) => t !== "document");
   const wantDocs = (!f.types?.length || f.types.includes("document")) && !f.owner && !f.states?.length;
@@ -148,6 +161,10 @@ export async function timeline(db: OrgCtx, actor: string, projectId: string, f: 
   return { ok: true as const, entries: page, next };
 }
 
+/**
+ * The project overview: per site (and study level), the open issues, open actions and overdue actions and milestones the reader may see,
+ * plus every milestone (planned, revised and actual dates) for the overview and the site comparison. `today` is the Korean calendar day.
+ */
 export async function timelineSummary(db: OrgCtx, actor: string, projectId: string, f: { siteIds?: string[] } = {}) {
   const today = Records.asOfNow(db);
   const w = Records.recordWhere(db, actor, projectId, { kinds: ["issue", "action", "milestone"], open: true });

@@ -9,7 +9,13 @@ import { type RecordFilter } from "../organization";
 import { type OwnerChoice } from "../organization";
 import type { OrgCtx } from "./context";
 
-/** The product's calendar day for system timestamps and overdue checks (Korea). */
+// ---- Operational Records: Contact Log (schema 10) ----------------------------------------------------------------------------------
+// Proposed by Think in its owner's private conversation (proposeRecord, through the agent with the conversation's own authorization);
+// visible only to that owner until the owner approves it (record.approve). Approved records are shared project knowledge: read by any
+// project member whose site assignment and blinding admit the record's ACCESS scope, and found by Think in that member's other
+// conversations (agentRecords). Raw conversation history is never shared: only the approved record and its cited registry versions.
+// Retrieval is a filtered, authorization-aware SQL query with cursor pagination (multicenter projects); nothing loads a whole project.
+
 /** A record's copy of a cited evidence record; `record` when it was borrowed from an approved record (rec-<id>:ev-NNNN). */
 export type StoredEvidence = RecordEvidence & { record?: string };
 export type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
@@ -36,6 +42,10 @@ export function recordSources(db: OrgCtx, evidence: StoredEvidence[]): RecordSou
   return out;
 }
 
+/**
+ * Whether the CRA changed what Think proposed for the CURRENT revision: compared with the proposal that produced it (the latest applied
+ * update, else the record's own proposal). Owner links are the CRA's by design and do not count as an edit of the content.
+ */
 export function edited(db: OrgCtx, r: Row) {
   const strip = (j: unknown) => { const c = JSON.parse(String(j)) as Record<string, unknown>; delete c.ownerMember; delete c.ownerExternal; return JSON.stringify(c); };
   const src = r.status === "approved" ? db.one("SELECT proposed_content FROM records WHERE target_id = ? AND status = 'applied' ORDER BY decided_at DESC LIMIT 1", String(r.id)) : undefined;
@@ -54,6 +64,11 @@ export function projectWide(db: OrgCtx, projectId: string, versionId: string, de
   return (JSON.parse(v.derived_from || "[]") as string[]).every((parent) => projectWide(db, projectId, parent, depth + 1));
 }
 
+/**
+ * The widest ACCESS scope the record's sources allow (null: they span sites). A personal source (task upload or private draft) never
+ * lifts the constraint: its own site and the scopes of everything it was derived from still count, so acknowledging a private source can
+ * narrow the record but never widen it past a restricted source (pre-release review, 2026-12-11).
+ */
 export function accessConstraint(db: OrgCtx, sources: RecordSource[]): DocScope | null {
   const scopes: DocScope[] = [];
   const seen = new Set<string>();
@@ -83,6 +98,10 @@ export function scopeSuggestion(db: OrgCtx, sources: RecordSource[]): DocScope |
   return c?.kind === "site" || !sources.some((s) => s.visibility === "personal") ? c : null;
 }
 
+/**
+ * Site associations suggested for the CRA: `selected` (preselected) are the sites the record is materially about and the sites of the
+ * cited sources; `candidates` are sites only mentioned in passing or of uncertain relevance, offered unticked. Neither changes access.
+ */
 export function siteSuggestions(db: OrgCtx, projectId: string, content: { sites?: string[]; mentionedSites?: string[] }, sources: RecordSource[]) {
   const sites = db.sql<{ id: string; site_number: string; institution_name: string }>("SELECT id, site_number, institution_name FROM sites WHERE project_id = ?", projectId);
   const match = (names: string[] | undefined) => {
@@ -97,6 +116,10 @@ export function siteSuggestions(db: OrgCtx, projectId: string, content: { sites?
   return { selected: [...selected], candidates: [...match(content.mentionedSites)].filter((x) => !selected.has(x)) };
 }
 
+/**
+ * A citation borrowed from an approved record (`rec-<id>:ev-NNNN`): the record (or the applied update proposal that added it, whose
+ * record is its target) must be approved and readable by the actor; the cited version must be readable too.
+ */
 export function borrow(db: OrgCtx, actor: string, ref: string): StoredEvidence | null {
   const [rid, ev] = ref.split(":");
   const row = db.one("SELECT * FROM records WHERE id = ?", rid ?? "");
@@ -203,6 +226,11 @@ export function recordView(db: OrgCtx, r: Row, forOwner: boolean, actor: string)
     ...(r.status === "proposed" ? { dateIssues: futureActualDates(kind, content, asOfNow(db)), asOf: asOfNow(db), suggestedScope, suggestedSites, ...(!r.target_id ? { similar: similarRecords(db, actor, r.project_id as string, kind, recordTitle(kind, content), String(r.id)) } : {}) } : {}) };
 }
 
+/**
+ * Think's proposal, through the conversation's own authorization. A bare reference must be a citation of this conversation's connected,
+ * non-excluded source; `rec-<id>:ev-NNNN` must be evidence of an approved record the user can read. Bare references of operational
+ * records are stored qualified with the proposal's id. `updates` proposes a new revision of an existing approved record.
+ */
 export async function proposeRecord(db: OrgCtx, userId: string, conversationId: string, p: { kind: string; content: unknown; evidence: RecordEvidence[]; runId: string; updates?: string | null; change?: string | null }) {
   const c = db.one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
   if (!c || c.user_id !== userId || c.status !== "open") return fail(404, "conversation is not open for this user");
@@ -294,6 +322,13 @@ export async function conversationRecords(db: OrgCtx, userId: string, conversati
   return { ok: true as const, records: rows.map((r) => recordView(db, r, true, userId)) };
 }
 
+/**
+ * The owner's decision on a proposal: approve (optionally with edited content, a narrower access scope, the sites it concerns, or
+ * blinding) or reject. A record citing a personal source (a task upload) is never promoted silently: the CRA must acknowledge that
+ * other members cannot open that source and choose the scope. The access scope may never be wider than the sources (and borrowed
+ * records) allow; blinding is inherited. Site associations are validated project sites; they do not change access. An update keeps its
+ * record's access scope and blinding, applies only to the revision it was proposed against, and keeps every approved content as a revision.
+ */
 export async function decideRecord(db: OrgCtx, actor: string, recordId: string, d: { action: "approve" | "reject"; content?: unknown; scope?: "project" | "site"; siteId?: string | null;
   siteIds?: string[]; blinded?: boolean; note?: string; acknowledgePrivateSources?: boolean; owner?: OwnerChoice; issue?: string | null; tracks?: { record: string; item: number }[] }) {
   return db.storage.transactionSync(() => {
@@ -432,6 +467,10 @@ export async function decideRecord(db: OrgCtx, actor: string, recordId: string, 
   });
 }
 
+/**
+ * The as-of date for actual-date checks and overdue counts: today (Korea), or MIRA_SYNTHETIC_AS_OF (YYYY-MM-DD) in the trusted
+ * company-test environment only, for synthetic scenarios dated ahead of the calendar.
+ */
 export function asOfNow(db: OrgCtx) {
   const e = db.env as unknown as { MIRA_ENV?: string; MIRA_ENV_INDICATOR?: string; MIRA_SYNTHETIC_AS_OF?: string };
   return e.MIRA_ENV === "company-test" && e.MIRA_ENV_INDICATOR === "TEST" && /^\d{4}-\d{2}-\d{2}$/.test(e.MIRA_SYNTHETIC_AS_OF ?? "") ? e.MIRA_SYNTHETIC_AS_OF! : seoulDate(Date.now());
@@ -470,6 +509,10 @@ export function ownerProblem(db: OrgCtx, projectId: string, kind: string, conten
   return null;
 }
 
+/**
+ * The CRA links, changes or removes a record's owner (a new revision; the stated owner wording is kept). A pending update proposed
+ * against the previous revision then no longer applies (409), as for any other change.
+ */
 export async function assignRecord(db: OrgCtx, actor: string, recordId: string, a: OwnerChoice & { revision: number }) {
   return db.storage.transactionSync(() => {
     const r = db.one("SELECT * FROM records WHERE id = ?", recordId);
@@ -497,6 +540,10 @@ export async function assignRecord(db: OrgCtx, actor: string, recordId: string, 
   });
 }
 
+/**
+ * The reader's authorization and the shared filters, as SQL over `records r` (approved, current records only). Every list, count and
+ * Timeline query goes through it, so a site-limited or blinded reader never counts what they could not open.
+ */
 export function recordWhere(db: OrgCtx, actor: string, projectId: string, f: RecordFilter) {
   const project = db.project(projectId);
   const member = project ? db.member(projectId, actor) : null;
@@ -524,6 +571,12 @@ export function recordWhere(db: OrgCtx, actor: string, projectId: string, f: Rec
   return { where, args, project, member };
 }
 
+/**
+ * The one record query: project, then the reader's authorization IN SQL (record access scope against the reader's site assignments,
+ * blinding), then the filters (kinds, states, associated sites, sort-date range, due date, methods, proposer or approver, words), newest
+ * first, with a cursor. Approved records are shared; proposed and rejected ones are listed only for their own proposer. Update proposals
+ * are never listed as records.
+ */
 export function queryRecords(db: OrgCtx, actor: string, projectId: string, f: RecordFilter) {
   const w = recordWhere(db, actor, projectId, f);
   if (!w) return null;
@@ -547,6 +600,11 @@ export async function listRecords(db: OrgCtx, actor: string, projectId: string, 
   return { ok: true as const, records: q.rows.map((r) => recordView(db, r, false, actor)), next: q.next };
 }
 
+/**
+ * Think's discovery of approved records in the user's project, from any conversation (owner decision 2026-12-11: approved records are
+ * shared project knowledge). Under the conversation's own authorization; structured filters plus words; only approved records the user
+ * may read; at most 10 per call; audited.
+ */
 export async function agentRecords(db: OrgCtx, userId: string, conversationId: string, q: { query?: string; sites?: string[]; from?: string; to?: string; methods?: string[]; kinds?: string[]; states?: string[];
   open?: boolean; dueBefore?: string; limit?: number }) {
   const c = db.one<{ project_id: string; user_id: string; status: string }>("SELECT project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
