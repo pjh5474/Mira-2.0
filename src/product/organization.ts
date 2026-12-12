@@ -16,6 +16,8 @@ import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linked
 import type { ContactLogContent } from "./communication-record";
 import { DENIED, NOT_FOUND, fail, id, seoulDate, type Fail, type Row } from "./org/common";
 import { storeContext } from "./org/context";
+import * as notes from "./org/notes";
+export { noteSnapshotText } from "./org/notes";
 
 export { seoulDate, type Fail };
 
@@ -233,8 +235,6 @@ export type EnrichResult = { kind: "note" | "qa"; id: string; revision: number; 
   infoType?: string | null; sites?: string[]; meta?: unknown };
 type RecordSource = { versionId: string; recordId?: string; name: string; visibility: "personal" | "project" | "site" | "company"; siteId: string | null; site: string | null; blinded: boolean; taskUpload: boolean };
 
-/** The text of a note snapshot document (the same in preparation and registration). */
-export const noteSnapshotText = (title: string, body: string) => `# ${title}\n\n${body}\n`;
 /** A transcription still marked running after this long belonged to a lost invocation. */
 const STALE_TRANSCRIPTION_MS = 20 * 60_000;
 /** An enrichment claim not applied within 10 minutes is a lost invocation (its utility calls take seconds). */
@@ -985,178 +985,14 @@ export class OrganizationStore extends DurableObject<Env> {
   // answer is explicitly published to the project or one site; shared AI answers are snapshots with version-pinned evidence, never the
   // private conversation, and every reader of a snapshot must be able to read every pinned source.
 
-  #noteReadable(actor: string, n: Row) {
-    if (n.deleted) return false;
-    if (n.scope === "personal") return n.owner_id === actor;
-    const project = this.#s.project(String(n.project_id)), m = project ? this.#s.member(String(n.project_id), actor) : null;
-    return !!project && scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, actor, n.scope === "site" ? { kind: "site", siteId: String(n.site_id) } : { kind: "project" }, false);
-  }
-  #noteView(actor: string, n: Row) {
-    const owner = this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(n.owner_id))?.name ?? null;
-    return { id: String(n.id), projectId: (n.project_id as string | null) ?? null, scope: String(n.scope), site: n.site_id ? { id: String(n.site_id), label: this.#s.siteLabel(String(n.site_id)) } : null,
-      title: String(n.title), titleSource: String(n.title_source), body: String(n.body), summary: (n.summary as string | null) ?? null,
-      categories: JSON.parse(String(n.categories)) as string[], tags: JSON.parse(String(n.tags)) as string[], infoType: (n.info_type as string | null) ?? null,
-      suggestedSites: (JSON.parse(String(n.suggested_sites ?? "[]")) as string[]).map((id) => ({ id, label: this.#s.siteLabel(id) })), retrieval: String(n.retrieval), pinned: !!n.pinned,
-      related: JSON.parse(String(n.related)) as string[], revision: Number(n.revision), userFields: JSON.parse(String(n.user_fields)) as string[], enrichStatus: String(n.enrich_status),
-      mine: n.owner_id === actor, owner, createdAt: Number(n.created_at), updatedAt: Number(n.updated_at) };
-  }
-  /** A note is saved at once (title from the user or the first line); enrichment follows in the background and never blocks it. */
-  async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) {
-    if (!this.#s.orgRole(actor)) return DENIED;
-    const body = x.body.trim();
-    if (!body || body.length > 20000) return fail(400, "a note needs text (at most 20,000 characters)");
-    if (x.projectId) {
-      const a = this.#s.requireProject(actor, x.projectId, x.scope === "personal" ? "doc.read" : "assistant.use");
-      if (!a) return NOT_FOUND;
-      if (a === "denied") return DENIED;
-      if (x.siteId && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId, x.projectId)) return fail(400, "unknown site");
-      if (x.scope === "site" && (!x.siteId || !scopeReadable(a.member, { restrictBySite: !!a.project.restrict_by_site }, actor, { kind: "site", siteId: x.siteId }, false))) return DENIED;
-    } else if (x.scope !== "personal") return fail(400, "a project or site note needs its project");
-    const id = `note-${crypto.randomUUID()}`, now = Date.now();
-    const userTitle = (x.title ?? "").trim().slice(0, 120);
-    const title = userTitle || body.split("\n").find((l) => l.trim())!.trim().slice(0, 60);
-    this.ctx.storage.transactionSync(() => {
-      this.#sql(`INSERT INTO notes (id, project_id, scope, site_id, owner_id, title, title_source, body, pinned, related, user_fields, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, x.projectId ?? null, x.scope, x.scope === "project" ? null : (x.siteId ?? null), actor, title,
-        userTitle ? "user" : "auto", body, x.pinned ? 1 : 0, JSON.stringify((x.related ?? []).slice(0, 20)), JSON.stringify(userTitle ? ["title"] : []), now, now);
-      this.#sql("INSERT INTO note_revisions (note_id, revision, title, body, by, at) VALUES (?, 1, ?, ?, ?, ?)", id, title, body, actor, now);
-    });
-    await this.ctx.storage.setAlarm(Date.now());
-    return { ok: true as const, note: this.#noteView(actor, this.#one("SELECT * FROM notes WHERE id = ?", id)!) };
-  }
-  /** Edits: text changes make a new revision (earlier revisions stay; evidence cites a snapshot); edited metadata becomes the user's. */
-  async updateNote(actor: string, id: string, x: { title?: string; body?: string; categories?: string[]; tags?: string[]; infoType?: string | null; pinned?: boolean; retrieval?: "auto" | "never"; deleted?: boolean }) {
-    const n = this.#one("SELECT * FROM notes WHERE id = ?", id);
-    if (!n || !this.#noteReadable(actor, n)) return NOT_FOUND;
-    const own = n.owner_id === actor;
-    if (!own && (x.deleted !== undefined || x.retrieval !== undefined)) return fail(403, "only the note's author can delete it or change how Mira uses it");
-    if (!own && n.project_id && !projectAllows(this.#s.member(String(n.project_id), actor)?.role, "assistant.use")) return DENIED;
-    const fields = new Set(JSON.parse(String(n.user_fields)) as string[]);
-    const body = x.body?.trim(), title = x.title?.trim().slice(0, 120);
-    if (body === "" || title === "") return fail(400, "a note needs a title and text");
-    for (const [k, v] of [["title", title], ["categories", x.categories], ["tags", x.tags], ["infoType", x.infoType]] as const) if (v !== undefined) fields.add(k);
-    const textChanged = (body !== undefined && body !== n.body) || (title !== undefined && title !== n.title);
-    const bodyChanged = body !== undefined && body !== n.body;
-    const now = Date.now(), revision = Number(n.revision) + (textChanged ? 1 : 0);
-    this.ctx.storage.transactionSync(() => {
-      this.#sql(`UPDATE notes SET title = COALESCE(?, title), title_source = CASE WHEN ? IS NULL THEN title_source ELSE 'user' END, body = COALESCE(?, body), categories = COALESCE(?, categories),
-        tags = COALESCE(?, tags), info_type = CASE WHEN ? THEN ? ELSE info_type END, pinned = COALESCE(?, pinned), retrieval = COALESCE(?, retrieval), deleted = COALESCE(?, deleted),
-        user_fields = ?, revision = ?, enrich_status = CASE WHEN ? THEN 'pending' ELSE enrich_status END, updated_at = ? WHERE id = ?`,
-        title ?? null, title ?? null, body ?? null, x.categories ? JSON.stringify(x.categories.slice(0, 6)) : null, x.tags ? JSON.stringify(x.tags.map((t) => t.slice(0, 30)).slice(0, 10)) : null,
-        x.infoType !== undefined ? 1 : 0, x.infoType ?? null, x.pinned === undefined ? null : x.pinned ? 1 : 0, x.retrieval ?? null, x.deleted === undefined ? null : x.deleted ? 1 : 0,
-        JSON.stringify([...fields]), revision, bodyChanged ? 1 : 0, now, id);
-      if (textChanged) this.#sql("INSERT INTO note_revisions (note_id, revision, title, body, by, at) VALUES (?, ?, ?, ?, ?, ?)", id, revision, title ?? String(n.title), body ?? String(n.body), actor, now);
-    });
-    if (bodyChanged) await this.ctx.storage.setAlarm(Date.now());
-    return { ok: true as const, note: this.#noteView(actor, this.#one("SELECT * FROM notes WHERE id = ?", id)!) };
-  }
-  /** Notes the reader may open: their personal notes, and project and site notes of their projects (site restriction applies). */
-  async listNotes(actor: string, f: { projectId?: string | null; scopes?: string[]; siteIds?: string[]; category?: string; query?: string; mine?: boolean; cursor?: { at: number; id: string } | null; limit?: number }) {
-    if (!this.#s.orgRole(actor)) return DENIED;
-    if (f.projectId && !this.#s.member(f.projectId, actor)) return NOT_FOUND;
-    const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
-    const where = ["n.deleted = 0", "((n.scope = 'personal' AND n.owner_id = ?) OR (n.scope <> 'personal' AND n.project_id IN (SELECT project_id FROM project_members WHERE user_id = ?)))"], args: SqlStorageValue[] = [actor, actor];
-    if (f.projectId) { where.push("n.project_id = ?"); args.push(f.projectId); }
-    if (f.scopes?.length) { where.push(`n.scope IN (${f.scopes.map(() => "?").join(",")})`); args.push(...f.scopes); }
-    if (f.mine) { where.push("n.owner_id = ?"); args.push(actor); }
-    if (f.siteIds?.length) { const q = f.siteIds.map(() => "?").join(","); where.push(`(n.site_id IN (${q}) OR EXISTS (SELECT 1 FROM json_each(COALESCE(n.suggested_sites, '[]')) j WHERE j.value IN (${q})))`); args.push(...f.siteIds, ...f.siteIds); }
-    if (f.category) { where.push("EXISTS (SELECT 1 FROM json_each(n.categories) j WHERE j.value = ?)"); args.push(f.category); }
-    for (const t of (f.query ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 1).slice(0, 6)) { where.push("instr(lower(n.title || ' ' || n.body || ' ' || n.tags || ' ' || COALESCE(n.summary, '')), ?) > 0"); args.push(t); }
-    const out: ReturnType<OrganizationStore["noteViewPublic"]>[] = [];
-    let cursor = f.cursor ?? null, more = false;
-    for (let round = 0; round < 10 && out.length < limit; round++) {
-      const w = [...where], a = [...args];
-      if (cursor) { w.push("(n.pinned * 10000000000000 + n.updated_at, n.id) < (?, ?)"); a.push(cursor.at, cursor.id); }
-      const rows = this.#sql(`SELECT n.* FROM notes n WHERE ${w.join(" AND ")} ORDER BY n.pinned * 10000000000000 + n.updated_at DESC, n.id DESC LIMIT ?`, ...a, limit + 1);
-      more = rows.length > limit;
-      for (const n of rows.slice(0, limit)) {
-        cursor = { at: Number(n.pinned) * 1e13 + Number(n.updated_at), id: String(n.id) };
-        if (this.#noteReadable(actor, n)) out.push(this.#noteView(actor, n));
-        if (out.length >= limit) break;
-      }
-      if (!more) break;
-    }
-    return { ok: true as const, notes: out, next: more || out.length >= limit ? cursor : null };
-  }
-  noteViewPublic(actor: string, n: Row) { return this.#noteView(actor, n); }
-  #siteIdsByName(projectId: string, names: string[]) {
-    return names.flatMap((s) => this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ? AND (site_number = ? OR instr(lower(institution_name), lower(?)) > 0 OR instr(lower(?), site_number) > 0)",
-      projectId, s, s, s).map((x) => x.id));
-  }
-  /** Think's on-demand note retrieval: informal reference. Personal notes only when the user asked about their own notes; 'never' excluded. */
-  async agentNotes(actor: string, conversationId: string, f: { query?: string; sites?: string[]; personal?: boolean }) {
-    const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
-    if (!c || c.user_id !== actor) return NOT_FOUND;
-    const r = await this.listNotes(actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 10 });
-    if (!r.ok) return r;
-    // Personal content given to Think is recorded against the conversation: an answer from it is never shared for review (F1).
-    if (r.notes.some((n) => n.scope === "personal" && n.retrieval !== "never")) this.#s.audit(actor, "notes.personal_read", c.project_id, conversationId);
-    // The sites of what Think received, kept against the conversation: a shared answer's coverage comes from what was actually read (F1).
-    const noteSites = [...new Set(r.notes.filter((n) => n.scope === "site" && n.retrieval !== "never" && n.site).map((n) => n.site!.id))];
-    if (r.notes.length) this.#s.audit(actor, "notes.agent_read", c.project_id, conversationId, { notes: r.notes.map((n) => n.id), sites: noteSites });
-    return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
-      generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: seoulDate(x.updatedAt) })) };
-  }
-  /** Destination authorization for a note snapshot: a current project member allowed to register documents and use the assistant. */
-  #snapshotDestination(actor: string, projectId: string) {
-    for (const action of ["doc.register", "assistant.use"] as const) {
-      const a = this.#s.requireProject(actor, projectId, action);
-      if (!a) return NOT_FOUND;
-      if (a === "denied") return DENIED;
-    }
-    return null;
-  }
-  /** A registered note snapshot whose conversation could not start: removed again (never usable evidence). Returns its storage key. */
-  async discardNoteSnapshot(actor: string, versionId: string) {
-    const v = this.#one<{ document_id: string; r2_key: string; created_by: string; meta: string | null }>("SELECT document_id, r2_key, created_by, meta FROM versions WHERE id = ?", versionId);
-    if (!v || v.created_by !== actor || !(JSON.parse(v.meta ?? "{}") as { note?: unknown }).note) return null;
-    if (this.#one("SELECT 1 FROM conversation_sources s JOIN conversations c ON c.id = s.conversation_id WHERE s.version_id = ? AND c.status != 'deleted'", versionId)) return null; // in use: kept
-    const d = this.#one<{ project_id: string }>("SELECT project_id FROM documents WHERE id = ?", v.document_id);
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("DELETE FROM versions WHERE id = ?", versionId);
-      this.#sql("DELETE FROM documents WHERE id = ? AND NOT EXISTS (SELECT 1 FROM versions WHERE document_id = ?)", v.document_id, v.document_id);
-    });
-    this.#s.audit(actor, "note.snapshot_discarded", d?.project_id ?? null, v.document_id, { versionId });
-    return v.r2_key;
-  }
-  /** A note's current revision for a snapshot document (evidence): what, where and who may read it. */
-  async noteForSnapshot(actor: string, id: string) {
-    const n = this.#one("SELECT * FROM notes WHERE id = ?", id);
-    if (!n || !this.#noteReadable(actor, n) || !n.project_id) return NOT_FOUND;
-    const dest = this.#snapshotDestination(actor, String(n.project_id));
-    if (dest) return dest;
-    return { ok: true as const, projectId: String(n.project_id), scope: String(n.scope), siteId: (n.site_id as string | null) ?? null, title: String(n.title), body: String(n.body), revision: Number(n.revision) };
-  }
-  /** The note snapshot document: the note's revision as a registered text version with the note's own visibility (personal stays personal). */
-  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, expectedRevision: number) {
-    const n = await this.noteForSnapshot(actor, noteId);
-    if (!n.ok) return n;
-    // The bytes must be exactly the note as it is now, at the revision they were made from: an edit during storage is a conflict, never
-    // a snapshot registered under the wrong revision.
-    const now0 = new TextEncoder().encode(noteSnapshotText(n.title, n.body));
-    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", now0))].map((x) => x.toString(16).padStart(2, "0")).join("");
-    if (n.revision !== expectedRevision || digest !== v.sha256 || now0.byteLength !== v.size) return fail(409, "the note changed while its snapshot was being prepared; try again");
-    const org = await this.info();
-    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
-    // Last synchronous check before registration (no await from here to the insert): the note still exists, the user can still read it,
-    // and it is still exactly this revision and text. Deletion or an access change during hashing is refused (closure F6).
-    const cur = this.#one("SELECT * FROM notes WHERE id = ?", noteId);
-    if (!cur || !this.#noteReadable(actor, cur)) return NOT_FOUND;
-    // ... and the destination: still a member of the project who may register documents and start a conversation (closure F6).
-    const dest = this.#snapshotDestination(actor, n.projectId);
-    if (dest) return dest;
-    if (Number(cur.revision) !== expectedRevision || String(cur.body) !== n.body || String(cur.title) !== n.title || String(cur.scope) !== n.scope || ((cur.site_id as string | null) ?? null) !== n.siteId)
-      return fail(409, "the note changed while its snapshot was being prepared; try again");
-    const scope = n.scope === "personal" ? "user" : n.scope, now = Date.now();
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'project', 'source', ?, 0, ?, ?)",
-        documentId, n.projectId, scope, scope === "site" ? n.siteId : null, scope === "user" ? actor : null, `노트: ${n.title}`.slice(0, 200), actor, now);
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)",
-        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, JSON.stringify({ note: { id: noteId, revision: n.revision } }));
-    });
-    this.#s.audit(actor, "note.snapshot", n.projectId, documentId, { noteId, revision: n.revision, versionId });
-    return { ok: true as const, projectId: n.projectId, versionId, title: n.title };
-  }
+  async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) { return notes.createNote(this.#s, actor, x); }
+  async updateNote(actor: string, id: string, x: { title?: string; body?: string; categories?: string[]; tags?: string[]; infoType?: string | null; pinned?: boolean; retrieval?: "auto" | "never"; deleted?: boolean }) { return notes.updateNote(this.#s, actor, id, x); }
+  async listNotes(actor: string, f: { projectId?: string | null; scopes?: string[]; siteIds?: string[]; category?: string; query?: string; mine?: boolean; cursor?: { at: number; id: string } | null; limit?: number }) { return notes.listNotes(this.#s, actor, f); }
+  noteViewPublic(actor: string, n: Row) { return notes.noteViewPublic(this.#s, actor, n); }
+  async agentNotes(actor: string, conversationId: string, f: { query?: string; sites?: string[]; personal?: boolean }) { return notes.agentNotes(this.#s, actor, conversationId, f); }
+  async discardNoteSnapshot(actor: string, versionId: string) { return notes.discardNoteSnapshot(this.#s, actor, versionId); }
+  async noteForSnapshot(actor: string, id: string) { return notes.noteForSnapshot(this.#s, actor, id); }
+  async registerNoteSnapshot(actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, expectedRevision: number) { return notes.registerNoteSnapshot(this.#s, actor, noteId, documentId, versionId, v, expectedRevision); }
 
   #qaParticipant(threadId: string, userId: string) { return this.#one<{ role: string; pending: number; last_read_seq: number }>("SELECT role, pending, last_read_seq FROM qa_participants WHERE thread_id = ? AND user_id = ?", threadId, userId); }
   #qaReadable(actor: string, t: Row) {
@@ -1538,7 +1374,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async agentQa(actor: string, conversationId: string, f: { query?: string; sites?: string[] }) {
     const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
     if (!c || c.user_id !== actor) return NOT_FOUND;
-    const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 8 });
+    const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: notes.siteIdsByName(this.#s, c.project_id, f.sites ?? []), query: f.query, limit: 8 });
     if (!r.ok) return r;
     if (r.threads.length) this.#s.audit(actor, "qa.agent_read", c.project_id, conversationId, { threads: r.threads.map((t) => t.id), sites: [...new Set(r.threads.filter((t) => t.visibility === "site" && t.site).map((t) => t.site!.id))] });
     const out = [];
@@ -1632,7 +1468,7 @@ export class OrganizationStore extends DurableObject<Env> {
   /** Explicit retry of an interrupted or failed organization (the user's choice; nothing repeats automatically). */
   async retryEnrichment(actor: string, kind: "note" | "qa", id: string) {
     const row = kind === "note" ? this.#one("SELECT * FROM notes WHERE id = ?", id) : this.#one("SELECT * FROM qa_threads WHERE id = ?", id);
-    if (!row || !(kind === "note" ? this.#noteReadable(actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
+    if (!row || !(kind === "note" ? notes.noteReadable(this.#s, actor, row) : this.#qaReadable(actor, row))) return NOT_FOUND;
     if (row.enrich_status !== "interrupted" && row.enrich_status !== "failed") return fail(409, "organization is not interrupted or failed");
     // Usable once the interrupted run's bookings are recorded (otherwise its open booking would refuse the new one as a duplicate).
     // Recovery runs (best effort, for everything); the retry waits only for this item's own open bookings (unrelated failures never block it).
