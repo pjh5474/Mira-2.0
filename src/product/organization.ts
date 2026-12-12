@@ -14,6 +14,10 @@ import { isoDate, type RecordEvidence } from "./communication-record";
 import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem,
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
+import { DENIED, NOT_FOUND, fail, id, seoulDate, type Fail, type Row } from "./org/common";
+import { storeContext } from "./org/context";
+
+export { seoulDate, type Fail };
 
 export const SCHEMA_VERSION = 18;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
@@ -191,16 +195,10 @@ const MIGRATIONS: string[][] = [[
   "CREATE TABLE start_requests (user_id TEXT NOT NULL, request_key TEXT NOT NULL, scope TEXT NOT NULL, conversation_id TEXT, state TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, request_key))"
 ]];
 
-export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
 /** Project Workbook datasets (record kinds plus visits and Q&A) and their bounds: beyond a bound an export is refused, never truncated. */
 export type ExportDataset = "contact_log" | "issue" | "action" | "decision" | "milestone" | "visits" | "qa";
 export const EXPORT_RECORD_LIMIT = 5000, EXPORT_QA_LIMIT = 2000;
 const inRange = (d: string, from?: string | null, to?: string | null) => (!from || d >= from) && (!to || d <= to);
-const fail = (status: Fail["status"], error: string): Fail => ({ ok: false, status, error });
-const DENIED = fail(403, "not permitted");
-const NOT_FOUND = fail(404, "not found");
-const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
-type Row = Record<string, SqlStorageValue>;
 
 /** `knowledge`: for a Company Knowledge source, the label the agents see (kind, title, version, effective date, applicability). */
 export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string; origin?: "user" | "agent" }
@@ -223,7 +221,6 @@ export type TimelineFilter = { siteIds?: string[]; includeStudy?: boolean; from?
 /** Owner link set by the CRA: a project member, a confirmed external person, or neither (stated but unlinked, or unassigned). */
 export type OwnerChoice = { member: string | null; external: boolean };
 /** The product's calendar day for system timestamps and overdue checks (Korea). */
-export const seoulDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 /** A record's copy of a cited evidence record; `record` when it was borrowed from an approved record (rec-<id>:ev-NNNN). */
 type StoredEvidence = RecordEvidence & { record?: string };
 /** A shared AI answer's evidence: the exact registered version and location the conversation cited (never the private conversation). */
@@ -252,6 +249,8 @@ const ENRICH_LABEL = /^(organize|title):(note|qa)-[0-9a-f-]{36}:r\d+$/;
 
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
+  /** Shared helpers for the feature modules (never returned from a public method: RPC callers cannot reach it). */
+  readonly #s = storeContext(this.ctx.storage, this.env, <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => this.#sql<T>(query, ...args));
 
   #sql<T extends Row = Row>(query: string, ...args: SqlStorageValue[]): T[] {
     if (!this.#ready) this.#migrate();
@@ -274,60 +273,11 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#ready = true;
   }
 
-  #audit(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) {
-    this.#sql("INSERT INTO audit (at, actor, action, project_id, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
-      Date.now(), actor, action, projectId, target, detail === undefined ? null : JSON.stringify(detail));
-  }
 
   // ---- membership and authorization (authoritative here) ------------------------------------------------------------------------------
 
-  #orgRole(userId: string): OrgRole | null {
-    const m = this.#one<{ org_role: string; status: string }>("SELECT org_role, status FROM members WHERE user_id = ?", userId);
-    return m?.status === "active" && (ORG_ROLES as readonly string[]).includes(m.org_role) ? m.org_role as OrgRole : null;
-  }
-  #orgAllows(userId: string, action: OrgAction) { return orgAllows(this.#orgRole(userId), action); }
-  /** The member's stored organization role and status, whatever the status (PF-05: privilege checks use the stored role). */
-  #stored(userId: string) { return this.#one<{ org_role: string; status: string }>("SELECT org_role, status FROM members WHERE user_id = ?", userId) ?? null; }
-  /** Project managers of a project who are active organization members (PF-05: a removed member is not a PM in practice). */
-  #activePms(projectId: string) {
-    return this.#sql<{ user_id: string }>("SELECT p.user_id FROM project_members p JOIN members m ON m.user_id = p.user_id WHERE p.project_id = ? AND p.role = 'pm' AND m.status = 'active'", projectId).map((r) => r.user_id);
-  }
 
-  #project(projectId: string) {
-    return this.#one<{ id: string; name: string; protocol: string | null; blinded: number; restrict_by_site: number }>("SELECT * FROM projects WHERE id = ?", projectId);
-  }
-  /** The caller's project membership, or null. An organization role never substitutes for it. */
-  #member(projectId: string, userId: string): (MemberView & { authority: boolean }) | null {
-    if (!this.#orgRole(userId)) return null; // removed from the organization: no project access either
-    const m = this.#one<{ role: string; unblinded: number; unblinding_authority: number }>("SELECT role, unblinded, unblinding_authority FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
-    if (!m || !(PROJECT_ROLES as readonly string[]).includes(m.role)) return null;
-    const sites = this.#sql<{ site_id: string }>("SELECT a.site_id FROM site_assignments a JOIN sites s ON s.id = a.site_id WHERE s.project_id = ? AND a.user_id = ?", projectId, userId).map((r) => r.site_id);
-    return { role: m.role as ProjectRole, unblinded: !!m.unblinded, authority: !!m.unblinding_authority, sites };
-  }
-  #requireProject(userId: string, projectId: string, action: ProjectAction) {
-    const project = this.#project(projectId);
-    const member = project ? this.#member(projectId, userId) : null;
-    if (!project || !member) return null;
-    return projectAllows(member.role, action) ? { project, member } : "denied" as const;
-  }
 
-  #scopeOf(d: { scope: string; site_id: string | null; owner_user_id: string | null }): DocScope {
-    return d.scope === "user" ? { kind: "user", userId: d.owner_user_id ?? "", siteId: d.site_id } : d.scope === "site" ? { kind: "site", siteId: d.site_id ?? "" } : { kind: "project" };
-  }
-  /** A version is readable when its document's scope and blinding allow it AND every version it was derived from is readable (no laundering). */
-  #canRead(userId: string, versionId: string, depth = 0): { doc: Row; version: Row } | null {
-    if (depth > 8) return null;
-    const version = this.#one("SELECT * FROM versions WHERE id = ?", versionId);
-    const doc = version ? this.#one("SELECT * FROM documents WHERE id = ?", version.document_id as string) : undefined;
-    if (!version || !doc) return null;
-    // Company Knowledge (slice 2): readable by every active member of this organization; never blinded, never derived.
-    if (doc.scope === "organization") return this.#orgRole(userId) ? { doc, version } : null;
-    const project = this.#project(doc.project_id as string);
-    const member = project ? this.#member(project.id, userId) : null;
-    if (!project || !scopeReadable(member, { restrictBySite: !!project.restrict_by_site }, userId, this.#scopeOf(doc as never), !!doc.blinded)) return null;
-    for (const parent of JSON.parse(String(version.derived_from)) as string[]) if (!this.#canRead(userId, parent, depth + 1)) return null;
-    return { doc, version };
-  }
 
   // ---- organization lifecycle (platform bootstrap) and invitations ------------------------------------------------------------------
 
@@ -337,10 +287,10 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#sql("INSERT INTO org (id, name, created_at) VALUES (?, ?, ?)", orgId, name.slice(0, 120), Date.now());
     const inv = id("i");
     this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at, expires_at) VALUES (?, ?, 'owner', 'platform', ?, ?)", inv, ownerEmail.toLowerCase(), Date.now(), Date.now() + INVITATION_TTL_MS);
-    this.#audit("platform", "org.bootstrap", null, orgId, { ownerInvitation: inv });
+    this.#s.audit("platform", "org.bootstrap", null, orgId, { ownerInvitation: inv });
     return { ok: true as const, invitationId: inv };
   }
-  async info() { const o = this.#one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
+  async info() { return this.#s.info(); }
   /** ADR-88 backfill: every registered version of shared, unblinded, non-draft documents (identities and storage keys only). */
   async indexableVersions() {
     return this.#sql<{ versionId: string; sha256: string; name: string; key: string }>(
@@ -352,14 +302,14 @@ export class OrganizationStore extends DurableObject<Env> {
     !r.accepted_by && !r.revoked && now < (r.expires_at == null ? Number(r.created_at) + INVITATION_TTL_MS : Number(r.expires_at));
 
   async invite(actor: string, email: string, orgRole: OrgRole) {
-    if (!this.#orgAllows(actor, "org.members")) return DENIED;
-    if (!ORG_ROLES.includes(orgRole) || (orgRole === "owner" && this.#orgRole(actor) !== "owner")) return fail(400, "invalid role");
+    if (!this.#s.orgAllows(actor, "org.members")) return DENIED;
+    if (!ORG_ROLES.includes(orgRole) || (orgRole === "owner" && this.#s.orgRole(actor) !== "owner")) return fail(400, "invalid role");
     const e = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+$/.test(e) || e.length > 200) return fail(400, "invalid email");
     const inv = id("i");
     const expiresAt = Date.now() + INVITATION_TTL_MS;
     this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)", inv, e, orgRole, actor, Date.now(), expiresAt);
-    this.#audit(actor, "org.invite", null, inv, { email: e, orgRole, expiresAt });
+    this.#s.audit(actor, "org.invite", null, inv, { email: e, orgRole, expiresAt });
     return { ok: true as const, invitationId: inv, email: e, expiresAt };
   }
   /** Open invitations addressed to exactly this verified email (an explicit invitation, never a domain match); expired ones are not offered. */
@@ -378,24 +328,24 @@ export class OrganizationStore extends DurableObject<Env> {
     return this.ctx.storage.transactionSync(() => {
       const inv = this.#one<{ email: string; org_role: string; accepted_by: string | null; revoked: number; created_at: number; expires_at: number | null }>("SELECT * FROM invitations WHERE id = ?", invitationId);
       if (!inv || inv.email !== verifiedEmail.toLowerCase()) return NOT_FOUND;
-      if (inv.accepted_by === userId && this.#stored(userId)) return { ok: true as const, orgRole: inv.org_role, already: true };
+      if (inv.accepted_by === userId && this.#s.stored(userId)) return { ok: true as const, orgRole: inv.org_role, already: true };
       if (!this.#openInvitation(inv)) return NOT_FOUND;
-      if (this.#stored(userId)) return fail(409, "already a member");
+      if (this.#s.stored(userId)) return fail(409, "already a member");
       this.#sql("UPDATE invitations SET accepted_by = ?, accepted_at = ? WHERE id = ?", userId, Date.now(), invitationId);
       this.#sql("INSERT INTO members (user_id, email, name, org_role, status, joined_at) VALUES (?, ?, ?, ?, 'active', ?)", userId, inv.email, name, inv.org_role, Date.now());
-      this.#audit(userId, "org.join", null, invitationId, { orgRole: inv.org_role });
+      this.#s.audit(userId, "org.join", null, invitationId, { orgRole: inv.org_role });
       return { ok: true as const, orgRole: inv.org_role, already: false };
     });
   }
   /** Revokes an open invitation. Organization admins; an owner invitation only by an owner (the platform operator uses platformRevokeInvitation). */
   async revokeInvitation(actor: string, invitationId: string) {
-    if (!this.#orgAllows(actor, "org.members")) return DENIED;
+    if (!this.#s.orgAllows(actor, "org.members")) return DENIED;
     const inv = this.#one<{ org_role: string; accepted_by: string | null; revoked: number; created_at: number; expires_at: number | null }>("SELECT * FROM invitations WHERE id = ?", invitationId);
     if (!inv) return NOT_FOUND;
-    if (inv.org_role === "owner" && this.#orgRole(actor) !== "owner") return DENIED;
+    if (inv.org_role === "owner" && this.#s.orgRole(actor) !== "owner") return DENIED;
     if (inv.accepted_by || inv.revoked) return fail(409, "the invitation is no longer open");
     this.#sql("UPDATE invitations SET revoked = 1 WHERE id = ?", invitationId);
-    this.#audit(actor, "org.invitation_revoked", null, invitationId);
+    this.#s.audit(actor, "org.invitation_revoked", null, invitationId);
     return { ok: true as const };
   }
   /** Platform operator: revoke an open invitation (for example the initial owner invitation). Grants no access. */
@@ -404,7 +354,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!inv) return NOT_FOUND;
     if (inv.accepted_by || inv.revoked) return fail(409, "the invitation is no longer open");
     this.#sql("UPDATE invitations SET revoked = 1 WHERE id = ?", invitationId);
-    this.#audit("platform", "org.invitation_revoked", null, invitationId);
+    this.#s.audit("platform", "org.invitation_revoked", null, invitationId);
     return { ok: true as const };
   }
   /** Platform operator: a new owner invitation, only while the organization has no active owner (recovery after an expired or revoked one). */
@@ -415,15 +365,15 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!/^[^\s@]+@[^\s@]+$/.test(e) || e.length > 200) return fail(400, "invalid email");
     const inv = id("i");
     this.#sql("INSERT INTO invitations (id, email, org_role, invited_by, created_at, expires_at) VALUES (?, ?, 'owner', 'platform', ?, ?)", inv, e, Date.now(), Date.now() + INVITATION_TTL_MS);
-    this.#audit("platform", "org.owner_invitation", null, inv);
+    this.#s.audit("platform", "org.owner_invitation", null, inv);
     return { ok: true as const, invitationId: inv, email: e };
   }
   /** Whether this user is an active member (Directory discovery repair; no other information). */
-  async isActiveMember(userId: string) { return !!this.#orgRole(userId); }
+  async isActiveMember(userId: string) { return !!this.#s.orgRole(userId); }
 
   async members(actor: string) {
-    if (!this.#orgRole(actor)) return DENIED;
-    const admin = this.#orgAllows(actor, "org.members");
+    if (!this.#s.orgRole(actor)) return DENIED;
+    const admin = this.#s.orgAllows(actor, "org.members");
     return { ok: true as const, members: this.#sql("SELECT user_id, email, name, org_role, status FROM members ORDER BY joined_at")
       .map((m) => admin ? m : { user_id: m.user_id, name: m.name, email: m.email }),
       invitations: admin ? this.#sql<{ id: string; email: string; org_role: string; created_at: number; expires_at: number | null; accepted_by: null; revoked: number }>(
@@ -438,10 +388,10 @@ export class OrganizationStore extends DurableObject<Env> {
    * again by whoever holds that authority.
    */
   async setOrgMemberStatus(actor: string, userId: string, status: "active" | "removed") {
-    if (!this.#orgAllows(actor, "org.members") || actor === userId) return DENIED;
-    const target = this.#stored(userId);
+    if (!this.#s.orgAllows(actor, "org.members") || actor === userId) return DENIED;
+    const target = this.#s.stored(userId);
     if (!target) return NOT_FOUND;
-    if (target.org_role === "owner" && this.#orgRole(actor) !== "owner") return DENIED;
+    if (target.org_role === "owner" && this.#s.orgRole(actor) !== "owner") return DENIED;
     if (target.status === status) return { ok: true as const, changed: false };
     if (status === "active") {
       // Reactivation restores organization membership only. Any project role, site assignment, delegation or unblinded access still
@@ -453,13 +403,13 @@ export class OrganizationStore extends DurableObject<Env> {
         this.#sql("DELETE FROM project_members WHERE user_id = ?", userId);
         this.#sql("DELETE FROM site_assignments WHERE user_id = ?", userId);
         this.#sql("UPDATE members SET status = 'active' WHERE user_id = ?", userId);
-        this.#audit(actor, "org.member_status", null, userId, { status, projectGrantsRestored: false, ...(stale.length || staleSites.length ? { clearedStaleGrants: { projectRoles: stale, siteAssignments: staleSites } } : {}) });
+        this.#s.audit(actor, "org.member_status", null, userId, { status, projectGrantsRestored: false, ...(stale.length || staleSites.length ? { clearedStaleGrants: { projectRoles: stale, siteAssignments: staleSites } } : {}) });
         return { ok: true as const, changed: true, projectGrantsRestored: false };
       });
     }
     if (target.org_role === "owner" && this.#sql("SELECT user_id FROM members WHERE org_role = 'owner' AND status = 'active'").length <= 1) return fail(409, "the organization keeps at least one active owner");
     const roles = this.#sql<{ project_id: string; role: string; unblinded: number; unblinding_authority: number }>("SELECT project_id, role, unblinded, unblinding_authority FROM project_members WHERE user_id = ?", userId);
-    const orphaned = roles.filter((r) => r.role === "pm" && this.#activePms(r.project_id).every((u) => u === userId)).map((r) => r.project_id);
+    const orphaned = roles.filter((r) => r.role === "pm" && this.#s.activePms(r.project_id).every((u) => u === userId)).map((r) => r.project_id);
     if (orphaned.length) return { ok: false as const, status: 409 as const, error: "assign another active PM to these projects first", reason: orphaned.join(", ") };
     const sites = this.#sql<{ site_id: string }>("SELECT site_id FROM site_assignments WHERE user_id = ?", userId).map((r) => r.site_id);
     // PF-03: the access reduction and the invalidation of the conversations it affects commit together.
@@ -467,7 +417,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("UPDATE members SET status = 'removed' WHERE user_id = ?", userId);
       this.#sql("DELETE FROM project_members WHERE user_id = ?", userId);
       this.#sql("DELETE FROM site_assignments WHERE user_id = ?", userId);
-      this.#audit(actor, "org.member_status", null, userId, { status, endedProjectRoles: roles, endedSiteAssignments: sites });
+      this.#s.audit(actor, "org.member_status", null, userId, { status, endedProjectRoles: roles, endedSiteAssignments: sites });
       this.#lockRevoked(userId);
     });
     return { ok: true as const, changed: true };
@@ -476,26 +426,26 @@ export class OrganizationStore extends DurableObject<Env> {
   // ---- projects, memberships, sites ------------------------------------------------------------------------------------------------
 
   async createProject(actor: string, p: { name: string; protocol?: string; blinded?: boolean; restrictBySite?: boolean; pmUserId: string }) {
-    if (!this.#orgAllows(actor, "project.create")) return DENIED;
-    if (!p.name?.trim() || !this.#orgRole(p.pmUserId)) return fail(400, "a name and an organization member as PM are required");
+    if (!this.#s.orgAllows(actor, "project.create")) return DENIED;
+    if (!p.name?.trim() || !this.#s.orgRole(p.pmUserId)) return fail(400, "a name and an organization member as PM are required");
     const projectId = id("p");
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO projects (id, name, protocol, blinded, restrict_by_site, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         projectId, p.name.trim().slice(0, 160), p.protocol?.slice(0, 80) ?? null, p.blinded ? 1 : 0, p.restrictBySite ? 1 : 0, actor, Date.now());
       this.#sql("INSERT INTO project_members (project_id, user_id, role, added_by, added_at) VALUES (?, ?, 'pm', ?, ?)", projectId, p.pmUserId, actor, Date.now());
     });
-    this.#audit(actor, "project.create", projectId, projectId, { pm: p.pmUserId });
+    this.#s.audit(actor, "project.create", projectId, projectId, { pm: p.pmUserId });
     return { ok: true as const, projectId };
   }
 
   async setProjectMember(actor: string, projectId: string, userId: string, role: ProjectRole | null) {
-    const a = this.#requireProject(actor, projectId, "project.members");
+    const a = this.#s.requireProject(actor, projectId, "project.members");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     if (role !== null && !PROJECT_ROLES.includes(role)) return fail(400, "invalid role");
-    if (!this.#orgRole(userId)) return fail(400, "not an organization member");
+    if (!this.#s.orgRole(userId)) return fail(400, "not an organization member");
     // PF-05: only PMs who are active organization members count; a project always keeps one.
-    const pms = this.#activePms(projectId);
+    const pms = this.#s.activePms(projectId);
     if (pms.length === 1 && pms[0] === userId && role !== "pm") return fail(409, "a project keeps at least one PM");
     const before = this.#one<{ role: string; unblinded: number }>("SELECT role, unblinded FROM project_members WHERE project_id = ? AND user_id = ?", projectId, userId);
     // CV-01: a role change never carries unblinded access forward (a site-limited unblinded member promoted to a project-wide role would
@@ -514,7 +464,7 @@ export class OrganizationStore extends DurableObject<Env> {
           ON CONFLICT(project_id, user_id) DO UPDATE SET role = excluded.role, unblinded = CASE WHEN project_members.role = excluded.role THEN project_members.unblinded ELSE 0 END`,
           projectId, userId, role, actor, Date.now());
       }
-      this.#audit(actor, "project.member", projectId, userId, { role, ...(clearsUnblinded ? { unblindedCleared: true } : {}), ...(losesExecution ? { executionInvalidated: true } : {}) });
+      this.#s.audit(actor, "project.member", projectId, userId, { role, ...(clearsUnblinded ? { unblindedCleared: true } : {}), ...(losesExecution ? { executionInvalidated: true } : {}) });
       this.#lockRevoked(userId);
     });
     return { ok: true as const };
@@ -527,50 +477,50 @@ export class OrganizationStore extends DurableObject<Env> {
 
   /** Delegation of unblinding authority: organization owner only, audited. It grants the holder no unblinded access by itself. */
   async setUnblindingAuthority(actor: string, projectId: string, userId: string, on: boolean) {
-    if (!this.#orgAllows(actor, "unblinding.delegate")) return DENIED;
-    if (!this.#project(projectId) || !this.#member(projectId, userId)) return NOT_FOUND;
+    if (!this.#s.orgAllows(actor, "unblinding.delegate")) return DENIED;
+    if (!this.#s.project(projectId) || !this.#s.member(projectId, userId)) return NOT_FOUND;
     this.ctx.storage.transactionSync(() => {
       this.#sql("UPDATE project_members SET unblinding_authority = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
-      this.#audit(actor, "project.unblinding_authority", projectId, userId, { on });
+      this.#s.audit(actor, "project.unblinding_authority", projectId, userId, { on });
     });
     return { ok: true as const };
   }
   /** Unblinded access: granted only by a delegated unblinding authority of that project, never to oneself; audited. PM status is irrelevant. */
   async setUnblinded(actor: string, projectId: string, userId: string, on: boolean) {
-    const me = this.#member(projectId, actor);
+    const me = this.#s.member(projectId, actor);
     if (!me?.authority) return DENIED;
     if (actor === userId && on) return fail(403, "unblinded access cannot be self-granted");
-    if (!this.#member(projectId, userId)) return NOT_FOUND;
+    if (!this.#s.member(projectId, userId)) return NOT_FOUND;
     this.ctx.storage.transactionSync(() => {
       this.#sql("UPDATE project_members SET unblinded = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
-      this.#audit(actor, "project.unblinded", projectId, userId, { on });
+      this.#s.audit(actor, "project.unblinded", projectId, userId, { on });
       if (!on) this.#lockRevoked(userId);
     });
     return { ok: true as const };
   }
 
   async createSite(actor: string, projectId: string, s: { institutionId: string; institutionName: string; siteNumber: string }) {
-    const a = this.#requireProject(actor, projectId, "site.manage");
+    const a = this.#s.requireProject(actor, projectId, "site.manage");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     if (!s.institutionId || !s.siteNumber?.trim()) return fail(400, "institution and site number required");
     const siteId = id("s");
     this.#sql("INSERT INTO sites (id, project_id, institution_id, institution_name, site_number, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       siteId, projectId, s.institutionId, s.institutionName.slice(0, 160), s.siteNumber.trim().slice(0, 40), actor, Date.now());
-    this.#audit(actor, "site.create", projectId, siteId, s);
+    this.#s.audit(actor, "site.create", projectId, siteId, s);
     return { ok: true as const, siteId };
   }
   async assignSite(actor: string, siteId: string, userId: string, on: boolean) {
     const site = this.#one<{ project_id: string }>("SELECT project_id FROM sites WHERE id = ?", siteId);
     if (!site) return NOT_FOUND;
-    const a = this.#requireProject(actor, site.project_id, "site.assign");
+    const a = this.#s.requireProject(actor, site.project_id, "site.assign");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
-    if (!this.#member(site.project_id, userId)) return fail(400, "not a project member");
+    if (!this.#s.member(site.project_id, userId)) return fail(400, "not a project member");
     this.ctx.storage.transactionSync(() => {
       if (on) this.#sql("INSERT OR IGNORE INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, ?, ?)", siteId, userId, actor, Date.now());
       else this.#sql("DELETE FROM site_assignments WHERE site_id = ? AND user_id = ?", siteId, userId);
-      this.#audit(actor, "site.assign", site.project_id, siteId, { userId, on });
+      this.#s.audit(actor, "site.assign", site.project_id, siteId, { userId, on });
       if (!on) this.#lockRevoked(userId);
     });
     return { ok: true as const };
@@ -579,7 +529,7 @@ export class OrganizationStore extends DurableObject<Env> {
   // ---- workspace views (permission-filtered) -----------------------------------------------------------------------------------------
 
   async workspace(actor: string) {
-    const orgRole = this.#orgRole(actor);
+    const orgRole = this.#s.orgRole(actor);
     if (!orgRole) return DENIED;
     const org = await this.info();
     const projects = this.#sql<{ id: string; name: string; protocol: string | null; role: string; blinded: number; restrict_by_site: number }>(
@@ -589,7 +539,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const drafts = this.#sql<{ id: string; project_id: string; title: string; scope: string; version_id: string; meta: string | null; created_at: number }>(
       `SELECT d.id, d.project_id, d.title, d.scope, v.id AS version_id, v.meta, v.created_at FROM documents d JOIN versions v ON v.document_id = d.id
        WHERE d.kind = 'draft' AND d.created_by = ? ORDER BY v.created_at DESC LIMIT 20`, actor)
-      .filter((d) => this.#canRead(actor, d.version_id))
+      .filter((d) => this.#s.canRead(actor, d.version_id))
       .map(({ meta, ...d }) => ({ ...d, needsAttention: meta ? !!(JSON.parse(meta) as { assessment?: { needsAttention?: boolean } }).assessment?.needsAttention : null }));
     return { ok: true as const, org, orgRole, orgActions: (["org.members", "org.audit", "org.usage", "project.create", "unblinding.delegate", "knowledge.manage"] as OrgAction[]).filter((a) => orgAllows(orgRole, a)),
       projects: projects.map((p) => ({ ...p, actions: PROJECT_ACTIONS.filter((a) => projectAllows(p.role as ProjectRole, a)) })), sites, conversations, drafts };
@@ -602,7 +552,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * members who may link owners. `proposals`: record proposals awaiting my decision in my own conversations. Each list is capped and says so.
    */
   async myWork(actor: string) {
-    if (!this.#orgRole(actor)) return DENIED;
+    if (!this.#s.orgRole(actor)) return DENIED;
     const asOf = this.#asOf(), soon = new Date(Date.parse(`${asOf}T00:00:00Z`) + 7 * 86400_000).toISOString().slice(0, 10);
     const CAP = 200;
     const projects = this.#sql<{ id: string; name: string }>("SELECT p.id, p.name FROM project_members m JOIN projects p ON p.id = m.project_id WHERE m.user_id = ? ORDER BY p.name", actor);
@@ -640,8 +590,8 @@ export class OrganizationStore extends DurableObject<Env> {
   }
 
   async projectOverview(actor: string, projectId: string) {
-    const project = this.#project(projectId);
-    const me = project ? this.#member(projectId, actor) : null;
+    const project = this.#s.project(projectId);
+    const me = project ? this.#s.member(projectId, actor) : null;
     if (!project || !me) return NOT_FOUND;
     const team = this.#sql("SELECT m.user_id, m.role, m.unblinded, m.unblinding_authority, o.name, o.email FROM project_members m JOIN members o ON o.user_id = m.user_id WHERE m.project_id = ? ORDER BY m.role", projectId);
     const sites = this.#sql("SELECT id, institution_id, institution_name, site_number FROM sites WHERE project_id = ? ORDER BY site_number", projectId)
@@ -655,7 +605,7 @@ export class OrganizationStore extends DurableObject<Env> {
 
   /** Authorization for a new document before its bytes are written (the Worker writes them, then calls registerDocument, which re-checks). */
   async canRegister(actor: string, projectId: string, meta: DocumentMeta) {
-    const a = this.#requireProject(actor, projectId, "doc.register");
+    const a = this.#s.requireProject(actor, projectId, "doc.register");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     if (meta.scope === "site" && !this.#one("SELECT id FROM sites WHERE id = ? AND project_id = ?", meta.siteId ?? "", projectId)) return fail(400, "unknown site");
@@ -675,7 +625,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
         versionId, documentId, v.name, v.sha256, v.size, v.key, actor, Date.now());
     });
-    this.#audit(actor, "document.register", projectId, documentId, { versionId, scope: meta.scope, siteId: meta.siteId ?? null, blinded: meta.blinded, sha256: v.sha256 });
+    this.#s.audit(actor, "document.register", projectId, documentId, { versionId, scope: meta.scope, siteId: meta.siteId ?? null, blinded: meta.blinded, sha256: v.sha256 });
     return { ok: true as const, documentId, versionId };
   }
 
@@ -686,14 +636,14 @@ export class OrganizationStore extends DurableObject<Env> {
    * registered there, derived from the audio, so it is never readable by anyone who cannot read the audio). Returns what the Worker needs.
    */
   async audioForTranscription(actor: string, versionId: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || !AUDIO_NAME.test(String(r.version.name))) return NOT_FOUND;
     const projectId = String(r.doc.project_id);
     const scope = String(r.doc.scope);
     if (scope !== "project" && scope !== "site" && !(scope === "user" && r.doc.owner_user_id === actor && r.doc.kind === "source")) return fail(400, "only project, site or your own private recordings can be transcribed");
     const meta = { title: String(r.doc.title), kind: "source" as const, scope: scope as "project" | "site" | "user", siteId: (r.doc.site_id as string | null) ?? null, blinded: !!r.doc.blinded };
     if (scope === "user") {
-      const a = this.#requireProject(actor, projectId, "doc.register");
+      const a = this.#s.requireProject(actor, projectId, "doc.register");
       if (!a) return NOT_FOUND;
       if (a === "denied") return DENIED;
     } else {
@@ -719,12 +669,12 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#ensureRecording(actor, audioVersionId, "uploaded");
       this.#sql("UPDATE recordings SET transcript_version_id = ?, status = CASE WHEN status = 'transcribing' THEN 'transcribed' ELSE status END, error = NULL, updated_at = ? WHERE version_id = ?", versionId, now, audioVersionId);
     });
-    this.#audit(actor, "transcript.created", a.projectId, documentId, { versionId, audioVersionId, audioSha256: a.sha256, sha256: v.sha256, model: transcript.model });
+    this.#s.audit(actor, "transcript.created", a.projectId, documentId, { versionId, audioVersionId, audioSha256: a.sha256, sha256: v.sha256, model: transcript.model });
     return { ok: true as const, documentId, versionId, title };
   }
   /** A transcript version the actor can read, with its provenance (audio version, model, corrections). */
   async transcriptOf(actor: string, versionId: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     const meta = r?.version.meta ? (JSON.parse(String(r.version.meta)) as { transcript?: Record<string, unknown> & { audio: { versionId: string } } }).transcript : undefined;
     if (!r || !meta) return NOT_FOUND;
     const latest = this.#one<{ id: string; seq: number }>("SELECT id, seq FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", String(r.doc.id))!;
@@ -733,7 +683,7 @@ export class OrganizationStore extends DurableObject<Env> {
       .map((h) => ({ versionId: h.id, seq: h.seq, at: h.created_at, by: this.#one<{ name: string }>("SELECT name FROM members WHERE user_id = ?", h.created_by)?.name ?? null, note: h.change_note }));
     return { ok: true as const, documentId: String(r.doc.id), projectId: String(r.doc.project_id), title: String(r.doc.title), versionId, seq: Number(r.version.seq), latest: latest.id === versionId,
       name: String(r.version.name), sha256: String(r.version.sha256), size: Number(r.version.size), key: String(r.version.r2_key),
-      audioReadable: !!this.#canRead(actor, meta.audio.versionId), transcript: meta, history,
+      audioReadable: !!this.#s.canRead(actor, meta.audio.versionId), transcript: meta, history,
       recording: this.#recordingBrief(String(meta.audio.versionId)) };
   }
   /** A CRA correction: a new version of the transcript document (the previous versions and the audio stay as registered). */
@@ -755,7 +705,7 @@ export class OrganizationStore extends DurableObject<Env> {
     });
     if (!ok) return fail(409, "a newer version of this transcript exists: open it and correct that one");
     this.#sql("UPDATE recordings SET transcript_version_id = ?, updated_at = ? WHERE version_id = ?", versionId, now, String(base.transcript.audio.versionId));
-    this.#audit(actor, "transcript.corrected", base.projectId, base.documentId, { versionId, from: baseVersionId, sha256: v.sha256 });
+    this.#s.audit(actor, "transcript.corrected", base.projectId, base.documentId, { versionId, from: baseVersionId, sha256: v.sha256 });
     return { ok: true as const, documentId: base.documentId, versionId, seq: base.seq + 1 };
   }
 
@@ -773,12 +723,12 @@ export class OrganizationStore extends DurableObject<Env> {
   #recordingBrief(versionId: string) {
     const r = this.#one("SELECT title, title_source, contact_date, site_mode, site_ids, suggested FROM recordings WHERE version_id = ?", versionId);
     if (!r) return null;
-    const sites = (JSON.parse(String(r.site_ids)) as string[]).map((id) => ({ id, label: this.#siteLabel(id) }));
+    const sites = (JSON.parse(String(r.site_ids)) as string[]).map((id) => ({ id, label: this.#s.siteLabel(id) }));
     return { versionId, title: String(r.title), titleSource: String(r.title_source), contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode), sites,
       suggested: r.suggested ? JSON.parse(String(r.suggested)) as unknown : null };
   }
   async canRecord(actor: string, projectId: string) {
-    const a = this.#requireProject(actor, projectId, "doc.register");
+    const a = this.#s.requireProject(actor, projectId, "doc.register");
     return !a ? NOT_FOUND : a === "denied" ? DENIED : { ok: true as const };
   }
   /** The recording titles behind audio versions (display only; access is decided by the caller). */
@@ -793,7 +743,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async registerRecording(actor: string, projectId: string, documentId: string, versionId: string, o: { access: "site" | "project" | "private"; accessSite?: string | null;
     siteMode: "sites" | "study" | "auto"; siteIds: string[]; title?: string | null; contactDate?: string | null; analyze: boolean; keyterms?: string[]; originConversationId?: string | null },
     v: { name: string; sha256: string; size: number; key: string }) {
-    const a = this.#requireProject(actor, projectId, "doc.register");
+    const a = this.#s.requireProject(actor, projectId, "doc.register");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     if (!AUDIO_NAME.test(v.name)) return fail(400, "not a recording");
@@ -812,7 +762,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const now = Date.now(), title = (o.title ?? "").trim().slice(0, 120);
     const scope = o.access === "private" ? "user" : o.access;
     const dup = this.#sql<{ version_id: string }>("SELECT r.version_id FROM recordings r JOIN versions v ON v.id = r.version_id WHERE r.project_id = ? AND v.sha256 = ? AND r.status <> 'failed'", projectId, v.sha256)
-      .find((x) => this.#canRead(actor, x.version_id));
+      .find((x) => this.#s.canRead(actor, x.version_id));
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, ?, 'project', 'source', ?, 0, ?, ?)",
         documentId, projectId, scope, scope === "site" ? o.accessSite! : o.siteIds.length === 1 ? o.siteIds[0]! : null, scope === "user" ? actor : null, title || v.name, actor, now);
@@ -821,14 +771,14 @@ export class OrganizationStore extends DurableObject<Env> {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, versionId, projectId, title || v.name.replace(/\.[^.]+$/, ""), title ? "user" : "file", o.contactDate ?? null, o.siteMode,
         JSON.stringify(o.siteIds), o.analyze ? 1 : 0, dup ? "duplicate" : "queued", o.originConversationId ?? null, JSON.stringify({ keyterms: o.keyterms ?? [] }), dup?.version_id ?? null, actor, now, now);
     });
-    this.#audit(actor, "recording.register", projectId, documentId, { versionId, access: o.access, siteMode: o.siteMode, sites: o.siteIds, sha256: v.sha256, duplicateOf: dup?.version_id ?? null });
+    this.#s.audit(actor, "recording.register", projectId, documentId, { versionId, access: o.access, siteMode: o.siteMode, sites: o.siteIds, sha256: v.sha256, duplicateOf: dup?.version_id ?? null });
     if (!dup) await this.ctx.storage.setAlarm(Date.now());
     return { ok: true as const, documentId, versionId, status: dup ? "duplicate" : "queued", duplicateOf: dup?.version_id ?? null };
   }
 
   /** The recordings the reader can open (their audio version), newest first, filtered and paged in SQL then checked per row. */
   async listRecordings(actor: string, projectId: string, f: { siteIds?: string[]; statuses?: string[]; query?: string; cursor?: { at: number; id: string } | null; limit?: number }) {
-    if (!this.#project(projectId) || !this.#member(projectId, actor)) return NOT_FOUND;
+    if (!this.#s.project(projectId) || !this.#s.member(projectId, actor)) return NOT_FOUND;
     const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
     const where = ["r.project_id = ?"], args: SqlStorageValue[] = [projectId];
     if (f.statuses?.length) { where.push(`r.status IN (${f.statuses.map(() => "?").join(",")})`); args.push(...f.statuses); }
@@ -844,7 +794,7 @@ export class OrganizationStore extends DurableObject<Env> {
       more = rows.length > limit;
       for (const r of rows.slice(0, limit)) {
         cursor = { at: Number(r.created_at), id: String(r.version_id) };
-        if (!this.#canRead(actor, String(r.version_id))) continue;
+        if (!this.#s.canRead(actor, String(r.version_id))) continue;
         out.push(this.#recordingView(actor, r));
         if (out.length >= limit) break;
       }
@@ -860,8 +810,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
     return { versionId: String(r.version_id), name: String(r.name), size: Number(r.size), sha256: String(r.sha256), title: String(r.title), titleSource: String(r.title_source),
       contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode),
-      sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => ({ id, label: this.#siteLabel(id) })), suggested: r.suggested ? JSON.parse(String(r.suggested)) as unknown : null,
-      access: r.scope === "user" ? "private" : String(r.scope), accessSite: r.access_site && r.scope === "site" ? { id: String(r.access_site), label: this.#siteLabel(String(r.access_site)) } : null,
+      sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => ({ id, label: this.#s.siteLabel(id) })), suggested: r.suggested ? JSON.parse(String(r.suggested)) as unknown : null,
+      access: r.scope === "user" ? "private" : String(r.scope), accessSite: r.access_site && r.scope === "site" ? { id: String(r.access_site), label: this.#s.siteLabel(String(r.access_site)) } : null,
       status: String(r.status), error: (r.error as string | null) ?? null, analyze: !!r.analyze, duplicateOf: (r.duplicate_of as string | null) ?? null,
       transcript: r.transcript_version_id ? { versionId: String(r.transcript_version_id), seq: tv?.seq ?? 1, reviewed: !!tm?.reviewed, durationSec: tm?.durationSec ?? null, speakers: tm?.speakers ?? null } : null,
       conversationId: conv?.user_id === actor ? String(r.conversation_id) : null, pendingProposals: pending,
@@ -871,8 +821,8 @@ export class OrganizationStore extends DurableObject<Env> {
   /** Title, contact date and relevant sites (association only; never access). By the uploader or a member who may register documents there. */
   async updateRecording(actor: string, versionId: string, x: { title?: string; contactDate?: string | null; siteMode?: "sites" | "study" | "auto"; siteIds?: string[] }) {
     const r = this.#one("SELECT * FROM recordings WHERE version_id = ?", versionId);
-    if (!r || !this.#canRead(actor, versionId)) return NOT_FOUND;
-    const a = this.#requireProject(actor, String(r.project_id), "doc.register");
+    if (!r || !this.#s.canRead(actor, versionId)) return NOT_FOUND;
+    const a = this.#s.requireProject(actor, String(r.project_id), "doc.register");
     if (!a || a === "denied") return DENIED;
     const known = new Set(this.#sql<{ id: string }>("SELECT id FROM sites WHERE project_id = ?", String(r.project_id)).map((s) => s.id));
     if (x.siteIds?.some((s) => !known.has(s))) return fail(400, "unknown site");
@@ -881,7 +831,7 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#sql(`UPDATE recordings SET title = COALESCE(?, title), title_source = CASE WHEN ? IS NULL THEN title_source ELSE 'user' END, contact_date = CASE WHEN ? THEN ? ELSE contact_date END,
       site_mode = COALESCE(?, site_mode), site_ids = COALESCE(?, site_ids), updated_at = ? WHERE version_id = ?`, title ?? null, title ?? null, x.contactDate !== undefined ? 1 : 0, x.contactDate ?? null,
       x.siteMode ?? null, x.siteIds ? JSON.stringify(x.siteIds) : null, Date.now(), versionId);
-    this.#audit(actor, "recording.update", String(r.project_id), versionId, { title: title ?? undefined, contactDate: x.contactDate, siteMode: x.siteMode, sites: x.siteIds });
+    this.#s.audit(actor, "recording.update", String(r.project_id), versionId, { title: title ?? undefined, contactDate: x.contactDate, siteMode: x.siteMode, sites: x.siteIds });
     return { ok: true as const };
   }
   /** Who may open a private recording (and its transcript) from now on: one site or project-wide. Only the uploader; never narrowed back. */
@@ -895,13 +845,13 @@ export class OrganizationStore extends DurableObject<Env> {
       for (const d of docs) this.#sql("UPDATE documents SET scope = ?, site_id = ?, owner_user_id = NULL WHERE id = ? AND scope = 'user'", x.scope, x.scope === "site" ? x.siteId! : null, d);
       this.#sql("UPDATE recordings SET updated_at = ? WHERE version_id = ?", Date.now(), versionId);
     });
-    this.#audit(actor, "recording.access_confirmed", String(r.project_id), versionId, { scope: x.scope, siteId: x.siteId ?? null, documents: docs });
+    this.#s.audit(actor, "recording.access_confirmed", String(r.project_id), versionId, { scope: x.scope, siteId: x.siteId ?? null, documents: docs });
     return { ok: true as const };
   }
   /** Retry a failed step, or prepare proposals again from the existing transcript (a new conversation; never a new transcription). */
   async retryRecording(actor: string, versionId: string, mode: "process" | "analyze") {
     const r = this.#one("SELECT * FROM recordings WHERE version_id = ?", versionId);
-    if (!r || !this.#canRead(actor, versionId)) return NOT_FOUND;
+    if (!r || !this.#s.canRead(actor, versionId)) return NOT_FOUND;
     if (r.created_by !== actor) return fail(403, "only the uploader can restart processing");
     if (mode === "process" && !["failed", "uploaded"].includes(String(r.status))) return fail(409, `the recording is ${r.status}`);
     if (mode === "analyze" && !r.transcript_version_id) return fail(409, "transcribe the recording first");
@@ -917,7 +867,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * as unknown cost and fails it; a new claim of a recording run before waits only until that recording's own booking is settled.
    */
   async claimTranscription(actor: string, versionId: string) {
-    if (!this.#canRead(actor, versionId)) return NOT_FOUND;
+    if (!this.#s.canRead(actor, versionId)) return NOT_FOUND;
     this.#ensureRecording(actor, versionId, "uploaded");
     const r = this.#one("SELECT status, transcript_version_id, updated_at FROM recordings WHERE version_id = ?", versionId)!;
     if (r.transcript_version_id) return fail(409, "this recording is already transcribed");
@@ -952,7 +902,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!r) return null;
     const c = r.origin_conversation_id ? this.#one<{ case_id: string }>("SELECT case_id FROM conversations WHERE id = ? AND status != 'deleted'", String(r.origin_conversation_id)) : undefined;
     return { versionId, projectId: String(r.project_id), userId: String(r.created_by), status: String(r.status), title: String(r.title), titleSource: String(r.title_source),
-      contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode), sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => this.#siteLabel(id) ?? id),
+      contactDate: (r.contact_date as string | null) ?? null, siteMode: String(r.site_mode), sites: (JSON.parse(String(r.site_ids)) as string[]).map((id) => this.#s.siteLabel(id) ?? id),
       analyze: !!r.analyze, transcriptVersionId: (r.transcript_version_id as string | null) ?? null, originConversation: c ? { id: String(r.origin_conversation_id), caseId: c.case_id } : null,
       keyterms: (JSON.parse(String(r.options ?? "{}")) as { keyterms?: string[] }).keyterms ?? [],
       projectSites: this.#sql<{ site_number: string; institution_name: string }>("SELECT site_number, institution_name FROM sites WHERE project_id = ? ORDER BY site_number", String(r.project_id))
@@ -1038,25 +988,25 @@ export class OrganizationStore extends DurableObject<Env> {
   #noteReadable(actor: string, n: Row) {
     if (n.deleted) return false;
     if (n.scope === "personal") return n.owner_id === actor;
-    const project = this.#project(String(n.project_id)), m = project ? this.#member(String(n.project_id), actor) : null;
+    const project = this.#s.project(String(n.project_id)), m = project ? this.#s.member(String(n.project_id), actor) : null;
     return !!project && scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, actor, n.scope === "site" ? { kind: "site", siteId: String(n.site_id) } : { kind: "project" }, false);
   }
   #noteView(actor: string, n: Row) {
     const owner = this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(n.owner_id))?.name ?? null;
-    return { id: String(n.id), projectId: (n.project_id as string | null) ?? null, scope: String(n.scope), site: n.site_id ? { id: String(n.site_id), label: this.#siteLabel(String(n.site_id)) } : null,
+    return { id: String(n.id), projectId: (n.project_id as string | null) ?? null, scope: String(n.scope), site: n.site_id ? { id: String(n.site_id), label: this.#s.siteLabel(String(n.site_id)) } : null,
       title: String(n.title), titleSource: String(n.title_source), body: String(n.body), summary: (n.summary as string | null) ?? null,
       categories: JSON.parse(String(n.categories)) as string[], tags: JSON.parse(String(n.tags)) as string[], infoType: (n.info_type as string | null) ?? null,
-      suggestedSites: (JSON.parse(String(n.suggested_sites ?? "[]")) as string[]).map((id) => ({ id, label: this.#siteLabel(id) })), retrieval: String(n.retrieval), pinned: !!n.pinned,
+      suggestedSites: (JSON.parse(String(n.suggested_sites ?? "[]")) as string[]).map((id) => ({ id, label: this.#s.siteLabel(id) })), retrieval: String(n.retrieval), pinned: !!n.pinned,
       related: JSON.parse(String(n.related)) as string[], revision: Number(n.revision), userFields: JSON.parse(String(n.user_fields)) as string[], enrichStatus: String(n.enrich_status),
       mine: n.owner_id === actor, owner, createdAt: Number(n.created_at), updatedAt: Number(n.updated_at) };
   }
   /** A note is saved at once (title from the user or the first line); enrichment follows in the background and never blocks it. */
   async createNote(actor: string, x: { projectId?: string | null; scope: "personal" | "project" | "site"; siteId?: string | null; title?: string | null; body: string; pinned?: boolean; related?: string[] }) {
-    if (!this.#orgRole(actor)) return DENIED;
+    if (!this.#s.orgRole(actor)) return DENIED;
     const body = x.body.trim();
     if (!body || body.length > 20000) return fail(400, "a note needs text (at most 20,000 characters)");
     if (x.projectId) {
-      const a = this.#requireProject(actor, x.projectId, x.scope === "personal" ? "doc.read" : "assistant.use");
+      const a = this.#s.requireProject(actor, x.projectId, x.scope === "personal" ? "doc.read" : "assistant.use");
       if (!a) return NOT_FOUND;
       if (a === "denied") return DENIED;
       if (x.siteId && !this.#one("SELECT 1 FROM sites WHERE id = ? AND project_id = ?", x.siteId, x.projectId)) return fail(400, "unknown site");
@@ -1080,7 +1030,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!n || !this.#noteReadable(actor, n)) return NOT_FOUND;
     const own = n.owner_id === actor;
     if (!own && (x.deleted !== undefined || x.retrieval !== undefined)) return fail(403, "only the note's author can delete it or change how Mira uses it");
-    if (!own && n.project_id && !projectAllows(this.#member(String(n.project_id), actor)?.role, "assistant.use")) return DENIED;
+    if (!own && n.project_id && !projectAllows(this.#s.member(String(n.project_id), actor)?.role, "assistant.use")) return DENIED;
     const fields = new Set(JSON.parse(String(n.user_fields)) as string[]);
     const body = x.body?.trim(), title = x.title?.trim().slice(0, 120);
     if (body === "" || title === "") return fail(400, "a note needs a title and text");
@@ -1102,8 +1052,8 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   /** Notes the reader may open: their personal notes, and project and site notes of their projects (site restriction applies). */
   async listNotes(actor: string, f: { projectId?: string | null; scopes?: string[]; siteIds?: string[]; category?: string; query?: string; mine?: boolean; cursor?: { at: number; id: string } | null; limit?: number }) {
-    if (!this.#orgRole(actor)) return DENIED;
-    if (f.projectId && !this.#member(f.projectId, actor)) return NOT_FOUND;
+    if (!this.#s.orgRole(actor)) return DENIED;
+    if (f.projectId && !this.#s.member(f.projectId, actor)) return NOT_FOUND;
     const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
     const where = ["n.deleted = 0", "((n.scope = 'personal' AND n.owner_id = ?) OR (n.scope <> 'personal' AND n.project_id IN (SELECT project_id FROM project_members WHERE user_id = ?)))"], args: SqlStorageValue[] = [actor, actor];
     if (f.projectId) { where.push("n.project_id = ?"); args.push(f.projectId); }
@@ -1140,17 +1090,17 @@ export class OrganizationStore extends DurableObject<Env> {
     const r = await this.listNotes(actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 10 });
     if (!r.ok) return r;
     // Personal content given to Think is recorded against the conversation: an answer from it is never shared for review (F1).
-    if (r.notes.some((n) => n.scope === "personal" && n.retrieval !== "never")) this.#audit(actor, "notes.personal_read", c.project_id, conversationId);
+    if (r.notes.some((n) => n.scope === "personal" && n.retrieval !== "never")) this.#s.audit(actor, "notes.personal_read", c.project_id, conversationId);
     // The sites of what Think received, kept against the conversation: a shared answer's coverage comes from what was actually read (F1).
     const noteSites = [...new Set(r.notes.filter((n) => n.scope === "site" && n.retrieval !== "never" && n.site).map((n) => n.site!.id))];
-    if (r.notes.length) this.#audit(actor, "notes.agent_read", c.project_id, conversationId, { notes: r.notes.map((n) => n.id), sites: noteSites });
+    if (r.notes.length) this.#s.audit(actor, "notes.agent_read", c.project_id, conversationId, { notes: r.notes.map((n) => n.id), sites: noteSites });
     return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
       generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: seoulDate(x.updatedAt) })) };
   }
   /** Destination authorization for a note snapshot: a current project member allowed to register documents and use the assistant. */
   #snapshotDestination(actor: string, projectId: string) {
     for (const action of ["doc.register", "assistant.use"] as const) {
-      const a = this.#requireProject(actor, projectId, action);
+      const a = this.#s.requireProject(actor, projectId, action);
       if (!a) return NOT_FOUND;
       if (a === "denied") return DENIED;
     }
@@ -1166,7 +1116,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("DELETE FROM versions WHERE id = ?", versionId);
       this.#sql("DELETE FROM documents WHERE id = ? AND NOT EXISTS (SELECT 1 FROM versions WHERE document_id = ?)", v.document_id, v.document_id);
     });
-    this.#audit(actor, "note.snapshot_discarded", d?.project_id ?? null, v.document_id, { versionId });
+    this.#s.audit(actor, "note.snapshot_discarded", d?.project_id ?? null, v.document_id, { versionId });
     return v.r2_key;
   }
   /** A note's current revision for a snapshot document (evidence): what, where and who may read it. */
@@ -1204,13 +1154,13 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)",
         versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, JSON.stringify({ note: { id: noteId, revision: n.revision } }));
     });
-    this.#audit(actor, "note.snapshot", n.projectId, documentId, { noteId, revision: n.revision, versionId });
+    this.#s.audit(actor, "note.snapshot", n.projectId, documentId, { noteId, revision: n.revision, versionId });
     return { ok: true as const, projectId: n.projectId, versionId, title: n.title };
   }
 
   #qaParticipant(threadId: string, userId: string) { return this.#one<{ role: string; pending: number; last_read_seq: number }>("SELECT role, pending, last_read_seq FROM qa_participants WHERE thread_id = ? AND user_id = ?", threadId, userId); }
   #qaReadable(actor: string, t: Row) {
-    const project = this.#project(String(t.project_id)), m = project ? this.#member(String(t.project_id), actor) : null;
+    const project = this.#s.project(String(t.project_id)), m = project ? this.#s.member(String(t.project_id), actor) : null;
     if (!project || !m || !projectAllows(m.role, "doc.read")) return false;
     // Participation alone never grants access: every reader must be able to read what the thread's Mira snapshots rest on, now.
     if (!this.#qaSourcesReadable(actor, String(t.id), String(t.project_id))) return false;
@@ -1219,7 +1169,7 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   /** Who among `users` cannot read every pinned source (a snapshot never carries a source to someone who could not open it). */
   #pinProblem(users: string[], pins: { versionId: string; documentName?: string }[]) {
-    for (const u of users) for (const p of pins) if (!this.#canRead(u, p.versionId)) {
+    for (const u of users) for (const p of pins) if (!this.#s.canRead(u, p.versionId)) {
       const name = this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", u)?.name ?? "a recipient";
       return `${name} cannot open the cited source "${p.documentName ?? p.versionId}": choose another reviewer or share without that evidence`;
     }
@@ -1232,7 +1182,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!t || !c || c.user_id !== actor || c.project_id !== t.project_id) return;
     const cov = this.#qaCoverage(threadId);
     const sites = [...new Set([...(t.visibility === "site" && t.site_id ? [String(t.site_id)] : []), ...cov.flatMap((x) => x.sites ?? [])])];
-    this.#audit(actor, "qa.agent_read", String(t.project_id), conversationId, { threads: [threadId], sites, unblinded: cov.some((x) => x.unblinded) });
+    this.#s.audit(actor, "qa.agent_read", String(t.project_id), conversationId, { threads: [threadId], sites, unblinded: cov.some((x) => x.unblinded) });
   }
 
   /** Every source a thread rests on: the cited pins and the uncited dependencies of its Mira snapshots (never the coverage entries). */
@@ -1257,7 +1207,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (this.#one("SELECT 1 FROM audit WHERE action = 'notes.personal_read' AND target = ?", conversationId)) return fail(409, "this conversation used your personal notes: share the answer by writing it in the thread instead");
     const deps = this.#sql<{ version_id: string; name: string }>("SELECT version_id, name FROM conversation_sources WHERE conversation_id = ?", conversationId)
       .map((r) => ({ versionId: r.version_id, documentName: r.name, dependency: true as const }));
-    const project = this.#project(projectId)!, m = this.#member(projectId, actor)!;
+    const project = this.#s.project(projectId)!, m = this.#s.member(projectId, actor)!;
     // Operational content Think received in this conversation (records, notes, Q&A; audited at each read): its site-scoped items and
     // any blinded record set the coverage, whoever the author is. A site-limited author in a site-restricted project also keeps their
     // own sites (conservative: covers anything their reads could reach).
@@ -1287,10 +1237,10 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   /** Whether `userId` can read everything a thread's Mira snapshots rest on, now: every pin and dependency, and the authors' coverage. */
   #qaSourcesReadable(userId: string, threadId: string, projectId: string) {
-    if (!this.#qaPins(threadId).every((p) => this.#canRead(userId, p.versionId))) return false;
+    if (!this.#qaPins(threadId).every((p) => this.#s.canRead(userId, p.versionId))) return false;
     const cov = this.#qaCoverage(threadId);
     if (!cov.length) return true;
-    const project = this.#project(projectId), m = project ? this.#member(projectId, userId) : null;
+    const project = this.#s.project(projectId), m = project ? this.#s.member(projectId, userId) : null;
     if (!project || !m) return false;
     return cov.every((c) => (!c.unblinded || m.unblinded) && (c.sites ?? []).every((siteId) => scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, userId, { kind: "site", siteId }, false)));
   }
@@ -1298,16 +1248,16 @@ export class OrganizationStore extends DurableObject<Env> {
   #snapshotProblem(users: string[], projectId: string, pins: { versionId: string; documentName?: string }[], coverage: QaCoverage[]) {
     const p = this.#pinProblem(users, pins);
     if (p) return p;
-    const project = this.#project(projectId)!;
+    const project = this.#s.project(projectId)!;
     for (const u of users) {
-      const m = this.#member(projectId, u);
+      const m = this.#s.member(projectId, u);
       const ok = !!m && coverage.every(({ coverage: c }) => (!c.unblinded || m.unblinded) && (c.sites ?? []).every((siteId) => scopeReadable(m, { restrictBySite: !!project.restrict_by_site }, u, { kind: "site", siteId }, false)));
       if (!ok) return `${this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", u)?.name ?? "a recipient"} cannot read all the records, notes or unblinded information this answer may rest on: choose a reviewer with the same site and blinding access`;
     }
     return null;
   }
   #qaMembersOk(projectId: string, users: string[]) {
-    for (const u of users) if (!this.#member(projectId, u)) return fail(400, "every recipient must be a member of the project");
+    for (const u of users) if (!this.#s.member(projectId, u)) return fail(400, "every recipient must be a member of the project");
     return null;
   }
   #qaInsertPost(threadId: string, p: { kind: string; author: string; body: string; onBehalf?: string | null; channel?: string | null; saidDate?: string | null; evidence?: unknown[];
@@ -1332,7 +1282,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async createQa(actor: string, projectId: string, x: { origin: "direct" | "manual" | "review"; question: string; title?: string | null; recipients?: string[]; siteIds?: string[];
     questioner?: string | null; questionDate?: string | null; channel?: string | null; answer?: { body: string; onBehalf?: string | null; saidDate?: string | null; channel?: string | null } | null;
     confirmer?: string | null; ai?: { body: string; evidence: QaPin[]; conversationId: string; runId: string; instructions?: string | null } | null; clientId?: string | null }) {
-    const a = this.#requireProject(actor, projectId, "doc.read");
+    const a = this.#s.requireProject(actor, projectId, "doc.read");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     const question = x.question.trim();
@@ -1369,7 +1319,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#qaAdd(id, recipients, x.ai ? "reviewer" : "recipient", actor, true);
       if (x.confirmer) this.#qaAdd(id, [x.confirmer], "confirmer", actor, true);
     });
-    this.#audit(actor, "qa.create", projectId, id, { origin: x.origin, recipients, confirmer: x.confirmer ?? null, pins: x.ai?.evidence.length ?? 0 });
+    this.#s.audit(actor, "qa.create", projectId, id, { origin: x.origin, recipients, confirmer: x.confirmer ?? null, pins: x.ai?.evidence.length ?? 0 });
     await this.ctx.storage.setAlarm(Date.now());
     return { ok: true as const, threadId: id };
   }
@@ -1428,14 +1378,14 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#qaInsertPost(threadId, { kind: "confirmation", author: actor, body: `답변 확정 (${confirmation === "direct" ? "답변자 본인 확인" : confirmation === "reviewed" ? "Mira 답변 검토·채택" : "기록자 확인"}${authority ? ` · ${authority}` : ""})` });
       this.#sql("UPDATE qa_participants SET pending = 0 WHERE thread_id = ? AND user_id = ?", threadId, actor);
     });
-    this.#audit(actor, "qa.confirm", String(t.project_id), threadId, { postId: x.postId, confirmation, authority });
+    this.#s.audit(actor, "qa.confirm", String(t.project_id), threadId, { postId: x.postId, confirmation, authority });
     return { ok: true as const, confirmation };
   }
   /** Explicit publication of a confirmed answer as project knowledge, at a scope the pinned evidence allows. Never automatic. */
   async publishQa(actor: string, threadId: string, x: { scope: "project" | "site"; siteId?: string | null; applicability?: string | null }) {
     const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId);
     if (!t || !this.#qaReadable(actor, t)) return NOT_FOUND;
-    if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
+    if (!projectAllows(this.#s.member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
     if (!t.confirmed_post_id) return fail(409, "confirm an answer before publishing");
     // F5: a publication is pinned (scope, applicability, publisher, time); changing it means a new Q&A that supersedes this one.
     // Publication is only from the confirmed state: a published or superseded thread keeps its historical publication (closure F5).
@@ -1456,17 +1406,17 @@ export class OrganizationStore extends DurableObject<Env> {
     const now = Date.now();
     this.#sql("UPDATE qa_threads SET status = 'published', visibility = ?, site_id = ?, applicability = ?, published_by = ?, published_at = ?, updated_at = ? WHERE id = ?",
       x.scope, x.scope === "site" ? x.siteId! : null, (x.applicability ?? "").trim().slice(0, 300) || null, actor, now, now, threadId);
-    this.#audit(actor, "qa.publish", String(t.project_id), threadId, { scope: x.scope, siteId: x.siteId ?? null, postId: String(t.confirmed_post_id), applicability: (x.applicability ?? "").trim().slice(0, 300) || null });
+    this.#s.audit(actor, "qa.publish", String(t.project_id), threadId, { scope: x.scope, siteId: x.siteId ?? null, postId: String(t.confirmed_post_id), applicability: (x.applicability ?? "").trim().slice(0, 300) || null });
     return { ok: true as const };
   }
   /** A newer answer replaces this one (kept, marked superseded, linked); never deleted. */
   async supersedeQa(actor: string, threadId: string, by: string) {
     const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", threadId), n = this.#one("SELECT * FROM qa_threads WHERE id = ?", by);
     if (!t || !n || t.project_id !== n.project_id || threadId === by || !this.#qaReadable(actor, t) || !this.#qaReadable(actor, n)) return NOT_FOUND;
-    if (!projectAllows(this.#member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
+    if (!projectAllows(this.#s.member(String(t.project_id), actor)?.role, "record.approve")) return DENIED;
     if (t.status === "superseded") return fail(409, "already superseded: its supersession stays as recorded");
     this.#sql("UPDATE qa_threads SET status = 'superseded', superseded_by = ?, updated_at = ? WHERE id = ?", by, Date.now(), threadId);
-    this.#audit(actor, "qa.supersede", String(t.project_id), threadId, { by });
+    this.#s.audit(actor, "qa.supersede", String(t.project_id), threadId, { by });
     return { ok: true as const };
   }
   async updateQaMeta(actor: string, threadId: string, x: { title?: string; category?: string | null; tags?: string[]; siteIds?: string[] }) {
@@ -1489,8 +1439,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const me = this.#qaParticipant(String(t.id), actor);
     const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
     return { id: String(t.id), projectId: String(t.project_id), title: String(t.title), titleSource: String(t.title_source), question: String(t.question).slice(0, 400), status: String(t.status),
-      visibility: String(t.visibility), site: t.site_id ? { id: String(t.site_id), label: this.#siteLabel(String(t.site_id)) } : null,
-      sites: (JSON.parse(String(t.sites)) as string[]).map((id) => ({ id, label: this.#siteLabel(id) })), category: (t.category as string | null) ?? null, tags: JSON.parse(String(t.tags)) as string[],
+      visibility: String(t.visibility), site: t.site_id ? { id: String(t.site_id), label: this.#s.siteLabel(String(t.site_id)) } : null,
+      sites: (JSON.parse(String(t.sites)) as string[]).map((id) => ({ id, label: this.#s.siteLabel(id) })), category: (t.category as string | null) ?? null, tags: JSON.parse(String(t.tags)) as string[],
       origin: String(t.origin), confirmation: (t.confirmation as string | null) ?? null, authority: (t.authority as string | null) ?? null, applicability: (t.applicability as string | null) ?? null,
       supersededBy: (t.superseded_by as string | null) ?? null, createdBy: name(t.created_by), createdAt: Number(t.created_at), updatedAt: Number(t.updated_at),
       me: me ? { role: me.role, pending: !!me.pending, unread: Number(t.last_seq) - Number(me.last_read_seq) } : null };
@@ -1502,7 +1452,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const name = (u: unknown) => (u ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(u))?.name ?? null : null);
     const posts = this.#sql("SELECT * FROM qa_posts WHERE thread_id = ? ORDER BY seq", threadId).map((p) => ({ id: String(p.id), seq: Number(p.seq), kind: String(p.kind), author: name(p.author_id),
       authorId: String(p.author_id), onBehalf: (p.on_behalf as string | null) ?? null, channel: (p.channel as string | null) ?? null, saidDate: (p.said_date as string | null) ?? null, body: String(p.body),
-      evidence: (JSON.parse(String(p.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference).map((e) => ({ documentName: e.documentName, location: e.location, reference: e.reference, versionId: e.versionId, available: !!this.#canRead(actor, e.versionId) })),
+      evidence: (JSON.parse(String(p.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference).map((e) => ({ documentName: e.documentName, location: e.location, reference: e.reference, versionId: e.versionId, available: !!this.#s.canRead(actor, e.versionId) })),
       conversationId: p.author_id === actor ? (p.source_conversation_id as string | null) ?? null : null, at: Number(p.created_at) }));
     const participants = this.#sql<{ user_id: string; role: string; pending: number }>("SELECT user_id, role, pending FROM qa_participants WHERE thread_id = ?", threadId)
       .map((p) => ({ userId: p.user_id, name: name(p.user_id), role: p.role, pending: !!p.pending }));
@@ -1514,8 +1464,8 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   /** Threads: inbox (waiting on me or unread), mine (I take part), published (project knowledge I may read), or all I can read. Paged, checked per row. */
   async listQa(actor: string, projectId: string | null, f: { view?: "inbox" | "mine" | "published" | "all"; statuses?: string[]; category?: string; siteIds?: string[]; query?: string; cursor?: { at: number; id: string } | null; limit?: number }) {
-    if (!this.#orgRole(actor)) return DENIED;
-    if (projectId && !this.#member(projectId, actor)) return NOT_FOUND;
+    if (!this.#s.orgRole(actor)) return DENIED;
+    if (projectId && !this.#s.member(projectId, actor)) return NOT_FOUND;
     const limit = Math.max(1, Math.min(f.limit ?? 30, 100));
     const where = ["t.project_id IN (SELECT project_id FROM project_members WHERE user_id = ?)"], args: SqlStorageValue[] = [actor];
     if (projectId) { where.push("t.project_id = ?"); args.push(projectId); }
@@ -1539,7 +1489,7 @@ export class OrganizationStore extends DurableObject<Env> {
       more = rows.length > limit;
       for (const t of rows.slice(0, limit)) {
         cursor = { at: Number(t.updated_at), id: String(t.id) };
-        if (this.#qaReadable(actor, t)) out.push({ ...this.#qaSummary(actor, t), project: { id: String(t.project_id), name: (this.#project(String(t.project_id))?.name as string | undefined) ?? null } });
+        if (this.#qaReadable(actor, t)) out.push({ ...this.#qaSummary(actor, t), project: { id: String(t.project_id), name: (this.#s.project(String(t.project_id))?.name as string | undefined) ?? null } });
         if (out.length >= limit) break;
       }
       if (!more) break;
@@ -1572,7 +1522,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * "all" view, checked per row), counted by status, plus the threads waiting on the reader. Not paged, so counts never stop at the first page.
    */
   qaCounts(actor: string, projectId: string) {
-    if (!this.#member(projectId, actor)) return NOT_FOUND;
+    if (!this.#s.member(projectId, actor)) return NOT_FOUND;
     const rows = this.#sql(`SELECT t.*, (SELECT q.pending FROM qa_participants q WHERE q.thread_id = t.id AND q.user_id = ?) AS my_pending FROM qa_threads t
       WHERE t.project_id = ? AND (t.visibility <> 'participants' OR EXISTS (SELECT 1 FROM qa_participants q WHERE q.thread_id = t.id AND q.user_id = ?))`, actor, projectId, actor);
     const byStatus: Record<string, number> = {};
@@ -1590,12 +1540,12 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!c || c.user_id !== actor) return NOT_FOUND;
     const r = await this.listQa(actor, c.project_id, { view: "published", siteIds: this.#siteIdsByName(c.project_id, f.sites ?? []), query: f.query, limit: 8 });
     if (!r.ok) return r;
-    if (r.threads.length) this.#audit(actor, "qa.agent_read", c.project_id, conversationId, { threads: r.threads.map((t) => t.id), sites: [...new Set(r.threads.filter((t) => t.visibility === "site" && t.site).map((t) => t.site!.id))] });
+    if (r.threads.length) this.#s.audit(actor, "qa.agent_read", c.project_id, conversationId, { threads: r.threads.map((t) => t.id), sites: [...new Set(r.threads.filter((t) => t.visibility === "site" && t.site).map((t) => t.site!.id))] });
     const out = [];
     for (const s of r.threads) {
       const t = this.#one("SELECT * FROM qa_threads WHERE id = ?", s.id)!;
       const answer = t.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(t.confirmed_post_id)) : undefined;
-      const pins = answer ? (JSON.parse(String(answer.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference && !!this.#canRead(actor, (e as QaPin).versionId)) : [];
+      const pins = answer ? (JSON.parse(String(answer.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference && !!this.#s.canRead(actor, (e as QaPin).versionId)) : [];
       out.push({ qaId: s.id, title: s.title, question: String(t.question).slice(0, 1500), answer: answer ? String(answer.body).slice(0, 2000) : null,
         answeredBy: answer ? (answer.on_behalf as string | null) ?? ((m) => m?.name || m?.email || null)(this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(answer.author_id))) : null,
         answerKind: answer ? String(answer.kind) : null, answerDate: answer ? (answer.said_date as string | null) ?? seoulDate(Number(answer.created_at)) : null,
@@ -1736,7 +1686,7 @@ export class OrganizationStore extends DurableObject<Env> {
     return { r, c };
   }
   async monitoringRules(actor: string, projectId: string) {
-    if (!this.#member(projectId, actor)) return NOT_FOUND;
+    if (!this.#s.member(projectId, actor)) return NOT_FOUND;
     const row = this.#one<{ rules: string; set_by: string; set_at: number }>("SELECT rules, set_by, set_at FROM monitoring_rules WHERE project_id = ?", projectId);
     const rules = row ? this.#rulesView(actor, JSON.parse(row.rules) as MonitoringRules) : null;
     return { ok: true as const, rules, setBy: row ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", row.set_by)?.name ?? null : null, setAt: row?.set_at ?? null };
@@ -1748,25 +1698,25 @@ export class OrganizationStore extends DurableObject<Env> {
    */
   #rulesView(actor: string, rules: MonitoringRules): MonitoringRules {
     if (!rules?.source) return rules;
-    if (rules.source.versionId && !this.#canRead(actor, rules.source.versionId)) return { ...rules, source: { documentName: "", versionId: null, location: "", quote: "", withheld: true } };
+    if (rules.source.versionId && !this.#s.canRead(actor, rules.source.versionId)) return { ...rules, source: { documentName: "", versionId: null, location: "", quote: "", withheld: true } };
     if (!rules.source.versionId && rules.source.quote) return { ...rules, source: { ...rules.source, quote: "" } };
     return rules;
   }
   /** The organization's shared public-holiday calendars (country and year, with source and retrieval time). */
   async holidayCalendars(actor: string, country?: string | null) {
-    if (!this.#orgRole(actor)) return DENIED;
+    if (!this.#s.orgRole(actor)) return DENIED;
     const rows = this.#sql<{ country: string; year: number; dates: string; source: string; retrieved_at: number }>(
       `SELECT country, year, dates, source, retrieved_at FROM holiday_calendars ${country ? "WHERE country = ?" : ""} ORDER BY country, year`, ...(country ? [country] : []));
     return { ok: true as const, calendars: rows.map((r) => ({ country: r.country, year: r.year, dates: JSON.parse(r.dates) as string[], source: r.source, retrievedAt: r.retrieved_at })) };
   }
   /** Stores one country-year calendar (loaded by the Worker from the public source); an organization owner, admin or a member who may approve records. */
   async saveHolidayCalendar(actor: string, c: CalendarYear) {
-    const role = this.#orgRole(actor);
+    const role = this.#s.orgRole(actor);
     const approver = this.#sql<{ role: string }>("SELECT role FROM project_members WHERE user_id = ?", actor).some((m) => projectAllows(m.role as ProjectRole, "record.approve"));
     if (!role || !(role === "owner" || role === "admin" || approver)) return DENIED;
     this.#sql("INSERT INTO holiday_calendars (country, year, dates, source, retrieved_at, loaded_by) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(country, year) DO UPDATE SET dates = excluded.dates, source = excluded.source, retrieved_at = excluded.retrieved_at, loaded_by = excluded.loaded_by",
       c.country, c.year, JSON.stringify(c.dates), c.source, c.retrievedAt, actor);
-    this.#audit(actor, "calendar.load", null, `${c.country}-${c.year}`, { dates: c.dates.length, source: c.source });
+    this.#s.audit(actor, "calendar.load", null, `${c.country}-${c.year}`, { dates: c.dates.length, source: c.source });
     return { ok: true as const, country: c.country, year: c.year, dates: c.dates.length };
   }
   #deadlineContext(projectId: string, siteId: string | null): DeadlineContext {
@@ -1778,7 +1728,7 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   /** The project's report deadlines, set by a member who may approve records, citing the governing document they come from. */
   async setMonitoringRules(actor: string, projectId: string, rules: MonitoringRules) {
-    const a = this.#requireProject(actor, projectId, "record.approve");
+    const a = this.#s.requireProject(actor, projectId, "record.approve");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     const p = rulesProblem(rules);
@@ -1789,7 +1739,7 @@ export class OrganizationStore extends DurableObject<Env> {
     // quotation (name, location) and the user's own note stay source-free (closure F2).
     if (rules.source && rules.source.quote?.trim() && !rules.source.versionId) return fail(400, "a source quotation needs its source document selected (or write your own wording as a note)");
     if (rules.source?.versionId) {
-      const src = this.#canRead(actor, rules.source.versionId);
+      const src = this.#s.canRead(actor, rules.source.versionId);
       if (!src || (src.doc.scope !== "organization" && src.doc.project_id !== projectId)) return fail(400, "the cited source is not a document of this project that you can open");
       if (!this.#projectWide(projectId, rules.source.versionId)) return fail(409, "the cited source is not readable by every project member (site-restricted, personal or blinded): cite a project-wide document");
       rules = { ...rules, source: { ...rules.source, documentName: String(src.version.name) } };
@@ -1800,7 +1750,7 @@ export class OrganizationStore extends DurableObject<Env> {
         projectId, JSON.stringify(rules), actor, now);
       this.#sql("INSERT INTO monitoring_rules_history (project_id, rules, set_by, set_at) VALUES (?, ?, ?, ?)", projectId, JSON.stringify(rules), actor, now);
     });
-    this.#audit(actor, "monitoring.rules", projectId, projectId, rules);
+    this.#s.audit(actor, "monitoring.rules", projectId, projectId, rules);
     return { ok: true as const };
   }
   #visitEvents(milestoneId: string) {
@@ -1857,13 +1807,13 @@ export class OrganizationStore extends DurableObject<Env> {
     for (const c of conversations) {
       for (const d of this.#sql<{ id: string; title: string; created_at: number }>("SELECT DISTINCT d.id, d.title, d.created_at FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.conversation_id = ? AND d.kind = 'draft'", c.conversation_id)) {
         const latest = this.#one<{ id: string; seq: number; name: string }>("SELECT id, seq, name FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", d.id)!;
-        if (!this.#canRead(actor, latest.id)) continue;
+        if (!this.#s.canRead(actor, latest.id)) continue;
         const review = this.#one<{ status: string; decided_at: number | null; created_at: number }>("SELECT status, decided_at, created_at FROM review_requests WHERE version_id = ? ORDER BY created_at DESC LIMIT 1", latest.id);
         documents.push({ documentId: d.id, title: d.title, versionId: latest.id, seq: latest.seq, name: latest.name, purpose: c.purpose, review: review ? { status: review.status, requestedAt: review.created_at, decidedAt: review.decided_at } : null });
       }
     }
     const mine = new Set(this.#sql<{ id: string }>("SELECT id FROM conversations WHERE user_id = ? AND status != 'deleted'", actor).map((x) => x.id));
-    return { ok: true as const, asOf, rules, visit: { ...this.#visitSummary(actor, v.r, v.c, rules, asOf), sites: siteIds.map((id) => ({ id, label: this.#siteLabel(id) })) },
+    return { ok: true as const, asOf, rules, visit: { ...this.#visitSummary(actor, v.r, v.c, rules, asOf), sites: siteIds.map((id) => ({ id, label: this.#s.siteLabel(id) })) },
       open, contacts, decisions, visits: visits.filter((x) => x.id !== milestoneId), qa: qa.ok ? qa.threads : [], notes: notes.ok ? notes.notes : [], recordings: recordings.ok ? recordings.recordings : [],
       documents, conversations: conversations.filter((c) => mine.has(c.conversation_id)).map((c) => ({ conversationId: c.conversation_id, purpose: c.purpose, createdAt: c.created_at })) };
   }
@@ -1874,7 +1824,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const projectId = String(v.r.project_id), siteIds = this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", milestoneId).map((s) => s.site_id);
     const rules = (await this.monitoringRules(actor, projectId) as { rules?: MonitoringRules | null }).rules ?? null;
     return { ok: true as const, projectId, title: recordTitle("milestone", v.c as unknown as AnyContent), visitType: (v.c.visitType as string | null) ?? null, plannedDate: (v.c.plannedDate as string | null) ?? null,
-      revisedPlannedDate: (v.c.revisedPlannedDate as string | null) ?? null, actualDate: (v.c.actualDate as string | null) ?? null, sites: siteIds.map((id) => this.#siteLabel(id) ?? id), siteIds,
+      revisedPlannedDate: (v.c.revisedPlannedDate as string | null) ?? null, actualDate: (v.c.actualDate as string | null) ?? null, sites: siteIds.map((id) => this.#s.siteLabel(id) ?? id), siteIds,
       rules, deadlines: visitDeadlines((v.c.actualDate as string | null) ?? null, rules, this.#visitEvents(milestoneId), this.#asOf(), this.#deadlineContext(projectId, siteIds[0] ?? null)) };
   }
   async linkVisitConversation(actor: string, milestoneId: string, conversationId: string, purpose: string) {
@@ -1888,7 +1838,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async addVisitEvent(actor: string, milestoneId: string, x: { kind: string; date: string; note?: string | null }) {
     const v = this.#visitRow(actor, milestoneId);
     if (!v) return NOT_FOUND;
-    if (!projectAllows(this.#member(String(v.r.project_id), actor)?.role, "assistant.use")) return DENIED;
+    if (!projectAllows(this.#s.member(String(v.r.project_id), actor)?.role, "assistant.use")) return DENIED;
     if (!(VISIT_EVENTS as readonly string[]).includes(x.kind) || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return fail(400, "an event kind and a date (YYYY-MM-DD) are required");
     if (x.date > this.#asOf()) return fail(400, "a recorded step cannot be later than today");
     // The deadline and calendar basis in force when the step is recorded stay with it (rules and calendars may change later).
@@ -1897,18 +1847,18 @@ export class OrganizationStore extends DurableObject<Env> {
     const due = ctx.ok && "deadlines" in ctx ? ctx.deadlines.find((d) => d.step === step) ?? null : null;
     this.#sql("INSERT INTO visit_events (milestone_id, kind, date, note, by, at, basis) VALUES (?, ?, ?, ?, ?, ?, ?)", milestoneId, x.kind, x.date, (x.note ?? "").slice(0, 300) || null, actor, Date.now(),
       due ? JSON.stringify({ due: due.due, coverage: due.coverage, basis: due.basis }) : null);
-    this.#audit(actor, "visit.event", String(v.r.project_id), milestoneId, x);
+    this.#s.audit(actor, "visit.event", String(v.r.project_id), milestoneId, x);
     return { ok: true as const };
   }
 
   async listDocuments(actor: string, projectId: string) {
-    if (!this.#project(projectId) || !this.#member(projectId, actor)) return NOT_FOUND;
+    if (!this.#s.project(projectId) || !this.#s.member(projectId, actor)) return NOT_FOUND;
     const rows = this.#sql<{ id: string; title: string; kind: string; scope: string; site_id: string | null; blinded: number; created_at: number; shared_at: number | null }>(
       "SELECT id, title, kind, scope, site_id, blinded, created_at, shared_at FROM documents WHERE project_id = ? AND NOT (scope = 'user' AND kind <> 'draft') ORDER BY created_at DESC", projectId); // task uploads belong to their conversation only
     const out = [];
     for (const d of rows) {
       const latest = this.#one<{ id: string; name: string; sha256: string; size: number; seq: number; meta: string | null }>("SELECT id, name, sha256, size, seq, meta FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", d.id);
-      if (!latest || !this.#canRead(actor, latest.id)) continue; // permission-filtered view: unreadable documents are not discoverable
+      if (!latest || !this.#s.canRead(actor, latest.id)) continue; // permission-filtered view: unreadable documents are not discoverable
       out.push({ ...d, blinded: !!d.blinded, version: { id: latest.id, name: latest.name, sha256: latest.sha256, size: latest.size, seq: latest.seq },
         assessment: latest.meta ? (JSON.parse(latest.meta) as { assessment?: unknown }).assessment ?? null : null,
         audio: AUDIO_NAME.test(latest.name), transcript: latest.meta ? (JSON.parse(latest.meta) as { transcript?: unknown }).transcript ?? null : null });
@@ -1923,16 +1873,16 @@ export class OrganizationStore extends DurableObject<Env> {
    * documents; "meta" the metadata. Pure decision, no audit.
    */
   #versionAccess(actor: string, versionId: string, purpose: VersionPurpose): { ok: true; r: { doc: Row; version: Row }; projectId: string | null } | (Fail & { denial?: string }) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r) return NOT_FOUND;
     // Company Knowledge has no project: its events are organization-level (project null).
     const projectId = (r.doc.project_id as string) || null, draft = r.doc.kind === "draft";
     if (purpose === "export") {
-      const a = this.#requireProject(actor, projectId ?? "", "draft.export");
+      const a = this.#s.requireProject(actor, projectId ?? "", "draft.export");
       if (!draft) return { ...DENIED, denial: "not a draft" };
       if (!a || a === "denied") return { ...DENIED, denial: "no draft.export permission" };
     } else if (purpose === "review") {
-      const role = this.#member(projectId ?? "", actor)?.role;
+      const role = this.#s.member(projectId ?? "", actor)?.role;
       if (!draft || !(projectAllows(role, "draft.review") || projectAllows(role, "draft.export"))) return DENIED;
     } else if (purpose === "view" && draft) {
       return fail(403, "the editable bytes of a draft are available only through the audited draft export");
@@ -1946,11 +1896,11 @@ export class OrganizationStore extends DurableObject<Env> {
   async readVersion(actor: string, versionId: string, purpose: VersionPurpose) {
     const d = this.#versionAccess(actor, versionId, purpose);
     if (!d.ok) {
-      if (purpose === "export" && d.status === 403) this.#audit(actor, "draft.export_denied", this.#projectOfVersion(versionId), versionId, { reason: d.denial ?? d.error, stage: "request" });
+      if (purpose === "export" && d.status === 403) this.#s.audit(actor, "draft.export_denied", this.#projectOfVersion(versionId), versionId, { reason: d.denial ?? d.error, stage: "request" });
       return { ok: false as const, status: d.status, error: d.error };
     }
     const { r, projectId } = d;
-    if (purpose === "export") this.#audit(actor, "draft.export_attempt", projectId, versionId, { sha256: r.version.sha256 });
+    if (purpose === "export") this.#s.audit(actor, "draft.export_attempt", projectId, versionId, { sha256: r.version.sha256 });
     const derivedFrom = (JSON.parse(String(r.version.derived_from)) as string[]).map((v) => {
       const p = this.#one<{ name: string; sha256: string }>("SELECT name, sha256 FROM versions WHERE id = ?", v);
       return { versionId: v, name: p?.name ?? null, sha256: p?.sha256 ?? null };
@@ -1971,22 +1921,22 @@ export class OrganizationStore extends DurableObject<Env> {
     const d = this.#versionAccess(actor, versionId, purpose);
     if (!d.ok) {
       const projectId = this.#projectOfVersion(versionId);
-      this.#audit(actor, purpose === "export" ? "draft.export_denied" : "document.issue_denied", projectId, versionId, { reason: d.denial ?? d.error, stage: "issuance", purpose });
+      this.#s.audit(actor, purpose === "export" ? "draft.export_denied" : "document.issue_denied", projectId, versionId, { reason: d.denial ?? d.error, stage: "issuance", purpose });
       return { ok: false as const, status: d.status, error: d.error };
     }
     const { r, projectId } = d;
     if (r.version.sha256 !== sha256) return fail(409, "the version changed during the request");
-    if (purpose === "export") this.#audit(actor, "draft.export", projectId, versionId, { note: "draft export for review issued; not approval, issuance or transmission", sha256 });
+    if (purpose === "export") this.#s.audit(actor, "draft.export", projectId, versionId, { note: "draft export for review issued; not approval, issuance or transmission", sha256 });
     // ADR-73: the rendered PDF is a document copy (it can be saved and printed), recorded as its own action, distinct from the text view.
-    if (purpose === "review" && form === "pdf") this.#audit(actor, "draft.preview_pdf", projectId, versionId, { note: "rendered PDF copy of this exact version delivered (can be saved or printed); not the original DOCX", sha256 });
-    else if (form === "excerpt") this.#audit(actor, "document.evidence_excerpt", projectId, versionId, { note: "excerpt of one cited selection, re-read from this exact version", sha256 });
-    else if (purpose === "review") this.#audit(actor, "draft.review_view", projectId, versionId, { note: "extracted text view; no editable bytes" });
-    if (r.doc.blinded && purpose !== "meta") this.#audit(actor, "blinded.read", projectId, versionId, { purpose });
+    if (purpose === "review" && form === "pdf") this.#s.audit(actor, "draft.preview_pdf", projectId, versionId, { note: "rendered PDF copy of this exact version delivered (can be saved or printed); not the original DOCX", sha256 });
+    else if (form === "excerpt") this.#s.audit(actor, "document.evidence_excerpt", projectId, versionId, { note: "excerpt of one cited selection, re-read from this exact version", sha256 });
+    else if (purpose === "review") this.#s.audit(actor, "draft.review_view", projectId, versionId, { note: "extracted text view; no editable bytes" });
+    if (r.doc.blinded && purpose !== "meta") this.#s.audit(actor, "blinded.read", projectId, versionId, { purpose });
     return { ok: true as const };
   }
   /** The Worker's record of a version response that failed after authorization (stored bytes did not match the registered version). */
   async outcome(actor: string, versionId: string, action: "draft.export_failed" | "document.content_failed", detail: unknown) {
-    this.#audit(actor, action, this.#projectOfVersion(versionId), versionId, detail);
+    this.#s.audit(actor, action, this.#projectOfVersion(versionId), versionId, detail);
   }
   #projectOfVersion(versionId: string) {
     return this.#one<{ project_id: string }>("SELECT d.project_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId)?.project_id || null;
@@ -2009,10 +1959,10 @@ export class OrganizationStore extends DurableObject<Env> {
   // readable (conversations that pinned it keep working) but cannot be selected for new work.
 
   async canManageKnowledge(actor: string) {
-    return orgAllows(this.#orgRole(actor), "knowledge.manage") ? { ok: true as const } : DENIED;
+    return orgAllows(this.#s.orgRole(actor), "knowledge.manage") ? { ok: true as const } : DENIED;
   }
   async registerKnowledge(actor: string, documentId: string, versionId: string, meta: KnowledgeMeta, v: { name: string; sha256: string; size: number; key: string }) {
-    if (!orgAllows(this.#orgRole(actor), "knowledge.manage")) return DENIED;
+    if (!orgAllows(this.#s.orgRole(actor), "knowledge.manage")) return DENIED;
     if (!KNOWLEDGE_KINDS.includes(meta.kind) || !meta.title.trim()) return fail(400, "a title and a kind (sop, working_file or template) are required");
     const org = await this.info();
     if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
@@ -2023,13 +1973,13 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, effective_from, change_note) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)",
         versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, meta.effectiveFrom, meta.note.slice(0, 500) || null);
     });
-    this.#audit(actor, "knowledge.register", null, documentId, { versionId, kind: meta.kind, sha256: v.sha256 });
+    this.#s.audit(actor, "knowledge.register", null, documentId, { versionId, kind: meta.kind, sha256: v.sha256 });
     return { ok: true as const, documentId, versionId };
   }
   /** A new immutable version of a company document; the previous versions stay readable. */
   async addKnowledgeVersion(actor: string, documentId: string, versionId: string, m: { effectiveFrom: string | null; note: string; applicability?: string },
     v: { name: string; sha256: string; size: number; key: string }) {
-    if (!orgAllows(this.#orgRole(actor), "knowledge.manage")) return DENIED;
+    if (!orgAllows(this.#s.orgRole(actor), "knowledge.manage")) return DENIED;
     const doc = this.#one<{ id: string; retired_at: number | null }>("SELECT id, retired_at FROM documents WHERE id = ? AND scope = 'organization'", documentId);
     if (!doc) return NOT_FOUND;
     if (doc.retired_at) return fail(409, "the document is retired; restore it before adding a version");
@@ -2042,22 +1992,22 @@ export class OrganizationStore extends DurableObject<Env> {
         versionId, documentId, seq, v.name, v.sha256, v.size, v.key, actor, Date.now(), m.effectiveFrom, m.note.slice(0, 500) || null);
       if (m.applicability !== undefined) this.#sql("UPDATE documents SET applicability = ? WHERE id = ?", m.applicability.slice(0, 1000), documentId);
     });
-    this.#audit(actor, "knowledge.version", null, documentId, { versionId, seq, sha256: v.sha256 });
+    this.#s.audit(actor, "knowledge.version", null, documentId, { versionId, seq, sha256: v.sha256 });
     return { ok: true as const, documentId, versionId, seq };
   }
   async retireKnowledge(actor: string, documentId: string, retired: boolean) {
-    if (!orgAllows(this.#orgRole(actor), "knowledge.manage")) return DENIED;
+    if (!orgAllows(this.#s.orgRole(actor), "knowledge.manage")) return DENIED;
     if (!this.#one("SELECT id FROM documents WHERE id = ? AND scope = 'organization'", documentId)) return NOT_FOUND;
     this.#sql("UPDATE documents SET retired_at = ? WHERE id = ?", retired ? Date.now() : null, documentId);
-    this.#audit(actor, retired ? "knowledge.retire" : "knowledge.restore", null, documentId);
+    this.#s.audit(actor, retired ? "knowledge.retire" : "knowledge.restore", null, documentId);
     return { ok: true as const };
   }
   /** The library as every active member sees it: each document with its versions, newest first; the current version is the latest. */
   async listKnowledge(actor: string) {
-    if (!this.#orgRole(actor)) return DENIED;
+    if (!this.#s.orgRole(actor)) return DENIED;
     const docs = this.#sql<{ id: string; kind: string; title: string; applicability: string | null; retired_at: number | null; created_at: number }>(
       "SELECT id, kind, title, applicability, retired_at, created_at FROM documents WHERE scope = 'organization' ORDER BY title");
-    return { ok: true as const, manage: orgAllows(this.#orgRole(actor), "knowledge.manage"), documents: docs.map((d) => ({
+    return { ok: true as const, manage: orgAllows(this.#s.orgRole(actor), "knowledge.manage"), documents: docs.map((d) => ({
       id: d.id, kind: d.kind, title: d.title, applicability: d.applicability ?? "", retired: !!d.retired_at, createdAt: d.created_at,
       versions: this.#sql<{ id: string; seq: number; name: string; size: number; sha256: string; effective_from: string | null; change_note: string | null; created_at: number }>(
         "SELECT id, seq, name, size, sha256, effective_from, change_note, created_at FROM versions WHERE document_id = ? ORDER BY seq DESC", d.id)
@@ -2068,7 +2018,7 @@ export class OrganizationStore extends DurableObject<Env> {
   // ---- private conversations --------------------------------------------------------------------------------------------------------
 
   async createConversation(actor: string, projectId: string, title: string, versionIds: string[], caseId: string) {
-    const a = this.#requireProject(actor, projectId, "assistant.use");
+    const a = this.#s.requireProject(actor, projectId, "assistant.use");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     // ADR-70: a conversation can start without documents (Mira finds them); selected documents are the user's starting context.
@@ -2096,7 +2046,7 @@ export class OrganizationStore extends DurableObject<Env> {
         conversationId, projectId, actor, caseId, title.slice(0, 160) || "새 대화", now, now);
       for (const s of sources) this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role, origin, added_at) VALUES (?, ?, ?, ?, 'user', ?)", conversationId, s.versionId, s.name, s.role, now);
     });
-    this.#audit(actor, "conversation.create", projectId, conversationId, { sources: versionIds });
+    this.#s.audit(actor, "conversation.create", projectId, conversationId, { sources: versionIds });
     return { ok: true as const, conversationId, sources };
   }
 
@@ -2105,7 +2055,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * of this project or the organization's Company Knowledge, and not a Mira-produced draft (ADR-66, ADR-70 decision 2). Null otherwise.
    */
   #usableSource(actor: string, projectId: string, versionId: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     // Audio is used through its transcript (a text version derived from it), never staged as a conversation source itself.
     if (!r || r.doc.kind === "draft" || AUDIO_NAME.test(String(r.version.name))) return null;
     return r.doc.scope === "organization" || r.doc.project_id === projectId ? r : null;
@@ -2199,20 +2149,20 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!name) return fail(409, "a connected source already uses this file name");
     this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role, origin, added_at) VALUES (?, ?, ?, ?, 'agent', ?)",
       conversationId, versionId, name, r.doc.kind === "template" ? "template" : "reference", Date.now());
-    this.#audit(actor, "conversation.source_attached", c.project_id, conversationId, { versionId, documentId: r.doc.id, name, origin: "agent" });
+    this.#s.audit(actor, "conversation.source_attached", c.project_id, conversationId, { versionId, documentId: r.doc.id, name, origin: "agent" });
     return { ok: true as const, attached: true, source: this.#sourceFile(r, name, "agent") };
   }
 
   /** Why this user's conversation must be locked now, or null: membership, assistant permission or any source no longer readable. */
   #revocation(c: { id: string; project_id: string; user_id: string }): string | null {
-    const member = this.#member(c.project_id, c.user_id);
+    const member = this.#s.member(c.project_id, c.user_id);
     if (!member || !projectAllows(member.role, "assistant.use")) return "project access or assistant permission was removed";
     const sources = this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", c.id);
-    return sources.some((s) => !this.#canRead(c.user_id, s.version_id)) ? "access to a source of this conversation was removed" : null;
+    return sources.some((s) => !this.#s.canRead(c.user_id, s.version_id)) ? "access to a source of this conversation was removed" : null;
   }
   #lock(c: { id: string; project_id: string; user_id: string }, reason: string) {
     this.#sql("UPDATE conversations SET status = 'locked', status_reason = ?, updated_at = ? WHERE id = ? AND status = 'open'", reason, Date.now(), c.id);
-    this.#audit(c.user_id, "conversation.locked", c.project_id, c.id, { reason });
+    this.#s.audit(c.user_id, "conversation.locked", c.project_id, c.id, { reason });
   }
   /**
    * PF-03: an access change takes effect on the conversation durably at the moment it is made. Every open conversation of the affected
@@ -2242,7 +2192,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#lock(c, revoked);
       return { ok: false as const, status: 409 as const, error: "conversation locked", reason: revoked };
     }
-    if (action !== "assistant.use" && !projectAllows(this.#member(c.project_id, actor)!.role, action)) return DENIED;
+    if (action !== "assistant.use" && !projectAllows(this.#s.member(c.project_id, actor)!.role, action)) return DENIED;
     const sources = this.#sql<{ version_id: string; name: string; role: string; origin: string | null; added_at: number | null; seq: number; title: string; scope: string;
       excluded: number; required: number; task_role: string | null; document_id: string; latest: number; retired_at: number | null; applicability: string | null; kind: string }>(
       `SELECT s.version_id, s.name, s.role, s.origin, s.added_at, s.excluded, s.required, s.task_role, v.seq, v.document_id, d.title, d.scope, d.kind, d.retired_at, d.applicability,
@@ -2282,7 +2232,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
     const revoked = this.#revocation(c);
     if (revoked) { this.#lock(c, revoked); return { ok: false, reason: revoked }; }
-    const member = this.#member(c.project_id, userId);
+    const member = this.#s.member(c.project_id, userId);
     if (!member) { this.#lock(c, "project membership was removed"); return { ok: false, reason: "project membership was removed" }; }
     if ((use.purpose === "writer.admit" || use.purpose === "writer.stage" || use.purpose === "writer.continue") && !projectAllows(member.role, "execution.approve")) {
       return { ok: false, reason: "execution approval permission was removed" };
@@ -2300,7 +2250,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (use.audit) {
       const blinded = (use.sources ? versionIds : this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((r) => r.version_id))
         .filter((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
-      for (const v of blinded) this.#audit(userId, "blinded.access_authorized", c.project_id, v, { purpose: use.purpose, conversationId });
+      for (const v of blinded) this.#s.audit(userId, "blinded.access_authorized", c.project_id, v, { purpose: use.purpose, conversationId });
     }
     return { ok: true, versionIds, execGen: Number(c.exec_gen) };
   }
@@ -2317,7 +2267,7 @@ export class OrganizationStore extends DurableObject<Env> {
       const v = this.#one<{ id: string; blinded: number }>(`SELECT v.id, d.blinded FROM versions v JOIN documents d ON d.id = v.document_id
         JOIN conversation_sources cs ON cs.version_id = v.id WHERE cs.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, s.key, s.sha256);
       if (!v?.blinded) continue;
-      this.#audit(userId, use.kind === "read" ? "blinded.agent_read" : "blinded.agent_staged", c.project_id, v.id, { purpose: String(use.purpose).slice(0, 40), conversationId });
+      this.#s.audit(userId, use.kind === "read" ? "blinded.agent_read" : "blinded.agent_staged", c.project_id, v.id, { purpose: String(use.purpose).slice(0, 40), conversationId });
       recorded++;
     }
     return { recorded };
@@ -2348,13 +2298,13 @@ export class OrganizationStore extends DurableObject<Env> {
         "SELECT v.name, d.scope, d.site_id, d.blinded, d.kind FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
       if (!r) continue;
       out.push({ versionId, name: r.name, visibility: r.scope === "user" ? "personal" : r.scope === "site" ? "site" : r.scope === "organization" ? "company" : "project",
-        siteId: r.site_id, site: r.site_id ? this.#siteLabel(r.site_id) : null, blinded: !!r.blinded, taskUpload: r.scope === "user" && r.kind !== "draft" });
+        siteId: r.site_id, site: r.site_id ? this.#s.siteLabel(r.site_id) : null, blinded: !!r.blinded, taskUpload: r.scope === "user" && r.kind !== "draft" });
     }
     for (const recordId of [...new Set(evidence.map((e) => e.record).filter((x): x is string => !!x))]) {
       const r = this.#one("SELECT kind, scope, site_id, blinded, content FROM records WHERE id = ?", recordId);
       if (!r) continue;
       out.push({ versionId: "", recordId, name: recordTitle(String(r.kind), JSON.parse(String(r.content))), visibility: r.scope === "site" ? "site" : "project",
-        siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#siteLabel(String(r.site_id)) : null, blinded: !!r.blinded, taskUpload: false });
+        siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#s.siteLabel(String(r.site_id)) : null, blinded: !!r.blinded, taskUpload: false });
     }
     return out;
   }
@@ -2366,10 +2316,6 @@ export class OrganizationStore extends DurableObject<Env> {
     const strip = (j: unknown) => { const c = JSON.parse(String(j)) as Record<string, unknown>; delete c.ownerMember; delete c.ownerExternal; return JSON.stringify(c); };
     const src = r.status === "approved" ? this.#one("SELECT proposed_content FROM records WHERE target_id = ? AND status = 'applied' ORDER BY decided_at DESC LIMIT 1", String(r.id)) : undefined;
     return strip(r.content) !== strip((src ?? r).proposed_content);
-  }
-  #siteLabel(siteId: string) {
-    const s = this.#one<{ institution_name: string; site_number: string }>("SELECT institution_name, site_number FROM sites WHERE id = ?", siteId);
-    return s ? `${s.site_number} ${s.institution_name}` : null;
   }
   /**
    * The widest ACCESS scope the record's sources allow (null: they span sites). A personal source (task upload or private draft) never
@@ -2383,7 +2329,7 @@ export class OrganizationStore extends DurableObject<Env> {
       "SELECT d.scope, d.project_id, d.blinded, v.derived_from FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId);
     if (!v) return false;
     if (v.scope === "organization") return true;
-    const restricted = !!this.#project(projectId)?.restrict_by_site;
+    const restricted = !!this.#s.project(projectId)?.restrict_by_site;
     if (v.project_id !== projectId || v.blinded || v.scope === "user" || (v.scope === "site" && restricted)) return false;
     return (JSON.parse(v.derived_from || "[]") as string[]).every((parent) => this.#projectWide(projectId, parent, depth + 1));
   }
@@ -2442,7 +2388,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const owner = row.target_id && row.status === "applied" ? this.#one("SELECT * FROM records WHERE id = ?", String(row.target_id)) : row;
     if (!owner || owner.status !== "approved" || owner.target_id || !this.#recordReadable(actor, owner)) return null;
     const e = (JSON.parse(String(row.evidence)) as StoredEvidence[]).find((x) => x.reference === ev || x.reference === ref);
-    if (!e || !this.#canRead(actor, e.versionId)) return null;
+    if (!e || !this.#s.canRead(actor, e.versionId)) return null;
     return { ...e, reference: ref, record: String(owner.id) };
   }
   /** Approved open records of the same kind whose titles share most words with this one (advisory: shown to Think and on the card). */
@@ -2516,13 +2462,13 @@ export class OrganizationStore extends DurableObject<Env> {
       }
     }
     return { id: r.id as string, kind, status: r.status as string, projectId: r.project_id as string,
-      scope: r.scope as string | null, siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#siteLabel(r.site_id as string) : null, blinded: !!r.blinded,
-      sites: linked.map((id) => ({ id, label: this.#siteLabel(id) })),
+      scope: r.scope as string | null, siteId: (r.site_id as string | null) ?? null, site: r.site_id ? this.#s.siteLabel(r.site_id as string) : null, blinded: !!r.blinded,
+      sites: linked.map((id) => ({ id, label: this.#s.siteLabel(id) })),
       content, edited: this.#edited(r), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
       evidence: evidence.map((e) => {
         const audio = (e.selection as { audio?: { versionId: string; start: number; end: number } } | undefined)?.audio;
-        return { reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#canRead(actor, e.versionId), record: e.record ?? null,
-          ...(audio && this.#canRead(actor, audio.versionId) ? { audio: { versionId: audio.versionId, start: audio.start, end: audio.end, title: this.#recordingTitle(audio.versionId) } } : {}) };
+        return { reference: e.reference, documentName: e.documentName, versionId: e.versionId, location: e.location, available: !!this.#s.canRead(actor, e.versionId), record: e.record ?? null,
+          ...(audio && this.#s.canRead(actor, audio.versionId) ? { audio: { versionId: audio.versionId, start: audio.start, end: audio.end, title: this.#recordingTitle(audio.versionId) } } : {}) };
       }),
       sources: forOwner ? sources : sources.map(({ versionId, recordId, name, visibility, site, blinded }) => ({ versionId, recordId, name, visibility, site, blinded })),
       ...(forOwner ? { conversationId: r.conversation_id as string } : {}),
@@ -2532,7 +2478,7 @@ export class OrganizationStore extends DurableObject<Env> {
       tracked: this.#trackedView(actor, kind, content),
       ...(r.target_id ? { targetId: String(r.target_id), change: (r.change_note as string | null) ?? null, baseRevision: Number(r.base_revision ?? 0) } : {}),
       ...(pendingUpdate && target && this.#recordReadable(actor, target) ? { target: { content: JSON.parse(String(target.content)) as AnyContent, revision: Number(target.revision),
-        state: (target.state as string | null) ?? null, scope: target.scope as string, site: target.site_id ? this.#siteLabel(String(target.site_id)) : null } } : {}),
+        state: (target.state as string | null) ?? null, scope: target.scope as string, site: target.site_id ? this.#s.siteLabel(String(target.site_id)) : null } } : {}),
       ...(r.status === "proposed" ? { dateIssues: futureActualDates(kind, content, this.#asOf()), asOf: this.#asOf(), suggestedScope, suggestedSites, ...(!r.target_id ? { similar: this.#similar(actor, r.project_id as string, kind, recordTitle(kind, content), String(r.id)) } : {}) } : {}) };
   }
   /**
@@ -2543,7 +2489,7 @@ export class OrganizationStore extends DurableObject<Env> {
   async proposeRecord(userId: string, conversationId: string, p: { kind: string; content: unknown; evidence: RecordEvidence[]; runId: string; updates?: string | null; change?: string | null }) {
     const c = this.#one<{ id: string; project_id: string; user_id: string; status: string }>("SELECT id, project_id, user_id, status FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== userId || c.status !== "open") return fail(404, "conversation is not open for this user");
-    const member = this.#member(c.project_id, userId);
+    const member = this.#s.member(c.project_id, userId);
     if (!member || !projectAllows(member.role, "assistant.use")) return DENIED;
     const kind = p.kind;
     // Ownership links are the CRA's (never Mira's); item digests are the store's.
@@ -2579,7 +2525,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (own.length !== bare.size) return fail(400, "every cited reference needs its evidence record");
     for (const e of own) {
       const v = this.#one<{ sha256: string; excluded: number }>("SELECT v.sha256, s.excluded FROM versions v JOIN conversation_sources s ON s.version_id = v.id WHERE s.conversation_id = ? AND v.id = ?", conversationId, e.versionId);
-      if (!v || v.excluded || v.sha256 !== e.sha256 || !this.#canRead(userId, e.versionId)) return fail(400, `${e.reference} does not cite a readable source of this conversation`);
+      if (!v || v.excluded || v.sha256 !== e.sha256 || !this.#s.canRead(userId, e.versionId)) return fail(400, `${e.reference} does not cite a readable source of this conversation`);
     }
     const borrowed: StoredEvidence[] = [];
     for (const ref of refs.filter((x) => x.includes(":"))) {
@@ -2614,18 +2560,18 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#sql(`INSERT INTO records (id, project_id, kind, status, conversation_id, proposed_by, proposed_at, run_id, method, contact_date, recorded_date, state, due_date, search_text, content, proposed_content,
       evidence, target_id, base_revision, change_note, updated_at) VALUES (?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, recordId, c.project_id, kind, conversationId, userId, now, p.runId,
       col.method, col.date, col.recordedDate, col.state, col.dueDate, col.text, json, json, JSON.stringify(evidence), p.updates ?? null, base, p.updates ? (p.change ?? "").slice(0, 600) || null : null, now);
-    this.#audit(userId, "record.proposed", c.project_id, recordId, { kind, conversationId, runId: p.runId, evidence: [...new Set(evidence.map((e) => e.versionId))],
+    this.#s.audit(userId, "record.proposed", c.project_id, recordId, { kind, conversationId, runId: p.runId, evidence: [...new Set(evidence.map((e) => e.versionId))],
       borrowedFrom: [...new Set(borrowed.map((e) => e.record))], updates: p.updates ?? null });
     const asOf = this.#asOf(), dateIssues = futureActualDates(kind, content, asOf);
     const similar = p.updates ? [] : this.#similar(userId, c.project_id, kind, recordTitle(kind, content), recordId);
     // Titles of similar records are given to Think: recorded against the conversation like any record read (closure F1 coverage).
-    if (similar.length) this.#audit(userId, "record.agent_read", c.project_id, conversationId, { records: similar.map((x) => x.id), similar: true });
+    if (similar.length) this.#s.audit(userId, "record.agent_read", c.project_id, conversationId, { records: similar.map((x) => x.id), similar: true });
     return { ok: true as const, recordId, dateIssues, asOf, sources: this.#recordSources(evidence), similar };
   }
   /** The proposals and records of one conversation, for its owner (the conversation card). */
   async conversationRecords(userId: string, conversationId: string) {
     const c = this.#one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId || !this.#member(c.project_id, userId)) return NOT_FOUND;
+    if (!c || c.user_id !== userId || !this.#s.member(c.project_id, userId)) return NOT_FOUND;
     const rows = this.#sql("SELECT * FROM records WHERE conversation_id = ? ORDER BY proposed_at", conversationId);
     return { ok: true as const, records: rows.map((r) => this.#recordView(r, true, userId)) };
   }
@@ -2643,13 +2589,13 @@ export class OrganizationStore extends DurableObject<Env> {
       if (!r || r.proposed_by !== actor) return NOT_FOUND;
       const kind = String(r.kind);
       const c = this.#one<{ user_id: string; status: string }>("SELECT user_id, status FROM conversations WHERE id = ?", r.conversation_id as string);
-      const member = this.#member(r.project_id as string, actor);
+      const member = this.#s.member(r.project_id as string, actor);
       if (!c || c.user_id !== actor || !member) return NOT_FOUND;
       if (r.status !== "proposed") return fail(409, `already ${r.status}`);
       const note = typeof d.note === "string" ? d.note.slice(0, 1000) : null;
       if (d.action === "reject") {
         this.#sql("UPDATE records SET status = 'rejected', decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ? WHERE id = ?", actor, Date.now(), note, Date.now(), recordId);
-        this.#audit(actor, "record.rejected", r.project_id as string, recordId, { kind, note, updates: r.target_id ?? null });
+        this.#s.audit(actor, "record.rejected", r.project_id as string, recordId, { kind, note, updates: r.target_id ?? null });
         return { ok: true as const, status: "rejected" };
       }
       if (!projectAllows(member.role, "record.approve")) return DENIED;
@@ -2677,7 +2623,7 @@ export class OrganizationStore extends DurableObject<Env> {
       if (kind === "action" || kind === "decision") { if (d.issue !== undefined) content = { ...(content as OperationalContent), issue: d.issue } as AnyContent; }
       else if (d.issue) return fail(400, "only actions and decisions link to an issue");
       if (kind !== "contact_log" && d.tracks !== undefined) content = { ...(content as OperationalContent), tracks: d.tracks.slice(0, 10).map((t) => ({ record: t.record, item: t.item })) };
-      for (const e of proposed) if (!this.#canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
+      for (const e of proposed) if (!this.#s.canRead(actor, e.versionId)) return fail(409, "a cited source is no longer readable by you");
       for (const rid of new Set(proposed.map((e) => e.record).filter((x): x is string => !!x))) {
         const b = this.#one("SELECT * FROM records WHERE id = ?", rid);
         if (!b || b.status !== "approved" || !this.#recordReadable(actor, b)) return fail(409, "a record this proposal relies on is no longer approved or readable by you");
@@ -2696,7 +2642,7 @@ export class OrganizationStore extends DurableObject<Env> {
           detail: "This record cites a source only you can open (a task upload). Other members will see the record but not that source. Confirm with acknowledgePrivateSources, or register the note as a project or site document and propose again." };
       }
       const constraint = this.#accessConstraint(sources), suggested = this.#suggestedScope(sources);
-      const siteRestricted = !!this.#project(String(r.project_id))?.restrict_by_site;
+      const siteRestricted = !!this.#s.project(String(r.project_id))?.restrict_by_site;
       // An update keeps its record's access scope: the new evidence must allow it.
       const want = target ? { scope: target.scope as "project" | "site", siteId: (target.site_id as string | null) ?? null } : { scope: d.scope, siteId: d.siteId ?? null };
       let scope: DocScope;
@@ -2717,7 +2663,7 @@ export class OrganizationStore extends DurableObject<Env> {
         if (blinded && !target.blinded) return fail(400, "blinded evidence cannot be added to an unblinded record: propose a separate blinded record");
         blinded = !!target.blinded;
       }
-      if (!scopeReadable(member, { restrictBySite: !!this.#project(r.project_id as string)?.restrict_by_site }, actor, scope, blinded)) return fail(400, "you could not read a record with this scope");
+      if (!scopeReadable(member, { restrictBySite: !!this.#s.project(r.project_id as string)?.restrict_by_site }, actor, scope, blinded)) return fail(400, "you could not read a record with this scope");
       const issueId = linkedIssue(kind, content);
       if (issueId) {
         const i = this.#one("SELECT * FROM records WHERE id = ?", issueId);
@@ -2768,7 +2714,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("DELETE FROM record_sites WHERE record_id = ?", recordKey);
       for (const s of siteIds) this.#sql("INSERT OR IGNORE INTO record_sites (record_id, site_id) VALUES (?, ?)", recordKey, s);
       this.#indexRecord(recordKey, kind, content, evidence);
-      this.#audit(actor, target ? "record.updated" : "record.approved", r.project_id as string, recordKey, { kind, proposal: recordId, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null,
+      this.#s.audit(actor, target ? "record.updated" : "record.approved", r.project_id as string, recordKey, { kind, proposal: recordId, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null,
         sites: siteIds, blinded, state: col.state, edited: json !== r.proposed_content, privateSourcesAcknowledged: personal.map((s) => s.versionId), note });
       return { ok: true as const, status: "approved", recordId: recordKey, revision, scope: scope.kind, siteId: scope.kind === "site" ? scope.siteId : null, sites: siteIds, blinded };
     });
@@ -2806,9 +2752,9 @@ export class OrganizationStore extends DurableObject<Env> {
     if (own.member && own.external) return "an owner is either a project member or external, not both";
     if (kind === "action" && (content as { assignment?: string }).assignment === "proposed") return "a Mira-proposed action has no owner: mark it assigned (with the owner as stated) before linking an owner";
     if (!own.member) return null;
-    const m = this.#member(projectId, own.member);
+    const m = this.#s.member(projectId, own.member);
     if (!m) return "the owner must be a member of this project";
-    if (!scopeReadable(m, { restrictBySite: !!this.#project(projectId)?.restrict_by_site }, own.member, scope, blinded)) return "that member could not read this record (site or blinding): choose another owner";
+    if (!scopeReadable(m, { restrictBySite: !!this.#s.project(projectId)?.restrict_by_site }, own.member, scope, blinded)) return "that member could not read this record (site or blinding): choose another owner";
     return null;
   }
   /**
@@ -2821,7 +2767,7 @@ export class OrganizationStore extends DurableObject<Env> {
       if (!r || r.status !== "approved" || r.target_id || !this.#recordReadable(actor, r)) return NOT_FOUND;
       const kind = String(r.kind);
       if (!ownable(kind)) return fail(400, "only issues, actions and milestones have owners");
-      const member = this.#member(String(r.project_id), actor);
+      const member = this.#s.member(String(r.project_id), actor);
       if (!member || !projectAllows(member.role, "record.approve")) return DENIED;
       if (Number(r.revision) !== a.revision) return fail(409, "the record has changed: reload it and choose again");
       const content = JSON.parse(String(r.content)) as OperationalContent & { ownerMember?: string | null; ownerExternal?: boolean };
@@ -2837,7 +2783,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("UPDATE records SET content = ?, owner_member = ?, revision = ?, updated_at = ? WHERE id = ?", json, a.member, revision, now, recordId);
       this.#sql("INSERT INTO record_revisions (record_id, revision, content, evidence, decided_by, decided_at, change_note, proposal_id) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
         recordId, revision, json, String(r.evidence), actor, now, change);
-      this.#audit(actor, "record.owner_changed", String(r.project_id), recordId, { kind, revision, from: before, to: { member: a.member, external: a.external } });
+      this.#s.audit(actor, "record.owner_changed", String(r.project_id), recordId, { kind, revision, from: before, to: { member: a.member, external: a.external } });
       return { ok: true as const, revision };
     });
   }
@@ -2846,8 +2792,8 @@ export class OrganizationStore extends DurableObject<Env> {
    * Timeline query goes through it, so a site-limited or blinded reader never counts what they could not open.
    */
   #recordWhere(actor: string, projectId: string, f: RecordFilter) {
-    const project = this.#project(projectId);
-    const member = project ? this.#member(projectId, actor) : null;
+    const project = this.#s.project(projectId);
+    const member = project ? this.#s.member(projectId, actor) : null;
     if (!project || !member || !projectAllows(member.role, "doc.read")) return null;
     const where = ["r.project_id = ?", "r.target_id IS NULL"], args: SqlStorageValue[] = [projectId];
     const status = f.status ?? "approved";
@@ -2906,7 +2852,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * with 413 and how to narrow it. The caller records the export (recordExport) only after the file is built.
    */
   async projectExportData(actor: string, projectId: string, f: { datasets: ExportDataset[]; siteIds?: string[]; from?: string | null; to?: string | null }) {
-    const project = this.#project(projectId);
+    const project = this.#s.project(projectId);
     const me = this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", actor);
     if (!project || !me) return NOT_FOUND;
     const want = new Set(f.datasets);
@@ -2955,12 +2901,12 @@ export class OrganizationStore extends DurableObject<Env> {
       } while (qaCursor);
     }
     return { ok: true as const, data: { project: { name: project.name, protocol: project.protocol }, asOf: this.#asOf(), exportedBy: me.name ?? me.email, exportedAt: Date.now(),
-      records, visits, qa, filters: { siteIds: f.siteIds ?? [], sites: (f.siteIds ?? []).map((id) => this.#siteLabel(id)), from: f.from ?? null, to: f.to ?? null } } };
+      records, visits, qa, filters: { siteIds: f.siteIds ?? [], sites: (f.siteIds ?? []).map((id) => this.#s.siteLabel(id)), from: f.from ?? null, to: f.to ?? null } } };
   }
   /** The audit of a delivered export (project.export), recorded by the route after the file was built. */
   async recordExport(actor: string, projectId: string, detail: Record<string, unknown>) {
-    if (!this.#member(projectId, actor)) return NOT_FOUND;
-    this.#audit(actor, "project.export", projectId, null, detail);
+    if (!this.#s.member(projectId, actor)) return NOT_FOUND;
+    this.#s.audit(actor, "project.export", projectId, null, detail);
     return { ok: true as const };
   }
   /** The fields of an approved record the workbook uses (no evidence, sources or links: the export is a log, not a proof). */
@@ -2969,7 +2915,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const m = (u: unknown) => (u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(u)) : null);
     const owner = m(content.ownerMember), by = m(r.decided_by);
     return { id: String(r.id), kind: String(r.kind), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1), content,
-      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#siteLabel(x.site_id) })),
+      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#s.siteLabel(x.site_id) })),
       approvedBy: by ? by.name ?? by.email : null, decidedAt: (r.decided_at as number | null) ?? null, ownerName: owner ? owner.name ?? owner.email : null };
   }
   /**
@@ -2988,7 +2934,7 @@ export class OrganizationStore extends DurableObject<Env> {
       kinds: q.kinds, states: q.states, open: q.open, dueBefore: isoDate(q.dueBefore) ?? undefined, limit: Math.min(q.limit ?? 10, 10) });
     if (!r) return NOT_FOUND;
     const picked = r.rows.map((x) => this.#recordView(x, false, userId));
-    this.#audit(userId, "record.agent_read", c.project_id, conversationId, { records: picked.map((p) => p.id), query: q.query ?? null, sites: siteIds, kinds: q.kinds ?? null });
+    this.#s.audit(userId, "record.agent_read", c.project_id, conversationId, { records: picked.map((p) => p.id), query: q.query ?? null, sites: siteIds, kinds: q.kinds ?? null });
     return { ok: true as const, records: picked, more: !!r.next };
   }
   /** Every approved revision of a record (oldest first), for a reader who may see the record. */
@@ -3011,7 +2957,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const pick = (k: string) => (typeof c[k] === "string" ? c[k] as string : null);
     const owner = r.owner_member ? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(r.owner_member))?.name ?? null : null;
     return { id: String(r.id), kind, title: recordTitle(kind, c as unknown as AnyContent), state: (r.state as string | null) ?? null, revision: Number(r.revision ?? 1),
-      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#siteLabel(x.site_id) })),
+      sites: this.#sql<{ site_id: string }>("SELECT site_id FROM record_sites WHERE record_id = ?", String(r.id)).map((x) => ({ id: x.site_id, label: this.#s.siteLabel(x.site_id) })),
       level: pick("level"), category: pick("category"), visitType: pick("visitType"), plannedDate: pick("plannedDate"), revisedPlannedDate: pick("revisedPlannedDate"),
       actualDate: pick("actualDate"), due: pick("due"), dueDate: pick("dueDate"), method: pick("method"), assignment: pick("assignment"), owner: pick("owner"),
       ownerMember: (r.owner_member as string | null) ?? null, ownerName: owner, ownerExternal: c.ownerExternal === true };
@@ -3074,9 +3020,9 @@ export class OrganizationStore extends DurableObject<Env> {
         const rows = this.#sql(`${select} WHERE ${where.join(" AND ")} ORDER BY ${day} ${dir}, k ${dir} LIMIT ?`, ...args, limit + 1);
         if (rows.length > limit) mark({ date: seoulDate(Number(rows[limit - 1]!.at)), key: String(rows[limit - 1]!.k) });
         for (const x of rows.slice(0, limit)) {
-          if (!this.#canRead(actor, String(x.vid))) continue;
+          if (!this.#s.canRead(actor, String(x.vid))) continue;
           out.push({ date: seoulDate(Number(x.at)), key: String(x.k), type: "document", event, at: Number(x.at),
-            document: { id: String(x.doc_id), title: String(x.title), versionId: String(x.vid), name: String(x.name), seq: Number(x.seq), site: x.site_id ? this.#siteLabel(String(x.site_id)) : null } });
+            document: { id: String(x.doc_id), title: String(x.title), versionId: String(x.vid), name: String(x.name), seq: Number(x.seq), site: x.site_id ? this.#s.siteLabel(String(x.site_id)) : null } });
         }
       }
     }
@@ -3115,16 +3061,16 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, evidence: e, projectId: r.project_id as string };
   }
   #recordReadable(actor: string, r: Row) {
-    const project = this.#project(r.project_id as string);
-    const member = project ? this.#member(project.id, actor) : null;
+    const project = this.#s.project(r.project_id as string);
+    const member = project ? this.#s.member(project.id, actor) : null;
     return !!project && scopeReadable(member, { restrictBySite: !!project.restrict_by_site }, actor, r.scope === "site" ? { kind: "site", siteId: String(r.site_id) } : { kind: "project" }, !!r.blinded);
   }
 
-  async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#audit(actor, action, projectId, target, detail); }
+  async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#s.audit(actor, action, projectId, target, detail); }
   async touchConversation(conversationId: string) { this.#sql("UPDATE conversations SET updated_at = ? WHERE id = ?", Date.now(), conversationId); }
 
   async listConversations(actor: string, projectId: string) {
-    if (!this.#member(projectId, actor)) return NOT_FOUND;
+    if (!this.#s.member(projectId, actor)) return NOT_FOUND;
     return { ok: true as const, conversations: this.#sql("SELECT id, title, status, status_reason, updated_at FROM conversations WHERE project_id = ? AND user_id = ? AND status != 'deleted' ORDER BY updated_at DESC", projectId, actor) };
   }
 
@@ -3137,7 +3083,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const c = this.#one<{ user_id: string; project_id: string; status: string }>("SELECT user_id, project_id, status FROM conversations WHERE id = ?", conversationId);
     if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
     this.#sql("UPDATE conversations SET status = 'deleted', status_reason = 'deleted by owner', updated_at = ? WHERE id = ?", Date.now(), conversationId);
-    this.#audit(actor, "conversation.delete", c.project_id, conversationId);
+    this.#s.audit(actor, "conversation.delete", c.project_id, conversationId);
     return { ok: true as const, caseId: this.#one<{ case_id: string }>("SELECT case_id FROM conversations WHERE id = ?", conversationId)!.case_id, projectId: c.project_id };
   }
 
@@ -3153,7 +3099,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!d.derivedFrom.length || d.derivedFrom.some((v) => !allowed.has(v))) return fail(400, "a draft derives only from its conversation's sources");
     const org = await this.info();
     if (!org || d.key !== `org/${org.id}/d/${d.documentId}/${d.versionId}/${d.name}`) return fail(400, "storage key does not match the registry identity");
-    const scopes = d.derivedFrom.map((v) => this.#scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v) as never));
+    const scopes = d.derivedFrom.map((v) => this.#s.scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v) as never));
     const narrow = promotionScope(scopes);
     const blinded = d.derivedFrom.some((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
     // PF-03: first publication is decided on the execution authorization the run was admitted under (synchronously, with the write below):
@@ -3167,7 +3113,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         d.versionId, d.documentId, d.name, d.sha256, d.size, d.key, actor, Date.now(), JSON.stringify(d.derivedFrom), d.runId, conversationId, JSON.stringify(d.meta));
     });
-    this.#audit(actor, "draft.publish", access.conversation.projectId, d.documentId, { versionId: d.versionId, runId: d.runId, sha256: d.sha256 });
+    this.#s.audit(actor, "draft.publish", access.conversation.projectId, d.documentId, { versionId: d.versionId, runId: d.runId, sha256: d.sha256 });
     return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false };
   }
   /**
@@ -3175,7 +3121,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * digest, name and, for an uploaded first version, the conversation source it copies (the case file a Judge or revision stages). Or null.
    */
   async draftOrigin(actor: string, versionId: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || r.doc.kind !== "draft" || !r.version.conversation_id) return null;
     const meta = r.version.meta ? JSON.parse(String(r.version.meta)) as { origin?: string; uploadedFrom?: { versionId: string; name: string } } : {};
     return { runId: (r.version.run_id as string | null) ?? null, conversationId: r.version.conversation_id as string, sha256: r.version.sha256 as string,
@@ -3185,7 +3131,7 @@ export class OrganizationStore extends DurableObject<Env> {
 
   /** Records, before dispatch, which version of which working document a Judge or revision run concerns (idempotent by run). */
   async recordDocumentRun(actor: string, versionId: string, runId: string, role: "judge" | "revision", request: Record<string, unknown>) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || r.doc.kind !== "draft" || r.doc.owner_user_id !== actor || !r.version.conversation_id) return NOT_FOUND;
     this.#sql("INSERT INTO document_runs (run_id, document_id, version_id, conversation_id, role, request, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(run_id) DO NOTHING",
       runId, r.doc.id as string, versionId, r.version.conversation_id as string, role, JSON.stringify(request ?? null).slice(0, 20000), actor, Date.now());
@@ -3210,7 +3156,7 @@ export class OrganizationStore extends DurableObject<Env> {
         this.#sql("UPDATE conversation_sources SET task_role = 'template', excluded = 0 WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
       } else if (x.template === false) this.#sql("UPDATE conversation_sources SET task_role = NULL WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
     });
-    this.#audit(actor, "conversation.source_control", access.conversation.projectId, conversationId, { versionId, ...x });
+    this.#s.audit(actor, "conversation.source_control", access.conversation.projectId, conversationId, { versionId, ...x });
     const after = await this.conversationAccess(actor, conversationId);
     return after.ok ? { ok: true as const, sources: after.sources } : after;
   }
@@ -3242,7 +3188,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
         versionId, documentId, v.name, v.sha256, v.size, v.key, actor, Date.now());
     });
-    this.#audit(actor, "document.task_upload", projectId, documentId, { versionId, conversationId, sha256: v.sha256, kind });
+    this.#s.audit(actor, "document.task_upload", projectId, documentId, { versionId, conversationId, sha256: v.sha256, kind });
     return { ok: true as const, documentId, versionId };
   }
 
@@ -3256,10 +3202,10 @@ export class OrganizationStore extends DurableObject<Env> {
    * time, request, the runs that concern it) and the final designation. Older versions stay readable; nothing is overwritten.
    */
   async documentLifecycle(actor: string, versionId: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || r.doc.kind !== "draft") return NOT_FOUND;
     const documentId = r.doc.id as string;
-    const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq", documentId).filter((v) => !!this.#canRead(actor, v.id as string)).map((v) => ({
+    const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq", documentId).filter((v) => !!this.#s.canRead(actor, v.id as string)).map((v) => ({
       id: v.id as string, seq: v.seq as number, name: v.name as string, sha256: v.sha256 as string, size: v.size as number, createdAt: v.created_at as number,
       createdBy: v.created_by as string, parentVersionId: (v.parent_version_id as string | null) ?? null, runId: (v.run_id as string | null) ?? null,
       metaJson: (v.meta as string | null) ?? null }));
@@ -3285,7 +3231,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
     const run = this.#one<{ document_id: string; version_id: string; conversation_id: string; created_by: string }>("SELECT * FROM document_runs WHERE run_id = ? AND role = 'revision'", d.runId);
     if (!run || run.created_by !== actor) return NOT_FOUND;
-    const parent = this.#canRead(actor, run.version_id);
+    const parent = this.#s.canRead(actor, run.version_id);
     if (!parent || parent.doc.owner_user_id !== actor) return NOT_FOUND;
     const access = await this.conversationAccess(actor, run.conversation_id);
     if (!access.ok) return access;
@@ -3302,7 +3248,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta, parent_version_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         d.versionId, run.document_id, seq, d.name, d.sha256, d.size, d.key, actor, Date.now(), JSON.stringify(derived), d.runId, run.conversation_id, JSON.stringify(d.meta), run.version_id);
     });
-    this.#audit(actor, "draft.revision_publish", access.conversation.projectId, run.document_id, { versionId: d.versionId, parentVersionId: run.version_id, runId: d.runId, sha256: d.sha256 });
+    this.#s.audit(actor, "draft.revision_publish", access.conversation.projectId, run.document_id, { versionId: d.versionId, parentVersionId: run.version_id, runId: d.runId, sha256: d.sha256 });
     return { ok: true as const, documentId: run.document_id, versionId: d.versionId, existing: false };
   }
 
@@ -3314,7 +3260,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const access = await this.conversationAccess(actor, conversationId, "execution.approve");
     if (!access.ok) return access;
     const source = access.sources.find((s) => s.versionId === d.sourceVersionId);
-    const src = source ? this.#canRead(actor, d.sourceVersionId) : null;
+    const src = source ? this.#s.canRead(actor, d.sourceVersionId) : null;
     if (!source || !src) return fail(404, "connect the document to this conversation first");
     const existing = this.#one<{ id: string; document_id: string }>("SELECT v.id, v.document_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind = 'draft' AND d.owner_user_id = ? AND v.conversation_id = ? AND v.seq = 1 AND v.meta LIKE ?",
       actor, conversationId, `%"uploadedFrom":{"versionId":"${d.sourceVersionId}"%`);
@@ -3322,7 +3268,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const org = await this.info();
     const name = src.version.name as string;
     if (!org || d.key !== `org/${org.id}/d/${d.documentId}/${d.versionId}/${name}`) return fail(400, "storage key does not match the registry identity");
-    const scope = this.#scopeOf(src.doc as never);
+    const scope = this.#s.scopeOf(src.doc as never);
     const meta = { origin: "uploaded", uploadedFrom: { versionId: d.sourceVersionId, name: source.name, sha256: src.version.sha256 }, notice: "Working copy of an uploaded document. The registered original is unchanged." };
     this.ctx.storage.transactionSync(() => {
       this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', ?, ?, 'project', 'draft', ?, ?, ?, ?)",
@@ -3330,16 +3276,16 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)",
         d.versionId, d.documentId, name, src.version.sha256 as string, src.version.size as number, d.key, actor, Date.now(), JSON.stringify([d.sourceVersionId]), conversationId, JSON.stringify(meta));
     });
-    this.#audit(actor, "draft.upload_start", access.conversation.projectId, d.documentId, { versionId: d.versionId, sourceVersionId: d.sourceVersionId });
+    this.#s.audit(actor, "draft.upload_start", access.conversation.projectId, d.documentId, { versionId: d.versionId, sourceVersionId: d.sourceVersionId });
     return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false, sourceKey: src.version.r2_key as string, sha256: src.version.sha256 as string, size: src.version.size as number };
   }
 
   /** The CRA's final-version designation: a selection of one version of their working document, audited; later revisions stay possible. */
   async setFinalVersion(actor: string, versionId: string, final: boolean) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || r.doc.kind !== "draft" || r.doc.owner_user_id !== actor) return NOT_FOUND;
     this.#sql("UPDATE documents SET final_version_id = ? WHERE id = ?", final ? versionId : null, r.doc.id as string);
-    this.#audit(actor, final ? "draft.final_designated" : "draft.final_cleared", r.doc.project_id as string, r.doc.id as string, { versionId, seq: r.version.seq });
+    this.#s.audit(actor, final ? "draft.final_designated" : "draft.final_cleared", r.doc.project_id as string, r.doc.id as string, { versionId, seq: r.version.seq });
     return { ok: true as const };
   }
 
@@ -3355,21 +3301,21 @@ export class OrganizationStore extends DurableObject<Env> {
   }
   async draftForRun(actor: string, runId: string) {
     const v = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", runId);
-    return v && this.#canRead(actor, v.id) ? { documentId: v.document_id, versionId: v.id } : null;
+    return v && this.#s.canRead(actor, v.id) ? { documentId: v.document_id, versionId: v.id } : null;
   }
 
   /** Content review: a person records that they reviewed the draft and its required-content ledger. Not formal approval. */
   async reviewDraft(actor: string, versionId: string, note: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || r.doc.kind !== "draft") return NOT_FOUND;
-    const a = this.#requireProject(actor, r.doc.project_id as string, "draft.review");
+    const a = this.#s.requireProject(actor, r.doc.project_id as string, "draft.review");
     if (!a || a === "denied") return DENIED;
     this.#sql("INSERT INTO reviews (version_id, user_id, at, note) VALUES (?, ?, ?, ?)", versionId, actor, Date.now(), note.slice(0, 2000));
-    this.#audit(actor, "draft.content_review", r.doc.project_id as string, versionId, { note: "content review; not formal approval" });
+    this.#s.audit(actor, "draft.content_review", r.doc.project_id as string, versionId, { note: "content review; not formal approval" });
     return { ok: true as const };
   }
   async reviewsOf(actor: string, versionId: string) {
-    if (!this.#canRead(actor, versionId)) return NOT_FOUND;
+    if (!this.#s.canRead(actor, versionId)) return NOT_FOUND;
     return { ok: true as const, reviews: this.#sql<{ user_id: string; at: number; note: string | null; email: string | null }>("SELECT r.user_id, r.at, r.note, m.email FROM reviews r LEFT JOIN members m ON m.user_id = r.user_id WHERE r.version_id = ? ORDER BY r.at", versionId) };
   }
 
@@ -3380,10 +3326,10 @@ export class OrganizationStore extends DurableObject<Env> {
   // Nothing here needs the user to list reference documents or assign their purposes: a request carries the draft and an optional scope.
 
   async requestReview(actor: string, versionId: string, scope: string) {
-    const r = this.#canRead(actor, versionId);
+    const r = this.#s.canRead(actor, versionId);
     if (!r || r.doc.kind !== "draft") return NOT_FOUND;
     const projectId = r.doc.project_id as string;
-    const a = this.#requireProject(actor, projectId, "draft.share");
+    const a = this.#s.requireProject(actor, projectId, "draft.share");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     if (r.doc.scope === "user") return fail(409, "share the draft with the project before requesting a formal review");
@@ -3395,13 +3341,13 @@ export class OrganizationStore extends DurableObject<Env> {
     const rid = id("r");
     this.#sql("INSERT INTO review_requests (id, project_id, version_id, sha256, requested_by, scope, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
       rid, projectId, versionId, String(r.version.sha256), actor, scope.trim().slice(0, 2000) || null, Date.now());
-    this.#audit(actor, "review.request", projectId, versionId, { requestId: rid, sha256: r.version.sha256 });
+    this.#s.audit(actor, "review.request", projectId, versionId, { requestId: rid, sha256: r.version.sha256 });
     return { ok: true as const, requestId: rid };
   }
   #reviewView(actor: string, q: Row) {
-    const r = this.#canRead(actor, String(q.version_id));
+    const r = this.#s.canRead(actor, String(q.version_id));
     if (!r) return null; // permission-filtered: a request on an unreadable version is not visible
-    const role = this.#member(String(q.project_id), actor)?.role;
+    const role = this.#s.member(String(q.project_id), actor)?.role;
     const email = (u: unknown) => u ? this.#one<{ email: string }>("SELECT email FROM members WHERE user_id = ?", String(u))?.email ?? null : null;
     return { id: String(q.id), projectId: String(q.project_id), versionId: String(q.version_id), sha256: String(q.sha256), title: String(r.doc.title), name: String(r.version.name),
       status: String(q.status), scope: q.scope ?? null, requestedBy: email(q.requested_by), createdAt: Number(q.created_at),
@@ -3413,7 +3359,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const q = this.#one("SELECT * FROM review_requests WHERE id = ?", requestId);
     const view = q ? this.#reviewView(actor, q) : null;
     if (!q || !view) return NOT_FOUND;
-    const a = this.#requireProject(actor, String(q.project_id), "draft.approve");
+    const a = this.#s.requireProject(actor, String(q.project_id), "draft.approve");
     if (!a || a === "denied") return DENIED;
     if (q.status !== "open") return fail(409, "the review request is no longer open");
     if (!view.canDecide) return fail(403, "the requester or the draft's author cannot decide its formal review");
@@ -3422,7 +3368,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (current?.sha256 !== q.sha256) return fail(409, "the version changed after the review was requested");
     this.#sql("UPDATE review_requests SET status = ?, decided_by = ?, decided_at = ?, decision_note = ? WHERE id = ? AND status = 'open'",
       decision, actor, Date.now(), note.trim().slice(0, 2000) || null, requestId);
-    this.#audit(actor, decision === "approved" ? "review.approved" : "review.changes_requested", String(q.project_id), String(q.version_id),
+    this.#s.audit(actor, decision === "approved" ? "review.approved" : "review.changes_requested", String(q.project_id), String(q.version_id),
       { requestId, sha256: q.sha256, ...(decision === "approved" ? { note: "formal approval of this exact version; not release, issuance or transmission" } : {}) });
     return { ok: true as const, status: decision };
   }
@@ -3431,7 +3377,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (!q || q.requested_by !== actor || !this.#reviewView(actor, q)) return NOT_FOUND;
     if (q.status !== "open") return fail(409, "the review request is no longer open");
     this.#sql("UPDATE review_requests SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status = 'open'", Date.now(), requestId);
-    this.#audit(actor, "review.withdrawn", String(q.project_id), String(q.version_id), { requestId });
+    this.#s.audit(actor, "review.withdrawn", String(q.project_id), String(q.version_id), { requestId });
     return { ok: true as const };
   }
   /**
@@ -3440,8 +3386,8 @@ export class OrganizationStore extends DurableObject<Env> {
    * after the read check and queue eligibility, so newer closed or unreadable requests can never hide actionable pending work.
    */
   async reviewRequests(actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) {
-    if (!this.#orgRole(actor)) return DENIED;
-    if (filter.projectId && !this.#member(filter.projectId, actor)) return NOT_FOUND;
+    if (!this.#s.orgRole(actor)) return DENIED;
+    if (filter.projectId && !this.#s.member(filter.projectId, actor)) return NOT_FOUND;
     const queueOrder = "ORDER BY (status = 'open') DESC, created_at DESC";
     const rows = filter.versionId ? this.#sql("SELECT * FROM review_requests WHERE version_id = ? ORDER BY created_at DESC", filter.versionId)
       : filter.projectId ? this.#sql(`SELECT * FROM review_requests WHERE project_id = ? ${queueOrder}`, filter.projectId)
@@ -3460,16 +3406,16 @@ export class OrganizationStore extends DurableObject<Env> {
   async shareDraft(actor: string, documentId: string) {
     const d = this.#one<{ id: string; project_id: string; scope: string; owner_user_id: string | null; kind: string }>("SELECT * FROM documents WHERE id = ?", documentId);
     if (!d || d.kind !== "draft" || d.scope !== "user" || d.owner_user_id !== actor) return NOT_FOUND;
-    const a = this.#requireProject(actor, d.project_id, "draft.share");
+    const a = this.#s.requireProject(actor, d.project_id, "draft.share");
     if (!a) return NOT_FOUND;
     if (a === "denied") return DENIED;
     const v = this.#one<{ id: string; derived_from: string }>("SELECT id, derived_from FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", documentId)!;
-    if (!this.#canRead(actor, v.id)) return NOT_FOUND;
-    const scopes = (JSON.parse(v.derived_from) as string[]).map((p) => this.#scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p) as never));
+    if (!this.#s.canRead(actor, v.id)) return NOT_FOUND;
+    const scopes = (JSON.parse(v.derived_from) as string[]).map((p) => this.#s.scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p) as never));
     const target = promotionScope(scopes);
     if (!target || target.kind === "user") return fail(409, "its sources span more than one site or include personal material; it stays personal");
     this.#sql("UPDATE documents SET scope = ?, site_id = ?, owner_user_id = NULL, shared_at = ? WHERE id = ?", target.kind, target.kind === "site" ? target.siteId : null, Date.now(), documentId);
-    this.#audit(actor, "draft.share", d.project_id, documentId, { scope: target });
+    this.#s.audit(actor, "draft.share", d.project_id, documentId, { scope: target });
     return { ok: true as const, scope: target };
   }
 
@@ -3485,12 +3431,12 @@ export class OrganizationStore extends DurableObject<Env> {
     const rows = (where: string, ...args: SqlStorageValue[]) => this.#sql<{ id: string; case_id: string; project_id: string; user_id: string; status: string }>(
       `SELECT id, case_id, project_id, user_id, status FROM conversations ${where}`, ...args);
     if (projectId) {
-      const a = this.#requireProject(actor, projectId, "usage.read");
+      const a = this.#s.requireProject(actor, projectId, "usage.read");
       if (!a) return NOT_FOUND;
       if (a === "denied") return { ok: true as const, attributed: false, conversations: rows("WHERE project_id = ? AND user_id = ?", projectId, actor) };
       return { ok: true as const, attributed: true, conversations: rows("WHERE project_id = ?", projectId) };
     }
-    if (!this.#orgAllows(actor, "org.usage")) return DENIED;
+    if (!this.#s.orgAllows(actor, "org.usage")) return DENIED;
     return { ok: true as const, attributed: true, conversations: rows("") };
   }
   /** Every conversation's case, for the platform's metadata-only activity inventory (PF-06): identifiers only, no titles or content. */
@@ -3509,8 +3455,8 @@ export class OrganizationStore extends DurableObject<Env> {
     const ownConversation = (id: string) => this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", id)?.user_id === actor;
     const visible = (id: string): boolean => {
       if (/^c-[0-9a-f-]{36}$/.test(id)) return ownConversation(id);
-      if (/^v-[0-9a-f-]{36}$/.test(id)) return !!this.#canRead(actor, id);
-      if (/^d-[0-9a-f-]{36}$/.test(id)) return this.#sql<{ id: string }>("SELECT id FROM versions WHERE document_id = ?", id).some((v) => !!this.#canRead(actor, v.id));
+      if (/^v-[0-9a-f-]{36}$/.test(id)) return !!this.#s.canRead(actor, id);
+      if (/^d-[0-9a-f-]{36}$/.test(id)) return this.#sql<{ id: string }>("SELECT id FROM versions WHERE document_id = ?", id).some((v) => !!this.#s.canRead(actor, v.id));
       return true;
     };
     const target = typeof e.target === "string" && !visible(e.target) ? null : e.target ?? null;
@@ -3539,13 +3485,13 @@ export class OrganizationStore extends DurableObject<Env> {
   /** Project audit for permitted project roles; organization audit for organization admins is metadata (actions, ids), not content. */
   async auditLog(actor: string, projectId?: string) {
     if (projectId) {
-      const a = this.#requireProject(actor, projectId, "audit.read");
+      const a = this.#s.requireProject(actor, projectId, "audit.read");
       if (!a) return NOT_FOUND;
       if (a === "denied") return DENIED;
       return { ok: true as const, events: this.#sql("SELECT at, actor, action, target, detail FROM audit WHERE project_id = ? ORDER BY id DESC LIMIT 200", projectId)
         .map((e) => ({ at: e.at, actor: e.actor, action: e.action, ...this.#eventView(actor, e, true) })) };
     }
-    if (!this.#orgAllows(actor, "org.audit")) return DENIED;
+    if (!this.#s.orgAllows(actor, "org.audit")) return DENIED;
     return { ok: true as const, events: this.#sql("SELECT at, actor, action, project_id, target FROM audit ORDER BY id DESC LIMIT 200")
       .map((e) => ({ at: e.at, actor: e.actor, action: e.action, project_id: e.project_id, target: this.#eventView(actor, e, false).target })) };
   }
@@ -3565,15 +3511,15 @@ export class OrganizationStore extends DurableObject<Env> {
    * No R2 bytes are included. There is no privileged export of other members' material.
    */
   async exportRecords(actor: string) {
-    if (this.#orgRole(actor) !== "owner") return DENIED;
+    if (this.#s.orgRole(actor) !== "owner") return DENIED;
     const pick = (row: Row, fields: readonly string[]) => Object.fromEntries(fields.map((f) => [f, row[f] ?? null]));
     const all = (table: string, fields: readonly string[]) => this.#sql(`SELECT * FROM ${table}`).map((r) => pick(r, fields));
-    const readable = this.#sql<{ id: string }>("SELECT id FROM versions").map((v) => this.#canRead(actor, v.id)).filter((r): r is { doc: Row; version: Row } => !!r);
+    const readable = this.#sql<{ id: string }>("SELECT id FROM versions").map((v) => this.#s.canRead(actor, v.id)).filter((r): r is { doc: Row; version: Row } => !!r);
     const docIds = new Set(readable.map((r) => r.doc.id as string));
     const own = this.#sql("SELECT * FROM conversations WHERE user_id = ? AND status != 'deleted'", actor);
     const ownIds = new Set(own.map((c) => c.id as string));
-    const mayDetail = (projectId: unknown) => projectId === null ? this.#orgAllows(actor, "org.members")
-      : (() => { const a = this.#requireProject(actor, String(projectId), "audit.read"); return !!a && a !== "denied"; })();
+    const mayDetail = (projectId: unknown) => projectId === null ? this.#s.orgAllows(actor, "org.members")
+      : (() => { const a = this.#s.requireProject(actor, String(projectId), "audit.read"); return !!a && a !== "denied"; })();
     const tables = {
       org: all("org", ["id", "name", "created_at"]),
       members: all("members", ["user_id", "email", "name", "org_role", "status", "joined_at"]),
@@ -3590,14 +3536,14 @@ export class OrganizationStore extends DurableObject<Env> {
           run_id: linked ? v.run_id ?? null : null, conversation_id: linked ? v.conversation_id : null, meta: this.#metaFor(actor, v) };
       }),
       conversations: own.map((c) => pick(c, ["id", "project_id", "user_id", "case_id", "title", "status", "status_reason", "created_at", "updated_at"])),
-      conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string) && !!this.#canRead(actor, s.version_id as string))
+      conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string) && !!this.#s.canRead(actor, s.version_id as string))
         .map((s) => pick(s, ["conversation_id", "version_id", "name", "role"])),
       reviews: this.#sql("SELECT * FROM reviews").filter((r) => readable.some((x) => x.version.id === r.version_id)).map((r) => pick(r, ["version_id", "user_id", "at", "note"])),
       review_requests: this.#sql("SELECT * FROM review_requests").filter((r) => readable.some((x) => x.version.id === r.version_id))
         .map((r) => pick(r, ["id", "project_id", "version_id", "sha256", "requested_by", "scope", "status", "created_at", "decided_by", "decided_at", "decision_note"])),
       audit: this.#sql("SELECT * FROM audit ORDER BY id").map((e) => ({ ...pick(e, ["id", "at", "actor", "action", "project_id"]), ...this.#eventView(actor, e, mayDetail(e.project_id)) }))
     };
-    this.#audit(actor, "org.export", null, null, { boundary: "organization structure; content limited to what the exporting owner can read", documents: tables.documents.length, conversations: tables.conversations.length });
+    this.#s.audit(actor, "org.export", null, null, { boundary: "organization structure; content limited to what the exporting owner can read", documents: tables.documents.length, conversations: tables.conversations.length });
     return { ok: true as const, schema: SCHEMA_VERSION, boundary: "content-bearing records and audit fields are limited to what the exporting owner can reach through the ordinary APIs now; usage is derived from the case ledgers (see usage)", tables };
   }
   /** The schema version stored with this organization's data (PF-11 compatibility check; metadata only). */
