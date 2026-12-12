@@ -3122,6 +3122,10 @@ await test("released capabilities (2026-12-12): record tools, automatic organiza
   assert.equal(A.workspaceProfile({ ...prod, MIRA_THINK_MODEL: A.SOL_MODEL }).requestUsd, 2, "with Production's own per-request reservation");
   // Kept on company-test only: audio (ADR-86 authorization), the failed-turn diagnostic, the specialist (F6), RAG (ADR-88) and the test spending rules.
   assert.equal(audioProblem(testEnv), null); assert.match(audioProblem(prod), /not enabled in this environment/);
+  { const { uploadRecording } = await import("../src/product/http/uploads.ts");
+    let touched = false; const org = new Proxy({}, { get: () => () => { touched = true; return { ok: true }; } });
+    const r = await uploadRecording(new Request("https://x/", { method: "PUT", body: "x", headers: { "content-length": "1" } }), { ...prod, MIRA_FILES: org }, new URL("https://x/?name=call.m4a"), org, "o", "u", "p", null);
+    assert.equal(r.status, 409, "Production refuses a recording upload"); assert.match((await r.json()).error, /not enabled/); assert.equal(touched, false, "before storing or registering anything"); }
   assert.equal(A.turnDiagnostics(testEnv), true); assert.equal(A.turnDiagnostics(prod), false);
   assert.equal(A.specialistEnabled(prod), false); assert.equal(knowledgeSearchEnabled(prod), false);
   assert.equal(conversationLimitsRemoved(prod), false); assert.equal(unknownSpendAdmits(prod), false);

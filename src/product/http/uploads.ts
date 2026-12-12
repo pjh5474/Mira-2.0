@@ -2,6 +2,7 @@
 import { type DocumentMeta } from "../organization";
 import { indexVersion } from "../knowledge-search";
 import { AUDIO_NAME } from "../../runtime/transcript";
+import { audioEnabled } from "../../runtime/think-accounting";
 import { json, out, ID, MAX_UPLOAD, FILE_NAME, effectiveDate } from "./shared";
 
 /**
@@ -38,6 +39,8 @@ export async function store(req: Request, env: Env, url: URL, org: DurableObject
 export async function uploadRecording(req: Request, env: Env, url: URL, org: DurableObjectStub<import("../organization").OrganizationStore>, orgId: string, userId: string, projectId: string,
   originConversationId: string | null) {
   const q = url.searchParams;
+  // ADR-86: recordings are accepted only where audio is enabled (company TEST); elsewhere nothing is stored.
+  if (!audioEnabled(env)) return json({ error: "audio recordings are not enabled in this environment" }, 409);
   if (!AUDIO_NAME.test(q.get("name") ?? "")) return json({ error: "a recording (mp3, m4a, wav, ogg, webm or flac) is required" }, 400);
   const access = originConversationId ? "private" as const : q.get("access") === "site" ? "site" as const : q.get("access") === "project" ? "project" as const : "private" as const;
   const accessSite = q.get("accessSite"), siteIds = q.getAll("site").filter((x) => ID.site.test(x));
