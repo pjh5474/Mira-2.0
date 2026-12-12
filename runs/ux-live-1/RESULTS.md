@@ -15,7 +15,7 @@ Gallery: [`gallery.html`](gallery.html) (screens by feature, annotated; `shots/*
 | PM 보내고 확정 → 게시 (site 01, applicability) | One step; PM badge cleared immediately. |
 | CRA sees answer | Confirmed and published answer shown. **Gap found:** the asker got no badge for a new answer → fixed (badge counts unread answers on my questions); verified live after deploy. |
 | Think finds the published answer in a later conversation | Yes, and reasoned well (flagged the 1-day vs 2-day discrepancy in the call notes, did not over-apply the Q&A). **Defects found:** published date given as 12-11 (UTC) and "no answerer linked" (member without a name) → fixed; re-asked after deploy: "jonghyun.park@… 2026-12-12 답변, 같은 날 게시". |
-| Workbook and CSV downloads (PM, CRA) | 200, Korean filenames, BOM CSVs, 8 sheets. CRA's Q&A sheet omits a thread they do not participate in (correct). Rendered in Excel (`shots/x0*`). **Fixed:** export time was UTC ISO → "YYYY-MM-DD HH:MM (KST)"; an action with a plain-date stated due had an empty 기한 → falls back; site column too narrow. No overdue action exists in the data, so the overdue highlight was not exercised live (covered by the product test). |
+| Workbook and CSV downloads (PM, CRA) | 200, Korean filenames, BOM CSVs, 8 sheets. CRA's Q&A sheet omits a thread they do not participate in (correct). Rendered in Excel (`shots/x0*`). **Fixed:** cells top-aligned; export time was UTC ISO → "YYYY-MM-DD HH:MM (KST)"; an action with a plain-date stated due had an empty 기한 → falls back; site column too narrow. No overdue action exists in the data, so the overdue highlight was not exercised live (covered by the product test). |
 | Protocol Deviation Report from the approved deviation issue | "일탈 보고서 초안" → Think (no Hanbit form or IRB rule found, said so; refused to apply Marlow IRB rules, a 2036 SOP or the Q&A's minor/quarterly answer) → proposal → Writer → 2-page DOCX "검토용 초안 — 제출 금지": every unverified field "확인 필요", sponsor and IRB channels separated, CAPA only as proposals, PI signature reserved; it also flagged the synthetic data's SYN-101/"서울 가상병원" inconsistency. **Defects found:** the proposal card showed "제안 실행 불가" while the turn was still finishing → new `preparing` state; the reply told the user to approve "in Studio" → points at the 문서 작성 제안 card. |
 
 ## Other UX findings
@@ -29,4 +29,11 @@ Think $0.148 (Q&A check) + $0.178 (deviation report) + $0.008 (re-check); Writer
 
 ## Tests and deploy
 
-Product 90/90, think-rt workspace 45/45, browser check 315/315, backend and app type checks. Commit `eb70b3d`, deployed to company-test **`18782010`** (product-pilot `pilot-2026-12`, unchanged settings). Production unchanged.
+Product 90/90, think-rt workspace 45/45, browser check 315/315, backend and app type checks. Commits `eb70b3d` (fixes) and the workbook top-alignment follow-up; company-test **`2075d881`** (product-pilot `pilot-2026-12`, unchanged settings). Production unchanged.
+
+## Notes for the owner
+
+- The `preparing` proposal state is deployed and reaches the UI (the product view passes the studio state through) but was not exercised live.
+- Think now receives a member's email as the Q&A answerer when the member has no display name (organization-internal; say if you prefer a role label instead).
+- Left in place on company-test: the second account as CRA on KST-204 at site 01; one test Q&A thread answered but not confirmed (the overview's 확정 대기 2).
+- Both browser sessions were closed and their temporary profiles deleted.
