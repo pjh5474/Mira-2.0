@@ -12,6 +12,10 @@ import { start } from "./harness.mjs";
 import { modeVars } from "../lib/mode-vars.mjs";
 
 const mode = { workspace: true, model: "openai/gpt-6-luna", byokAlias: "default", experimentId: "rt", capUsd: 0.30 };
+// Product conversations run on Sol in company-test and Production (owner, 2026-12-12): the knowledge-search test, whose seven searches fill a
+// large input, runs on Sol's input share. (The money-ceiling tests stay on Luna: the fake Sol stream reports no usage, so a settled Sol run
+// keeps its $2.00 reservation, as unknown spend should, and a $4.00 case admits only two requests in the harness.)
+const SOL_MODE = { workspace: true, model: "openai/gpt-6.2-sol", byokAlias: "default", experimentId: "rt", capUsd: 4.00 };
 const tenant = { orgId: "o-1", projectId: "p-1", userId: "u-1", conversationId: "c-1", inputPrefix: "org/o-1/d/" };
 const docx = Buffer.from("PK\u0003\u0004 synthetic binary template, not readable as text").toString("base64");
 const v = (n) => `v-00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -110,7 +114,7 @@ test("Knowledge RAG: existing discovery yields only approved registry metadata a
   const folder = folderOf(scope.orgId);
   const planKey = `${folder}/${DOCS.plan.versionId}-${createHash("sha256").update(DOCS.plan.text).digest("hex")}.md`;
   // Another organization's folder (dropped by the adapter) and a digest the registry does not hold (dropped by the registry).
-  const vars = { ...VARS, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST",
+  const vars = { ...VARS, ...modeVars("think", SOL_MODE), MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST",
     TEST_KNOWLEDGE_KEYS: JSON.stringify([planKey, planKey, `${folderOf("o-other")}/${DOCS.notes.versionId}-${createHash("sha256").update(DOCS.notes.text ?? "").digest("hex")}.md`,
       `${folder}/${DOCS.notes.versionId}-${"f".repeat(64)}.md`]),
     // 2026-12-11: the accepted version's chunk is returned as a passage with its page hint; rejected candidates' text never is.
