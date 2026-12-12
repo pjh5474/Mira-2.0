@@ -25,19 +25,22 @@ const itemClass = (active: boolean, collapsed: boolean) => cn(
   collapsed && "justify-center px-0"
 );
 
-function Item({ to, icon: Icon, label, collapsed, badge, end }: {
-  to: string; icon: typeof Home; label: string; collapsed: boolean; badge?: ReactNode; end?: boolean
+function Item({ to, icon: Icon, label, collapsed, badge, end, badgeTo, badgeTitle }: {
+  to: string; icon: typeof Home; label: string; collapsed: boolean; badge?: ReactNode; end?: boolean; badgeTo?: { pathname: string; hash: string }; badgeTitle?: string
 }) {
   const body = (active: boolean) => (
     <>
       <Icon aria-hidden className="size-4 shrink-0" />
       {collapsed ? <span className="sr-only">{label}</span> : <span className="truncate">{label}</span>}
-      {!collapsed && badge ? <span className="ml-auto">{badge}</span> : null}
+      {!collapsed && badge && !badgeTo ? <span className="ml-auto">{badge}</span> : null}
       {active ? <span className="sr-only">(현재 화면)</span> : null}
     </>
   );
   const link = <NavLink to={to} end={end} className={({ isActive }) => itemClass(isActive, collapsed)}>{({ isActive }) => body(isActive)}</NavLink>;
-  if (!collapsed) return link;
+  // A badge with its own destination is a sibling link over the row (a link inside a link is not valid).
+  if (!collapsed) return badgeTo && badge ? (
+    <div className="relative">{link}<Link to={badgeTo} title={badgeTitle} className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">{badge}</Link></div>
+  ) : link;
   return (
     <Tooltip>
       <TooltipTrigger render={link} />
@@ -159,6 +162,7 @@ function SidebarBody({ collapsed, onToggle, onClose }: { collapsed: boolean; onT
       <nav aria-label="주 탐색" className={cn("min-h-0 flex-1 overflow-y-auto px-2 pb-3", collapsed && "px-1.5")}>
         <div className="space-y-0.5">
           <Item to="/" end icon={Home} label="내 업무" collapsed={collapsed}
+            badgeTo={work.data?.questions?.some((t) => t.me?.pending || (t.me?.role === "asker" && (t.me?.unread ?? 0) > 0)) ? { pathname: "/", hash: "home-my-questions" } : undefined} badgeTitle="답변할 질문과 새 답변 보기"
             badge={workCount ? <span className="rounded-sm bg-status-danger px-1.5 text-xs font-medium text-white" aria-label={`내 차례·새 답변·기한 지남 ${workCount}건`}>{workCount}</span> : undefined} />
           <Item to="/conversations" end icon={MessagesSquare} label="내 대화" collapsed={collapsed} />
           <Item to="/reviews" end icon={ClipboardCheck} label="검토 요청" collapsed={collapsed}

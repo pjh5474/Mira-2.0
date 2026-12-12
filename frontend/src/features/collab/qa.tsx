@@ -171,6 +171,8 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
   };
   // A member without a display name is shown by email (the project's team list), never as an anonymous "member".
   const who = (userId: string | null | undefined, name: string | null) => name ?? team.find((x) => x.user_id === userId)?.email ?? "구성원";
+  const visibilityNow = t.visibility === "participants" ? `지금은 참여자(${participants.map((p) => who(p.userId, p.name)).join(", ")})만 봅니다`
+    : t.visibility === "site" ? `지금은 기관 ${t.site?.label ?? ""}에 게시되어 있습니다` : "지금은 프로젝트 전체에 게시되어 있습니다";
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <div className="space-y-1">
@@ -180,7 +182,7 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
           {t.category ? <span className="rounded bg-muted px-1.5 text-xs">{CATEGORY_LABEL[t.category] ?? t.category}</span> : null}
         </div>
         <p className="text-xs text-muted-foreground">
-          {t.visibility === "participants" ? "참여자만 봄" : t.visibility === "site" ? `기관 ${t.site?.label ?? ""} 게시` : "프로젝트 게시"} · 참여: {participants.map((p) => `${who(p.userId, p.name)}${p.pending ? "(차례)" : ""}`).join(", ")}
+          {t.visibility === "participants" ? "공개 범위: 참여자만" : t.visibility === "site" ? `공개 범위: 기관 ${t.site?.label ?? ""} 게시` : "공개 범위: 프로젝트 전체 게시"} · 참여: {participants.map((p) => `${who(p.userId, p.name)}${p.pending ? "(차례)" : ""}`).join(", ")}
           {t.sites.length ? ` · 관련 기관 ${t.sites.map((s) => s.label).join(", ")}` : ""}
         </p>
         {t.confirmation ? <Notice tone="success">확정: {CONFIRMATION[t.confirmation] ?? t.confirmation}{t.authority ? ` · 권한 ${t.authority}` : ""} · {t.confirmedBy ?? ""} {t.confirmedAt ? dateTime(t.confirmedAt) : ""}{t.applicability ? ` · 적용: ${t.applicability}` : ""}
@@ -194,6 +196,7 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
           <Input className="h-8 w-56" value={authority} onChange={(e) => setAuthority(e.target.value)} placeholder="답변 권한 (예: PM, Medical Monitor, Sponsor)" />
           <Button size="xs" onClick={() => m.mutate({ path: `qa/${id}/confirm`, json: { postId: confirming, authority } }, { onSuccess: () => setConfirming(null) })}>확정</Button>
           <Button size="xs" variant="ghost" onClick={() => setConfirming(null)}>취소</Button>
+          <span className="basis-full text-xs text-muted-foreground">{visibilityNow}. 확정해도 보는 사람은 바뀌지 않습니다. 다른 구성원과 Mira가 찾아 쓰게 하려면 확정 후 게시하세요.</span>
         </div>
       ) : null}
       {t.status !== "superseded" && t.status !== "published" ? (
@@ -221,7 +224,11 @@ export function Thread({ id, projectId, team, sites }: { id: string; projectId: 
           </select>
           <Input className="h-7 w-64 text-xs" value={pub.applicability} onChange={(e) => setPub((x) => ({ ...x, applicability: e.target.value }))} placeholder="적용 범위 (예: Protocol v2.0 기준)" />
           <Button size="xs" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ path: `qa/${id}/publish`, json: pub })}>게시</Button>
-          <span className="text-muted-foreground">게시 후 Mira가 다른 대화에서 찾아 쓸 수 있습니다(현재 적용 여부는 매번 확인).</span>
+          <span className="basis-full text-muted-foreground">
+            {pub.scope === "site" ? `게시하면 기관 ${(() => { const x = sites.find((s) => s.id === pub.siteId); return x ? `${x.site_number} ${x.institution_name}` : ""; })()}을 볼 수 있는 구성원(기관별 제한 프로젝트에서는 그 기관에 배정된 구성원과 PM)과, 그들의 대화에서 Mira가 봅니다.`
+              : "게시하면 이 프로젝트의 모든 구성원과, 그들의 대화에서 Mira가 봅니다."} 참여자는 계속 봅니다. 게시 범위와 적용 범위는 게시 후 바꿀 수 없고, 바꾸려면 새 Q&A로 대체합니다.
+            {t.sites.length ? ` 이 질문의 관련 기관: ${t.sites.map((s) => s.label).join(", ")}.` : ""} Mira는 쓸 때마다 현재 적용 여부를 확인합니다.
+          </span>
         </div>
       ) : null}
       {m.isError ? <ErrorMessage error={m.error} /> : null}

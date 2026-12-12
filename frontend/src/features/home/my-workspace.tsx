@@ -9,9 +9,9 @@
 //     request on that version was approved.
 // One row per exact version. E1: running or blocked document production is not gathered here (it stays in its conversation); no
 // conversation detail is opened, so opening this page publishes nothing and changes nothing.
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useQueries } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ArrowRight, BookOpen, ScrollText, Settings, Wallet } from "lucide-react";
 import type { Presented } from "@/lib/presentation";
 import { ROLE, TERMS, dateTime, reviewStatus, shortDate } from "@/lib/presentation";
@@ -216,30 +216,44 @@ function WorkRow({ r, multi, extra }: { r: MyWorkItem; multi: boolean; extra?: R
     </li>
   );
 }
+/**
+ * Q&A waiting on me (owner, 2026-12-12): exactly the threads the 내 업무 badge counts come first (a question for me to answer, a new answer
+ * to my own question), then other threads with new posts. The badge links here (/#home-my-questions).
+ */
+function MyQuestions({ multi }: { multi: boolean }) {
+  const q = useMyWork();
+  const location = useLocation();
+  useEffect(() => { if (location.hash === "#home-my-questions") document.getElementById("home-my-questions")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [location.hash, q.data]);
+  const questions = q.data?.questions ?? [];
+  if (!questions.length) return null;
+  const kind = (t: (typeof questions)[number]) => t.me?.pending ? 0 : t.me?.role === "asker" && (t.me?.unread ?? 0) > 0 ? 1 : 2;
+  const sorted = [...questions].sort((a, b) => kind(a) - kind(b));
+  const n = [0, 1, 2].map((k) => questions.filter((t) => kind(t) === k).length);
+  const LABEL: Presented[] = [{ label: "답변 필요", tone: "danger" }, { label: "새 답변", tone: "info" }, { label: "새 글", tone: "neutral" }];
+  return (
+    <Section id="home-my-questions" title="Q&A" action={<span className="text-xs text-muted-foreground">답변 필요 {n[0]} · 내 질문에 새 답변 {n[1]}{n[2] ? ` · 새 글 ${n[2]}` : ""}</span>}>
+      <ul className="divide-y">{sorted.map((t) => (
+        <li key={t.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
+          <StatusBadge value={kind(t) === 2 ? { label: `새 글 ${t.me?.unread ?? 0}`, tone: "neutral" } : LABEL[kind(t)]!} />
+          <Link className="font-medium hover:underline" to={`/p/${t.projectId}/qa?thread=${t.id}`}>{t.title}</Link>
+          <span className="text-xs text-muted-foreground">{QA_STATUS[t.status]?.label ?? t.status}{multi && t.project?.name ? ` · ${t.project.name}` : ""}</span>
+        </li>
+      ))}</ul>
+    </Section>
+  );
+}
 /** 내 조치: records the CRA linked to me (never matched by name), records without an owner link at my sites, and my pending proposals. */
 function MyActions({ multi }: { multi: boolean }) {
   const q = useMyWork();
   if (q.isError) return <Section id="home-my-actions" title="내 조치"><ErrorMessage error={q.error} /></Section>;
   if (!q.data) return <Section id="home-my-actions" title="내 조치"><Loading /></Section>;
-  const { mine, unlinked, proposals, asOf, truncated, questions = [] } = q.data;
+  const { mine, unlinked, proposals, asOf, truncated } = q.data;
   const counts = { overdue: mine.filter((r) => r.when === "overdue").length, soon: mine.filter((r) => r.when === "soon").length };
   return (
     <Section id="home-my-actions" title="내 조치" action={<span className="text-xs text-muted-foreground">기준일 {asOf}{counts.overdue ? ` · 기한 지남 ${counts.overdue}` : ""}{counts.soon ? ` · 7일 이내 ${counts.soon}` : ""}</span>}>
       {!mine.length ? <p className="text-sm text-muted-foreground">나에게 연결된 진행 중 조치·이슈·마일스톤이 없습니다. 담당자 연결은 기록에서 CRA가 합니다.</p> : (
         <ul className="divide-y">{mine.map((r) => <WorkRow key={r.id} r={r} multi={multi} extra={<StatusBadge value={WHEN[r.when ?? "undated"]!} />} />)}</ul>
       )}
-      {questions.length ? (
-        <div className="mt-3">
-          <h3 className="text-xs font-semibold text-muted-foreground">Q&A · 내 차례 {questions.filter((t) => t.me?.pending).length} · 새 글 {questions.filter((t) => !t.me?.pending && (t.me?.unread ?? 0) > 0).length}</h3>
-          <ul className="divide-y">{questions.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-baseline gap-x-2 py-1.5 text-sm">
-              <StatusBadge value={t.me?.pending ? { label: "내 차례", tone: "danger" } : { label: `새 글 ${t.me?.unread ?? 0}`, tone: "info" }} />
-              <Link className="font-medium hover:underline" to={`/p/${t.projectId}/qa?thread=${t.id}`}>{t.title}</Link>
-              <span className="text-xs text-muted-foreground">{QA_STATUS[t.status]?.label ?? t.status}{multi && t.project?.name ? ` · ${t.project.name}` : ""}</span>
-            </li>
-          ))}</ul>
-        </div>
-      ) : null}
       {proposals.length ? (
         <div className="mt-3">
           <h3 className="text-xs font-semibold text-muted-foreground">내 승인 대기 제안 {proposals.length}</h3>
@@ -290,6 +304,7 @@ export function MyWorkspace() {
                   <p>조직 관리 권한(구성원, 사용량, 감사 기록, 회사 지식)은 프로젝트 자료를 볼 수 있는 권한이 아닙니다. 프로젝트의 문서, 초안, 검토와 Mira 대화는 프로젝트 구성원으로 추가된 경우에만 사용할 수 있습니다.</p>
                 </Notice>
               )}
+              {ws.projects.length ? <MyQuestions multi={ws.projects.length > 1} /> : null}
               {ws.projects.length ? <MyActions multi={ws.projects.length > 1} /> : null}
               {coordinated.length ? <ProjectReviewWork projects={coordinated} /> : null}
               {ws.projects.length ? (
