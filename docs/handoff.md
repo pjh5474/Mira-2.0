@@ -2,6 +2,72 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-12, night): housekeeping done, weekend refactoring complete and on company-test `d0a3d4bc`; shared clinical writing skills next
+
+**1. Housekeeping (done).**
+- The real-derived `runs/company-knowledge/controlled-document-register.draft.md` is removed from the current trees of `main` (`cc36f98`), `slice-2` (`51f92b1`) and `ui-ux` (`e200646`), all fast-forward pushes. It was already untracked and git-ignored on `develop`, and it is absent from both `cursor/*` branches. The local copy is kept.
+- The sim-kestrel template codes that matched real company template codes are renamed on `develop` (`d2a483d`): MVR, Deviation Log and Follow-up Letter become `T_KS_014_02_01/02/04`. The CAPA family becomes `T_019_04_*`, because the CAPA code (`_02`) also matched the real draft, which the earlier note missed. The new codes have the same length.
+  - DOCX and XLSX entries are byte-identical apart from the codes.
+  - The four procedure PDFs that cite the codes were reprinted with identical page text and page counts.
+  - The retrieval manifest, key and fixture hashes are updated. The retrieval corpus check passes (verify 34/34), and the metadata arm is unchanged. The think-rt test that loads the fixtures passes.
+- **Remaining exposure (owner decision, untouched):**
+  - completed run records under `runs/` (about 170 files, including PDFs and DOCX) and their evidence hashes keep the old codes;
+  - the fixtures on `main`, `slice-2` and `ui-ux` still carry them (`main` picks up the rename at the next release merge);
+  - Git history and tags `v2.0.0-pilot.0`–`pilot.4`.
+  - The fixture SOP file names (`HCR_SOP_002_PMG_V3.0` and similar) mirror the structure and versions of real SOP codes with a different prefix. Not changed.
+- **Stale index:** any company-test Knowledge index built from the sim-kestrel corpus still holds the old file names and hashes. Re-ingest before the next retrieval run.
+
+**2. Weekend refactoring (complete; behavior-preserving).** Baseline `5f859b9`. Commits: OrganizationStore and Product API (earlier), Studio API `d251e41` + `6ba4c31`, Project Agent `2efabd6`, Document Agent `2cfbe2f`.
+
+| Entry point | Before | After |
+| --- | ---: | ---: |
+| `src/product/organization.ts` (OrganizationStore) | 3,619 | 729 |
+| `src/product/api.ts` (Product API) | 1,107 | 511 |
+| `src/studio/api.ts` (Studio API) | 1,296 | 124 |
+| `src/agents/project-agent.ts` | 2,053 | 1,853 |
+| `src/agents/document-agent.ts` | 1,774 | 1,401 |
+| **Total affected production code** (entry points; after: plus 34 extracted modules, 5,894 lines) | **9,849** | **10,512** |
+
+The +663 lines are imports, delegators, module headers and the route context.
+
+- **Modules and dependencies.** Each entry point imports its modules and the modules do not import their entry point, with two exceptions:
+  - `org/*` modules import types from `organization.ts`, and `org/activity.ts` imports `SCHEMA_VERSION` (used inside a function, so the cycle is harmless);
+  - `product/http/starts.ts` imports `noteSnapshotText` through `organization.ts`'s re-export.
+
+  The modules:
+  - `org/` (14 files, 3,286 lines): `context` (SQL, audit, membership), `common`, and one module per feature (`notes`, `qa`, `records`, `recordings`, `enrichment`, `monitoring`, `timeline`, `documents`, `conversations`, `drafts`, `activity`, `home`).
+  - `product/http/` (5 files, 662 lines): shared HTTP, usage, uploads, starts, conversation.
+  - Studio:
+    - `studio/http.ts`, `run-start.ts` and `review-support.ts`;
+    - `studio/routes/` (7 files, 812 lines): `context`, `files`, `think`, `writer`, `judge`, `revision`, `runs`. `handleStudio` keeps parsing, case resolution, the case view and the utility start, and calls the groups in the original order.
+  - Project Agent:
+    - `agents/project-agent-instructions.ts` (prompts and notices, verbatim);
+    - `agents/document-discovery.ts` (`findDocuments`/`openDocument`).
+  - Document Agent: `agents/original-reader.ts` (the `reader-<runId>` and `evidence-<uuid>` role: turn selections, preflight, excerpts, stop).
+- **Wrappers and adapters introduced.** All of them exist for `#private` access, or to keep the RPC and type surface identical. None adds behavior.
+  - Delegators:
+    - OrganizationStore's one-line delegators, which reach the class's public methods through `self` in `org/context`;
+    - the six DocumentAgent RPC delegators to `OriginalReader`.
+  - Adapters:
+    - the `StudioRoute` context object;
+    - `DiscoveryHost`, a getter adapter over ProjectAgent's booking, SQL and workspace helpers (synchronous where those helpers are; one `as Row` cast);
+    - an otherwise unused type import in `document-agent.ts`, so that the inferred RPC return types print by name.
+  - Re-exports: `limitsOf`, `studioConfig`, `ProductCaseContext`, `AdmittedSettings`, `READER_INSTANCE`, `noteSnapshotText`.
+- **Intentionally unchanged.** None of these has a clean separation that pays for itself.
+  - **ProjectAgent:** `#documentTools` (340 lines, coupled to about 20 private members, so a host interface would be larger than the code it moves), `ask`, model dispatch and invocation, settlement and reconciliation, and the read lanes.
+  - **DocumentAgent:**
+    - `start`/`#step` (the run state machine) and `BudgetGuard`;
+    - template-snapshot management (its constants are shared with run-side seeding);
+    - the echo and operator diagnostics.
+  - `RUN_CONVENTIONS`/`JUDGE_CONVENTIONS`, and all DOs, SDK lifecycle, storage, bindings, schemas, routes and authorization.
+- **Evidence.**
+  - Emitted class declarations of ProjectAgent and DocumentAgent are identical to the baseline (OrganizationStore as before), and moved route sections are verbatim. The multisets of string literals and comment lines are equal, plus the new headers.
+  - Consolidated regression: typecheck, app typecheck and build, product 91/91, think-rt 143/143, utilities, timeline-b 11/11, browser 315/315.
+  - Deployed with `mode.mjs product-pilot` (pilot-2026-12, Sol, cap $15) as company-test **`d0a3d4bc`**. Production unchanged.
+- **Pitfall:** Node's strip-only TypeScript (used by the test shim) rejects parameter properties, and likely enums and namespaces.
+
+**3. Next: shared clinical writing skills** (PD Report, MVR, Follow-up Letter, CAPA). Plan as in the section below.
+
 ## Resume here (2026-12-12, late: weekend refactoring in progress, housekeeping prepared)
 
 Owner brief (accepted the planner/review/export/collaboration work): 1 register housekeeping, 2 weekend refactoring (now), 3 shared clinical writing skills after the refactoring, 4 a small with/without-skill comparison, 5 authenticated UI walkthrough still pending; IRB Watch blocked; Production unchanged. Nothing from this section is deployed (company-test is still `e44a1c8f`); local `develop` is ahead of origin.
@@ -10,7 +76,7 @@ Owner brief (accepted the planner/review/export/collaboration work): 1 register 
 - `develop`: `runs/company-knowledge/controlled-document-register.draft.md` untracked and git-ignored (kept locally), commit `5f859b9`.
 - Local branches `housekeeping/remove-register-main`, `-slice-2`, `-ui-ux` delete it from those tips. Not pushed; `main` is the release branch.
 - Remaining exposure: added in commit `80d225c5` (2026-12-04), contained in tags `v2.0.0-pilot.0` to `pilot.4` and reachable by commit URL until history is rewritten and GitHub purges caches (separate owner approval). 0 forks. No other commit in history carries the real SOP codes (`git log --all -G`).
-- The fictional sim-kestrel set (`evals/company-knowledge/sim-kestrel/`) reuses three template codes that also appear in the real-derived draft (`T_KS_014_02_01`, `_02`, `_04`); codes only, no content. Owner to decide whether to rename them.
+- The fictional sim-kestrel set (`evals/company-knowledge/sim-kestrel/`) reused three template codes that also appear in the real-derived draft (MVR, Deviation Log and Follow-up Letter); codes only, no content. Renamed 2026-12-12 (see the section above).
 
 **2. Refactoring (behavior-preserving; DOs, storage, bindings, schemas, routes and execution boundaries unchanged).**
 - OrganizationStore 3,619 → 729 lines. Feature modules in `src/product/org/`: `context.ts` (shared core: SQL through the migrating `#sql`, audit, membership and read checks; `self` = the store, so module calls to public methods keep the store's own dispatch, which tests patch), `common.ts`, `notes`, `qa`, `records`, `recordings`, `enrichment`, `monitoring`, `timeline` (Timeline + Workbook data), `documents`, `conversations`, `drafts`, `activity`, `home`. The class keeps migrations, membership/projects/sites, `alarm`, request identity and one-line delegators with the original signatures. Verified per step: the emitted class declaration (135 members) is identical to the baseline, every original comment line is preserved exactly once, product 91/91.
