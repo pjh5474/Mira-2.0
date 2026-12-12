@@ -69,6 +69,7 @@ export function productionState(p: { state: string; retryable?: boolean; draft: 
   if (d === "blocked") return { label: TERMS.blocked, tone: "danger", stage: 4, awaitingApproval: false, retry: false, outcome: "blocked", detail };
   if (d === "unavailable") return { label: "작성 결과 없음 — 취소 또는 실패", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "none", detail };
   if (d === "missing_output") return { label: "작성 결과를 확인할 수 없음", tone: "warning", stage: 4, awaitingApproval: false, retry: false, outcome: "missing_output", detail };
+  if (p.state === "preparing") return { label: "제안 정리 중 — 답변이 끝나면 승인할 수 있습니다", tone: "info", stage: 0, awaitingApproval: false, retry: false, detail };
   if (p.state === "unavailable") return { label: "제안 실행 불가", tone: "warning", stage: 0, awaitingApproval: false, retry: false, detail };
   if (p.state === "pending") return { label: "실행 조건 확인 후 승인 필요", tone: "info", stage: 1, awaitingApproval: true, retry: false, detail };
   if (p.state === "not_started" && p.retryable) return { label: "실행되지 않음 — 다시 승인할 수 있음", tone: "warning", stage: 1, awaitingApproval: true, retry: true, detail };

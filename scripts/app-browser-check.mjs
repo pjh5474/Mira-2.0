@@ -1323,7 +1323,7 @@ try {
     check("operations: the project overview shows late report deadlines, overdue actions and Q&A waiting, each linked",
       await until(`(() => { const s = document.querySelector('section[aria-labelledby="ov-operations"]'); return !!s && /보고 기한 지남 1/.test(s.innerText) && /기한 지남 1/.test(s.innerText) && /내 차례 1/.test(s.innerText)
         && !!s.querySelector('a[href$="/monitoring"]') && !!s.querySelector('a[href*="/visits/"]'); })()`));
-    check("operations: the 내 업무 badge counts the PM's pending question", await until(`!!document.querySelector('[aria-label="내 차례·기한 지남 1건"]')`));
+    check("operations: the 내 업무 badge counts the PM's pending question", await until(`!!document.querySelector('[aria-label="내 차례·새 답변·기한 지남 1건"]')`));
     await shot("OPS01-overview-pm");
     check("exports: the overview's workbook link downloads an XLSX and Communications offers its CSV", await js_(`(async () => {
       const a = [...document.querySelectorAll("a[download]")].find((x) => x.textContent.includes("프로젝트 워크북"));

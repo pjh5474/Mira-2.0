@@ -113,6 +113,11 @@ export function readyProposal(state: CaseState, proposal: ProductionProposal) {
     run.task === "clinical-workspace" && run.outcome === "answered" && run.settled && !run.unreconciled && !run.uncertain);
 }
 
+/** The proposing Think turn has not finished yet (no outcome): the proposal is still being prepared, not unusable. */
+export function preparingProposal(state: CaseState, proposal: ProductionProposal) {
+  return state.runs.some((run) => run.runId === proposal.runId && run.role === "think" && run.task === "clinical-workspace" && !run.outcome && !run.settled);
+}
+
 /**
  * The existing result classification, without loading result content: Product Think's status-only path (ADR-67). It reads the run record
  * and the output object's metadata; it never reads or decodes the draft, specialist notes, required-content or conflict reports.

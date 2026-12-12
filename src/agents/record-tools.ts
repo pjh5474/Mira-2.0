@@ -179,7 +179,7 @@ export function recordTools(d: RecordToolDeps): ToolSet {
         if (!r || !r.ok || !("records" in r)) return { error: "records_unavailable", detail: "The records could not be searched." };
         // Every reference is returned qualified (rec-<id>:ev-NNNN), so it can be cited from this conversation without colliding with its own ev- references.
         const q = (id: string) => (ref: string) => (ref.includes(":") ? ref : `${id}:${ref}`);
-        return { records: r.records.map((x) => ({ recordId: x.id, kind: x.kind, revision: x.revision, approvedAt: x.decidedAt ? new Date(x.decidedAt).toISOString().slice(0, 10) : null, approvedBy: x.approvedBy,
+        return { records: r.records.map((x) => ({ recordId: x.id, kind: x.kind, revision: x.revision, approvedAt: x.decidedAt ? new Date(x.decidedAt + 9 * 3600_000).toISOString().slice(0, 10) : null /* Korean calendar day */, approvedBy: x.approvedBy,
           concernsSites: x.sites.map((s) => s.label), ...qualifyContent(x.kind, x.content, q(x.id)),
           ...(x.kind === "contact_log" ? { items: ((qualifyContent(x.kind, x.content, q(x.id)).items ?? []) as Record<string, unknown>[]).map((it, index) => ({ index, ...it,
             trackedBy: x.links?.items.find((l) => l.item === index)?.records ?? [] })) } : {}),

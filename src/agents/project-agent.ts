@@ -42,7 +42,7 @@ const taskOf = (row?: Row): ThinkTask | undefined => row && JSON.parse(row.confi
 const isDocumentTask = (row?: Row) => taskOf(row) === "timeline" || taskOf(row) === "workspace";
 /** What the creating turn sees for its own saved proposal: approval and production remain owner actions after the turn settles. */
 const PENDING_PROPOSAL = { state: "awaiting_owner_review",
-  detail: "The proposal is saved. The owner can review and approve it in Studio after this turn ends. No draft exists yet and production does not start in this turn." } as const;
+  detail: "The proposal is saved. The user can review and approve it on the document production card below this reply after this turn ends (call it the 문서 작성 제안; never name Studio). No draft exists yet and production does not start in this turn." } as const;
 
 const WORKSPACE_INSTRUCTIONS = [
   "You are Mira for one synthetic clinical study. Answer the user's request in their language. Select and activate relevant clinical Skills.",

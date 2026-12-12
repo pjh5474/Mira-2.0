@@ -160,7 +160,7 @@ function Operations({ projectId, base }: { projectId: string; base: string }) {
   const counts = (sum.data?.counts ?? []).filter((c) => c.kind === "action" || c.kind === "issue");
   const total = (k: "open" | "overdue", kind?: string) => counts.filter((c) => !kind || c.kind === kind).reduce((n, c) => n + c[k], 0);
   const threads = qa.data?.pages.flatMap((p) => p.threads) ?? [];
-  const waiting = threads.filter((t) => t.status === "open" || t.status === "answered").length;
+  const waiting = threads.filter((t) => t.status === "open").length, toConfirm = threads.filter((t) => t.status === "answered").length;
   const unpublished = threads.filter((t) => t.status === "confirmed").length;
   const mine = threads.filter((t) => t.me?.pending).length;
   const part = (xs: (string | false)[]) => xs.filter(Boolean).join(" · ") || undefined;
@@ -172,7 +172,7 @@ function Operations({ projectId, base }: { projectId: string; base: string }) {
         <Destination to={`${base}/issues`} icon={ListChecks} label="이슈·조치" detail={sum.data ? part([
           `진행 중 조치 ${total("open", "action")}`, total("overdue", "action") > 0 && `기한 지남 ${total("overdue", "action")}`, `진행 중 이슈 ${total("open", "issue")}`]) : undefined} />
         <Destination to={`${base}/qa`} icon={MessageCircleQuestion} label="Q&A" detail={qa.data ? part([
-          mine > 0 && `내 차례 ${mine}`, `답변 대기 ${waiting}`, unpublished > 0 && `확정·게시 전 ${unpublished}`]) : undefined} />
+          mine > 0 && `내 차례 ${mine}`, `답변 대기 ${waiting}`, toConfirm > 0 && `확정 대기 ${toConfirm}`, unpublished > 0 && `확정·게시 전 ${unpublished}`]) : undefined} />
       </ul>
       {late.length ? (
         <ul className="mt-2 space-y-1 text-sm">{late.slice(0, 5).map(({ v, d }) => (

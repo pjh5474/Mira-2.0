@@ -1136,7 +1136,7 @@ export class OrganizationStore extends DurableObject<Env> {
     const noteSites = [...new Set(r.notes.filter((n) => n.scope === "site" && n.retrieval !== "never" && n.site).map((n) => n.site!.id))];
     if (r.notes.length) this.#audit(actor, "notes.agent_read", c.project_id, conversationId, { notes: r.notes.map((n) => n.id), sites: noteSites });
     return { ok: true as const, notes: r.notes.filter((n) => n.retrieval !== "never").map((x) => ({ noteId: x.id, revision: x.revision, scope: x.scope, site: x.site?.label ?? null, title: x.title,
-      generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: new Date(x.updatedAt).toISOString().slice(0, 10) })) };
+      generatedSummary: x.summary, text: x.body.slice(0, 4000), truncated: x.body.length > 4000, categories: x.categories, infoType: x.infoType, author: x.owner, updatedAt: seoulDate(x.updatedAt) })) };
   }
   /** Destination authorization for a note snapshot: a current project member allowed to register documents and use the assistant. */
   #snapshotDestination(actor: string, projectId: string) {
@@ -1551,10 +1551,10 @@ export class OrganizationStore extends DurableObject<Env> {
       const answer = t.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(t.confirmed_post_id)) : undefined;
       const pins = answer ? (JSON.parse(String(answer.evidence)) as QaEvidence[]).filter((e): e is QaPin => !!(e as QaPin).reference && !!this.#canRead(actor, (e as QaPin).versionId)) : [];
       out.push({ qaId: s.id, title: s.title, question: String(t.question).slice(0, 1500), answer: answer ? String(answer.body).slice(0, 2000) : null,
-        answeredBy: answer ? (answer.on_behalf as string | null) ?? this.#one<{ name: string | null }>("SELECT name FROM members WHERE user_id = ?", String(answer.author_id))?.name ?? null : null,
-        answerKind: answer ? String(answer.kind) : null, answerDate: answer ? (answer.said_date as string | null) ?? new Date(Number(answer.created_at)).toISOString().slice(0, 10) : null,
+        answeredBy: answer ? (answer.on_behalf as string | null) ?? ((m) => m?.name || m?.email || null)(this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(answer.author_id))) : null,
+        answerKind: answer ? String(answer.kind) : null, answerDate: answer ? (answer.said_date as string | null) ?? seoulDate(Number(answer.created_at)) : null,
         confirmation: s.confirmation, authority: s.authority, applicability: s.applicability, scope: s.visibility, site: s.site?.label ?? null,
-        publishedAt: t.published_at ? new Date(Number(t.published_at)).toISOString().slice(0, 10) : null, evidence: pins.map((e) => ({ documentName: e.documentName, location: e.location })) });
+        publishedAt: t.published_at ? seoulDate(Number(t.published_at)) : null, evidence: pins.map((e) => ({ documentName: e.documentName, location: e.location })) });
     }
     return { ok: true as const, qa: out };
   }
@@ -2073,7 +2073,7 @@ export class OrganizationStore extends DurableObject<Env> {
     if (doc.scope === "organization") return knowledgeLabel(doc, version);
     const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number : null;
     return [`Project ${doc.kind === "template" ? "template" : "document"}: ${String(doc.title)}`, `version ${String(version.seq)}`,
-      ...(site ? [`site ${site}`] : []), `registered ${new Date(Number(version.created_at)).toISOString().slice(0, 10)}`].join("; ").slice(0, 600);
+      ...(site ? [`site ${site}`] : []), `registered ${seoulDate(Number(version.created_at))}`].join("; ").slice(0, 600);
   }
 
   /**
@@ -2104,7 +2104,7 @@ export class OrganizationStore extends DurableObject<Env> {
         if (!this.#usableSource(actor, c.project_id, versionId) || excluded.has(versionId)) continue; // the user excluded it from this conversation
         const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number ?? null : null;
         const entry: Entry = { versionId, title: doc.title as string, name: version.name as string, domain: company ? "company" : "project", kind: doc.kind as string, site,
-          version: version.seq as number, current: i === 0, registered: new Date(Number(version.created_at)).toISOString().slice(0, 10),
+          version: version.seq as number, current: i === 0, registered: seoulDate(Number(version.created_at)),
           ...(company ? { effectiveFrom: (version.effective_from as string | null) ?? null, applicability: (doc.applicability as string | null) ?? "",
             changeNote: (version.change_note as string | null) ?? "", retired: !!doc.retired_at } : {}),
           ...(doc.blinded ? { blinded: true } : {}), connected: connected.has(versionId) };

@@ -27,7 +27,7 @@ import { binarySource, boundedOriginalText, checkLegacyText, inspectOriginalText
 import { approvedSkills } from "./authored-skills";
 import { startupBreakdown } from "../runtime/startup";
 import { checkDesignation, checkStagedSet, originOfKey, stagingCorrespondence, resolveOutputPlan, resolveProductionBinding, revisionOutputPlan, BLOCKING_CONFLICTS, REQUEST_ROLE, type Origin, type OutputPlan, type RunAudit } from "./output-binding";
-import { documentProductionEnabled, productionResult, productionRunId, PRODUCT_WRITER_INSTRUCTIONS_VERSION, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
+import { documentProductionEnabled, productionResult, productionRunId, PRODUCT_WRITER_INSTRUCTIONS_VERSION, preparingProposal, proposalIdOf, readyProposal, ThinkProductionRun, writerSource, WRITER_ARTIFACT_BYTES, WRITER_INPUT_BYTES, WRITER_INPUT_FILES, WRITER_INSTRUCTIONS_VERSION } from "./document-production";
 import { requiredContentInstruction } from "./required-content";
 import { writerSettings, type WriterSettings } from "../runtime/writer-settings";
 import { caseInputPrefix, MAX_PRODUCTION_ATTEMPTS, productionAttempts, productionAttemptState, productionBudgetRemaining, writerReservationUsd } from "./ledger-core";
@@ -384,7 +384,7 @@ export async function handleStudio(req: Request, env: Env, url: URL, internal?: 
       return json({ proposals: all.map((proposal) => {
         const attempts = productionAttempts(c, proposalIdOf(proposal), proposal.sha256);
         const run = attempts.at(-1);
-        const state = readyProposal(c, proposal) ? productionAttemptState(run) : "unavailable";
+        const state = readyProposal(c, proposal) ? productionAttemptState(run) : preparingProposal(c, proposal) ? "preparing" : "unavailable";
         return { ...proposal, productionRunId: run?.runId ?? null, started: !!run, state,
           retryable: state === "not_started" && attempts.length < MAX_PRODUCTION_ATTEMPTS };
       }), archived: c.runs.flatMap((run) => run.archivedProduction

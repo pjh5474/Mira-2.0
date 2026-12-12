@@ -35,6 +35,8 @@ const DL_STATE: Record<string, string> = { done: "완료", done_late: "지연 �
 
 const s = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
 const day = (ms: number | null) => (ms ? new Date(ms + 9 * 3600_000).toISOString().slice(0, 10) : null); // Korean calendar day, as elsewhere in the product
+// An action's due date: the normalized dueDate, or a stated due that is already a plain date (records approved before dueDate existed).
+const dueOf = (c: Record<string, unknown>) => s(c.dueDate) ?? (typeof c.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.due.trim()) ? c.due.trim() : null);
 const sites = (x: Site[]) => x.map((y) => y.label ?? "").filter(Boolean).join(", ") || "과제 전체";
 const label = (m: Record<string, string>, v: unknown) => (typeof v === "string" ? m[v] ?? v : null);
 const wrap = (v: string | null): CellValue => (v ? { value: v, wrap: true } : null);
@@ -47,7 +49,7 @@ export function workbookSheets(d: WorkbookData): SheetSpec[] {
 
   const logs = of("contact_log").sort((a, b) => String(a.content.contactDate ?? "").localeCompare(String(b.content.contactDate ?? "")));
   const contact: SheetSpec = { name: "연락 기록", title: `연락 기록 · ${scope}`, note,
-    columns: [{ header: "연락일", width: 12 }, { header: "방법", width: 9 }, { header: "기관", width: 22 }, { header: "주제", width: 34 }, { header: "참여자", width: 24 },
+    columns: [{ header: "연락일", width: 12 }, { header: "방법", width: 9 }, { header: "기관", width: 28 }, { header: "주제", width: 34 }, { header: "참여자", width: 24 },
       { header: "내용", width: 70 }, { header: "조치", width: 6 }, { header: "미해결", width: 7 }, { header: "승인자", width: 14 }, { header: "승인일", width: 12 }, { header: "기록 ID", width: 16 }],
     rows: logs.map((r) => {
       const c = r.content, items = (c.items as Item[] | undefined) ?? [];
@@ -59,7 +61,7 @@ export function workbookSheets(d: WorkbookData): SheetSpec[] {
     }) };
 
   const issues: SheetSpec = { name: "이슈", title: `이슈 · ${scope}`, note,
-    columns: [{ header: "식별일", width: 12 }, { header: "기관", width: 22 }, { header: "분류", width: 14 }, { header: "제목", width: 34 }, { header: "설명", width: 60 },
+    columns: [{ header: "식별일", width: 12 }, { header: "기관", width: 28 }, { header: "분류", width: 14 }, { header: "제목", width: 34 }, { header: "설명", width: 60 },
       { header: "대상자", width: 14 }, { header: "상태", width: 10 }, { header: "발생일", width: 12 }, { header: "해결일", width: 12 }, { header: "해결 내용", width: 40 }, { header: "담당", width: 14 }, { header: "기록 ID", width: 16 }],
     rows: of("issue").sort((a, b) => String(a.content.identifiedDate ?? "").localeCompare(String(b.content.identifiedDate ?? ""))).map((r) => {
       const c = r.content;
@@ -68,28 +70,28 @@ export function workbookSheets(d: WorkbookData): SheetSpec[] {
     }) };
 
   const actions: SheetSpec = { name: "조치", title: `조치 · ${scope}`, note,
-    columns: [{ header: "기한", width: 12 }, { header: "기한(원문)", width: 14 }, { header: "기관", width: 22 }, { header: "조치", width: 40 }, { header: "담당(원문)", width: 14 },
+    columns: [{ header: "기한", width: 12 }, { header: "기한(원문)", width: 14 }, { header: "기관", width: 28 }, { header: "조치", width: 40 }, { header: "담당(원문)", width: 14 },
       { header: "담당 구성원", width: 14 }, { header: "상태", width: 10 }, { header: "완료일", width: 12 }, { header: "관련 이슈", width: 30 }, { header: "기록 ID", width: 16 }],
-    rows: of("action").sort((a, b) => String(a.content.dueDate ?? "9999").localeCompare(String(b.content.dueDate ?? "9999"))).map((r) => {
-      const c = r.content, overdue = typeof c.dueDate === "string" && c.dueDate < d.asOf && !["done", "cancelled"].includes(String(r.state ?? c.state));
-      return [overdue ? { value: String(c.dueDate), color: "#B42318", bold: true } : s(c.dueDate), s(c.due), sites(r.sites), wrap(s(c.title)), s(c.owner), r.ownerName,
+    rows: of("action").sort((a, b) => (dueOf(a.content) ?? "9999").localeCompare(dueOf(b.content) ?? "9999")).map((r) => {
+      const c = r.content, due = dueOf(c), overdue = !!due && due < d.asOf && !["done", "cancelled"].includes(String(r.state ?? c.state));
+      return [overdue ? { value: due, color: "#B42318", bold: true } : due, s(c.due), sites(r.sites), wrap(s(c.title)), s(c.owner), r.ownerName,
         label(STATE, r.state ?? c.state), s(c.completedDate), typeof c.issue === "string" ? wrap(titleOf.get(c.issue) ?? c.issue) : null, r.id];
     }) };
 
   const decisions: SheetSpec = { name: "결정", title: `결정 · ${scope}`, note,
-    columns: [{ header: "결정일", width: 12 }, { header: "기관", width: 22 }, { header: "제목", width: 34 }, { header: "결정 내용", width: 60 }, { header: "결정한 사람", width: 18 }, { header: "상태", width: 10 }, { header: "기록 ID", width: 16 }],
+    columns: [{ header: "결정일", width: 12 }, { header: "기관", width: 28 }, { header: "제목", width: 34 }, { header: "결정 내용", width: 60 }, { header: "결정한 사람", width: 18 }, { header: "상태", width: 10 }, { header: "기록 ID", width: 16 }],
     rows: of("decision").map((r) => [s(r.content.decidedDate), sites(r.sites), wrap(s(r.content.title)), wrap(s(r.content.decision)), s(r.content.decidedBy), label(STATE, r.state ?? r.content.state), r.id]) };
 
   const dl = (v: Visit, step: string) => { const x = v.deadlines.find((y) => y.step === step); return x ? [`${x.due}${x.coverage === "incomplete" ? " (잠정)" : ""}`, x.doneOn ?? DL_STATE[x.state] ?? x.state] : [null, null]; };
   const visits: SheetSpec = { name: "방문·보고 기한", title: `방문·보고 기한 · ${scope}`, note: "보고 기한은 프로젝트 모니터링 규칙과 근무일 달력으로 계산합니다. (잠정)은 그 해 공휴일 달력이 없어 공휴일을 빼지 못한 기한입니다.",
-    columns: [{ header: "기관", width: 22 }, { header: "방문", width: 26 }, { header: "유형", width: 7 }, { header: "원계획일", width: 12 }, { header: "변경 계획일", width: 12 }, { header: "실제 방문일", width: 12 },
+    columns: [{ header: "기관", width: 28 }, { header: "방문", width: 26 }, { header: "유형", width: 7 }, { header: "원계획일", width: 12 }, { header: "변경 계획일", width: 12 }, { header: "실제 방문일", width: 12 },
       { header: "MVR 초안 기한", width: 16 }, { header: "MVR 초안", width: 12 }, { header: "최종 MVR 기한", width: 16 }, { header: "최종 MVR", width: 12 },
       { header: "후속 서신 기한", width: 16 }, { header: "후속 서신", width: 12 }, { header: "담당", width: 14 }, { header: "기록 ID", width: 16 }],
     rows: [...d.visits].sort((a, b) => String(a.actualDate ?? a.revisedPlannedDate ?? a.plannedDate ?? "").localeCompare(String(b.actualDate ?? b.revisedPlannedDate ?? b.plannedDate ?? ""))).map((v) =>
       [sites(v.sites), v.title, v.visitType, v.plannedDate, v.revisedPlannedDate, v.actualDate, ...dl(v, "report_draft"), ...dl(v, "report_final"), ...dl(v, "followup_letter"), v.ownerName ?? v.owner, v.id]) };
 
   const milestones: SheetSpec = { name: "마일스톤", title: `마일스톤 · ${scope}`, note,
-    columns: [{ header: "수준", width: 8 }, { header: "기관", width: 22 }, { header: "분류", width: 16 }, { header: "제목", width: 34 }, { header: "원계획일", width: 12 }, { header: "변경 계획일", width: 12 },
+    columns: [{ header: "수준", width: 8 }, { header: "기관", width: 28 }, { header: "분류", width: 16 }, { header: "제목", width: 34 }, { header: "원계획일", width: 12 }, { header: "변경 계획일", width: 12 },
       { header: "변경 사유", width: 30 }, { header: "실제일", width: 12 }, { header: "상태", width: 10 }, { header: "기록 ID", width: 16 }],
     rows: of("milestone").filter((r) => !d.visits.some((v) => v.id === r.id)).sort((a, b) => String(a.content.plannedDate ?? "").localeCompare(String(b.content.plannedDate ?? ""))).map((r) => {
       const c = r.content;
@@ -97,14 +99,14 @@ export function workbookSheets(d: WorkbookData): SheetSpec[] {
     }) };
 
   const qa: SheetSpec = { name: "Q&A", title: `Q&A · ${scope}`, note: "확정된 답변만 '답변'에 표시합니다. 게시되지 않은 질문은 내보낸 사람이 참여한 것만 포함됩니다. 과거 답변이 지금도 적용되는지는 적용 범위와 현재 문서로 확인하세요.",
-    columns: [{ header: "질문일", width: 12 }, { header: "기관", width: 22 }, { header: "분류", width: 14 }, { header: "질문자", width: 14 }, { header: "질문", width: 50 }, { header: "답변", width: 60 },
+    columns: [{ header: "질문일", width: 12 }, { header: "기관", width: 28 }, { header: "분류", width: 14 }, { header: "질문자", width: 14 }, { header: "질문", width: 50 }, { header: "답변", width: 60 },
       { header: "답변자", width: 14 }, { header: "답변일", width: 12 }, { header: "확정", width: 16 }, { header: "권한", width: 12 }, { header: "상태", width: 10 }, { header: "공개 범위", width: 12 }, { header: "적용 범위", width: 24 }, { header: "ID", width: 16 }],
     rows: [...d.qa].sort((a, b) => a.createdAt - b.createdAt).map((t) => [t.questionDate ?? day(t.createdAt), sites(t.sites), label(QA_CAT, t.category), t.questioner, wrap(t.question), wrap(t.answer), t.answerer, day(t.answeredAt),
       label(CONFIRM, t.confirmation), t.authority, QA_STATE[t.status] ?? t.status, t.visibility === "participants" ? "참여자" : t.visibility === "site" ? "기관 게시" : "프로젝트 게시", t.applicability, t.id]) };
 
   const cover: SheetSpec = { name: "개요", title: `프로젝트 워크북 · ${d.project.name}`, note,
     columns: [{ header: "항목", width: 20 }, { header: "값", width: 60 }],
-    rows: [["프로젝트", d.project.name], ["프로토콜", d.project.protocol], ["기준일", d.asOf], ["내보낸 사람", d.exportedBy], ["내보낸 시각", new Date(d.exportedAt).toISOString()],
+    rows: [["프로젝트", d.project.name], ["프로토콜", d.project.protocol], ["기준일", d.asOf], ["내보낸 사람", d.exportedBy], ["내보낸 시각", `${new Date(d.exportedAt + 9 * 3600_000).toISOString().slice(0, 16).replace("T", " ")} (KST)`],
       ...[contact, issues, actions, decisions, visits, milestones, qa].map((x): CellValue[] => [x.name, `${x.rows.length}건`]),
       ...(d.truncated ? [["주의", "항목이 많아 일부만 포함되었습니다. 기간이나 기관으로 나눠 내보내세요."] as CellValue[]] : [])] };
   return [cover, contact, issues, actions, decisions, visits, milestones, qa];

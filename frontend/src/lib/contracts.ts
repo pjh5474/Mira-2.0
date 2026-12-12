@@ -77,7 +77,7 @@ export interface ExecutionContract {
 export type Execution = { contract: ExecutionContract; sha256: string } | { unavailable: string };
 
 /** Proposal engine states (ledger productionAttemptState) and the draft state derived from the run (api.ts conversation view). */
-export type ProposalState = "pending" | "uncertain" | "running" | "not_started" | "completed" | string;
+export type ProposalState = "pending" | "preparing" | "uncertain" | "running" | "not_started" | "completed" | string;
 export type DraftState = "draft" | "blocked" | "unavailable" | "pending" | "running" | "uncertain" | "not_started" | string;
 export interface Proposal {
   proposalId?: string; runId: string; sha256: string; output: string; instructions: string; state: ProposalState; retryable?: boolean;

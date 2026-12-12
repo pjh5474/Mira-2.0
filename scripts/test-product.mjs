@@ -143,6 +143,7 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 // =========================================================================================================================================
 // Pure contracts
 // =========================================================================================================================================
+const sql0 = (store, q, ...a) => store.ctx.storage.sql.exec(q, ...a).toArray()[0];
 await test("access: a valid token verifies; tampered, expired, wrong audience/issuer, unknown key and alg:none are refused", async () => {
   const cfg = { teamDomain: TEAM, aud: AUD };
   const keys = async () => [jwk];
@@ -3672,6 +3673,11 @@ await test("Notes and Project Q&A: saved at once and organized automatically (Cl
     assert.equal((await call("GET", app(`orgs/${orgA}/qa/${T}`), { as: U.craA2 })).status, 200, "published to the project");
     const aq = await store.agentQa(id.craA, conv, { query: "온도 기록지" });
     assert.equal(aq.qa[0].qaId, T); assert.equal(aq.qa[0].confirmation, "direct"); assert.equal(aq.qa[0].applicability, "Protocol v2.0"); assert.match(aq.qa[0].answer, /사본/);
+    // ux-live-1: the answerer is named (the email when the member has no name) and dates are Korean calendar days, not UTC.
+    const pmMember = sql0(store, "SELECT name, email FROM members WHERE user_id = ?", id.pm);
+    assert.equal(aq.qa[0].answeredBy, pmMember.name || pmMember.email);
+    const kst = (ms) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+    assert.equal(aq.qa[0].publishedAt, kst(Number(sql0(store, "SELECT published_at FROM qa_threads WHERE id = ?", T).published_at)));
     // Codex F5 (pilot.4): after publication, confirming another answer is refused; the published answer and applicability stay.
     const second = await post(`qa/${T}/posts`, U.pm, { kind: "answer", body: "원본이 필요합니다." });
     assert.equal((await post(`qa/${T}/confirm`, U.pm, { postId: second.data.postId })).status, 409);
@@ -3968,6 +3974,7 @@ await test("Project Workbook: a deterministic XLSX of approved records, visits a
       finally { sql("INSERT INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, 'test', 1)", sA, id.craA2); }
     }
     assert.match(await csv(U.pm, "visits"), /MV2 site 01/);
+    assert.match(await csv(U.pm, "actions"), /^\uFEFF?기한,기한\(원문\)/);
     // Text that a spreadsheet would evaluate is written as text.
     const q = await call("POST", app(`orgs/${orgA}/projects/${P1}/qa`), { as: U.craA, body: { question: "=HYPERLINK(\"http://x.test\",\"click\") 필요한가요?", recipients: [id.pm] } });
     assert.equal(q.status, 201);
