@@ -2,7 +2,7 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-12, corrections): independent review fixes and product improvements; schema 18
+## Resume here (2026-12-12, corrections): independent review fixes and product improvements; schema 18; company-test `633b223e`
 
 Owner brief "Focused Corrections from Independent Develop Review" (review of `92ea5ab`), plus the session-2 product requests. Refactoring was dropped by the owner; L6 (Q&A GET marks read) deferred.
 
