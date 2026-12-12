@@ -116,7 +116,7 @@ export function siteIdsByName(db: OrgCtx, projectId: string, names: string[]) {
 export async function agentNotes(db: OrgCtx, actor: string, conversationId: string, f: { query?: string; sites?: string[]; personal?: boolean }) {
   const c = db.one<{ user_id: string; project_id: string }>("SELECT user_id, project_id FROM conversations WHERE id = ? AND status != 'deleted'", conversationId);
   if (!c || c.user_id !== actor) return NOT_FOUND;
-  const r = await listNotes(db, actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: siteIdsByName(db, c.project_id, f.sites ?? []), query: f.query, limit: 10 });
+  const r = await db.self.listNotes(actor, { projectId: c.project_id, scopes: f.personal ? ["personal", "project", "site"] : ["project", "site"], siteIds: siteIdsByName(db, c.project_id, f.sites ?? []), query: f.query, limit: 10 });
   if (!r.ok) return r;
   // Personal content given to Think is recorded against the conversation: an answer from it is never shared for review (F1).
   if (r.notes.some((n) => n.scope === "personal" && n.retrieval !== "never")) db.audit(actor, "notes.personal_read", c.project_id, conversationId);
@@ -162,7 +162,7 @@ export async function noteForSnapshot(db: OrgCtx, actor: string, id: string) {
 
 /** The note snapshot document: the note's revision as a registered text version with the note's own visibility (personal stays personal). */
 export async function registerNoteSnapshot(db: OrgCtx, actor: string, noteId: string, documentId: string, versionId: string, v: { name: string; sha256: string; size: number; key: string }, expectedRevision: number) {
-  const n = await noteForSnapshot(db, actor, noteId);
+  const n = await db.self.noteForSnapshot(actor, noteId);
   if (!n.ok) return n;
   // The bytes must be exactly the note as it is now, at the revision they were made from: an edit during storage is a conflict, never
   // a snapshot registered under the wrong revision.

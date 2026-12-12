@@ -248,7 +248,7 @@ const ENRICH_LABEL = /^(organize|title):(note|qa)-[0-9a-f-]{36}:r\d+$/;
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
   /** Shared helpers for the feature modules (never returned from a public method: RPC callers cannot reach it). */
-  readonly #s = storeContext(this.ctx.storage, this.env, <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => this.#sql<T>(query, ...args), () => this.info());
+  readonly #s = storeContext(this.ctx.storage, this.env, <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => this.#sql<T>(query, ...args), this);
 
   #sql<T extends Row = Row>(query: string, ...args: SqlStorageValue[]): T[] {
     if (!this.#ready) this.#migrate();

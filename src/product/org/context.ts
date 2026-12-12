@@ -2,13 +2,14 @@
 // the audit log, and the membership and read-authorization checks (authoritative here). One context per store instance; it holds no state.
 import { orgAllows as roleAllows, projectAllows, scopeReadable, ORG_ROLES, PROJECT_ROLES,
   type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "../permissions";
+import type { OrganizationStore } from "../organization";
 import type { Row } from "./common";
 
 export type Sql = <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => T[];
 
-/** `sql` must be the store's own executor: it runs pending migrations before the first statement. `info` is the store's own public
- *  method (modules call the same method the class serves). */
-export function storeContext(storage: DurableObjectStorage, env: Env, sql: Sql, info: () => Promise<{ id: string; name: string } | null>) {
+/** `sql` must be the store's own executor: it runs pending migrations before the first statement. `self` is the store: a module calls the
+ *  store's public methods through it (the same dispatch as the class's own `this.method()` calls). */
+export function storeContext(storage: DurableObjectStorage, env: Env, sql: Sql, self: OrganizationStore) {
   function one<T extends Row = Row>(query: string, ...args: SqlStorageValue[]): T | undefined { return sql<T>(query, ...args)[0]; }
   function audit(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) {
     sql("INSERT INTO audit (at, actor, action, project_id, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
@@ -63,6 +64,7 @@ export function storeContext(storage: DurableObjectStorage, env: Env, sql: Sql, 
     const s = one<{ institution_name: string; site_number: string }>("SELECT institution_name, site_number FROM sites WHERE id = ?", siteId);
     return s ? `${s.site_number} ${s.institution_name}` : null;
   }
-  return { storage, env, sql, one, info, audit, orgRole, orgAllows, stored, activePms, project: getProject, member: getMember, requireProject, scopeOf, canRead, siteLabel };
+  const info = () => self.info();
+  return { storage, env, sql, self, one, info, audit, orgRole, orgAllows, stored, activePms, project: getProject, member: getMember, requireProject, scopeOf, canRead, siteLabel };
 }
 export type OrgCtx = ReturnType<typeof storeContext>;
