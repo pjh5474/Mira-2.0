@@ -248,7 +248,7 @@ const ENRICH_LABEL = /^(organize|title):(note|qa)-[0-9a-f-]{36}:r\d+$/;
 export class OrganizationStore extends DurableObject<Env> {
   #ready = false;
   /** Shared helpers for the feature modules (never returned from a public method: RPC callers cannot reach it). */
-  readonly #s = storeContext(this.ctx.storage, this.env, <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => this.#sql<T>(query, ...args));
+  readonly #s = storeContext(this.ctx.storage, this.env, <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => this.#sql<T>(query, ...args), () => this.info());
 
   #sql<T extends Row = Row>(query: string, ...args: SqlStorageValue[]): T[] {
     if (!this.#ready) this.#migrate();
@@ -288,7 +288,7 @@ export class OrganizationStore extends DurableObject<Env> {
     this.#s.audit("platform", "org.bootstrap", null, orgId, { ownerInvitation: inv });
     return { ok: true as const, invitationId: inv };
   }
-  async info() { return this.#s.info(); }
+  async info() { const o = this.#one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
   /** ADR-88 backfill: every registered version of shared, unblinded, non-draft documents (identities and storage keys only). */
   async indexableVersions() {
     return this.#sql<{ versionId: string; sha256: string; name: string; key: string }>(

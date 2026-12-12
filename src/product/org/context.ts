@@ -6,8 +6,9 @@ import type { Row } from "./common";
 
 export type Sql = <T extends Row = Row>(query: string, ...args: SqlStorageValue[]) => T[];
 
-/** `sql` must be the store's own executor: it runs pending migrations before the first statement. */
-export function storeContext(storage: DurableObjectStorage, env: Env, sql: Sql) {
+/** `sql` must be the store's own executor: it runs pending migrations before the first statement. `info` is the store's own public
+ *  method (modules call the same method the class serves). */
+export function storeContext(storage: DurableObjectStorage, env: Env, sql: Sql, info: () => Promise<{ id: string; name: string } | null>) {
   function one<T extends Row = Row>(query: string, ...args: SqlStorageValue[]): T | undefined { return sql<T>(query, ...args)[0]; }
   function audit(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) {
     sql("INSERT INTO audit (at, actor, action, project_id, target, detail) VALUES (?, ?, ?, ?, ?, ?)",
@@ -62,7 +63,6 @@ export function storeContext(storage: DurableObjectStorage, env: Env, sql: Sql) 
     const s = one<{ institution_name: string; site_number: string }>("SELECT institution_name, site_number FROM sites WHERE id = ?", siteId);
     return s ? `${s.site_number} ${s.institution_name}` : null;
   }
-  async function info() { const o = one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
   return { storage, env, sql, one, info, audit, orgRole, orgAllows, stored, activePms, project: getProject, member: getMember, requireProject, scopeOf, canRead, siteLabel };
 }
 export type OrgCtx = ReturnType<typeof storeContext>;
