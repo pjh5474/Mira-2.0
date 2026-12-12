@@ -2,7 +2,7 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-12, planner, review panel, exports, collaboration)
+## Resume here (2026-12-12, planner, review panel, exports, collaboration): company-test `e44a1c8f`
 
 - **Planner** (owner-approved): `specified` only for exact fixed values (date, quantity, ID, name, version); narrative facts are `to_resolve_from_sources` stating the fact and its status; the Writer may reword them keeping facts, uncertainty and status; the Judge reports changed facts/status, not wording. Checklist: a narrative `specified` value (older contracts) is checked on its dates, numbers and identifiers only, so rewording no longer flags, a changed or added date/number/ID still does. **Status changes (예정→완료, 의심→확정, 요청→수행, 검토 중→승인, 미상→음성) are enforced by the Writer and Judge instructions, not by the deterministic check.** A blank signature/seal placeholder is 작성자 결정 필요, not a Writer omission.
 - **Review panel**: 값 불일치 / 근거·포함 확인 필요 / 사람의 결정·완료 필요 / 표시 없음; 문서에서 보기 (extracted text, highlighted) and 근거 자료 보기.
