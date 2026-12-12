@@ -368,7 +368,12 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
       return out(await org.updateRecording(userId, a!, { title: typeof x.title === "string" ? x.title : undefined, contactDate,
         siteMode: x.siteMode === "study" || x.siteMode === "auto" || x.siteMode === "sites" ? x.siteMode : undefined, siteIds: sites }));
     }
-    if (b === "access" && p.length === 5) return out(await org.confirmRecordingAccess(userId, a!, { scope: x.scope === "site" ? "site" : "project", siteId: typeof x.siteId === "string" && ID.site.test(x.siteId) ? x.siteId : null }));
+    if (b === "access" && p.length === 5) {
+      const r = await org.confirmRecordingAccess(userId, a!, { scope: x.scope === "site" ? "site" : "project", siteId: typeof x.siteId === "string" && ID.site.test(x.siteId) ? x.siteId : null });
+      // A confirmed recording and its transcripts become indexable: best-effort sync (2026-12-13), never fails the action.
+      if ((r as { ok?: boolean }).ok !== false && knowledgeSearchEnabled(env)) await syncOrganizationIndex(env, orgId).catch(() => undefined);
+      return out(r);
+    }
     if (b === "retry" && p.length === 5) return out(await org.retryRecording(userId, a!, x.mode === "analyze" ? "analyze" : "process"));
   }
   if (section === "versions" && ID.version.test(a ?? "")) {

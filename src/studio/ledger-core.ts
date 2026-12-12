@@ -102,8 +102,10 @@ export const round = (n: number) => Math.round(n * 1e6) / 1e6; // micro-dollar p
  * transcription, knowledge search) blocks only further utility starts; any other unresolved entry blocks every start, as before. The
  * entry stays unknown (budgetOf reports it unreconciled) and keeps its whole reservation counted against the cap.
  */
-export const unknownBlocks = (c: CaseState, role: Role) =>
-  c.runs.some((r) => ((r.settled && r.unreconciled) || (!r.settled && r.uncertain)) && (r.role !== "utility" || role === "utility"));
+export const unknownBlocks = (c: CaseState, role: Role, label = "") =>
+  c.runs.some((r) => ((r.settled && r.unreconciled) || (!r.settled && r.uncertain)) && (r.role !== "utility" || (role === "utility" && !label.startsWith(THINK_UTILITY_PREFIX))));
+/** Utility bookings made inside a Think turn (knowledge search): a part of Think, so an unknown title, summary or transcription never turns them off. */
+export const THINK_UTILITY_PREFIX = "knowledge-search:";
 
 export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
   const spent = c.runs.reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : 0), 0);
@@ -222,7 +224,7 @@ export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, no
       return { ok: false, reason: "booking_attempt_limit", remainingUsd: b.remainingUsd };
     }
   }
-  if (!free && unknownBlocks(c, run.role) && !limits.unknownSpendAdmits) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
+  if (!free && unknownBlocks(c, run.role, run.label) && !limits.unknownSpendAdmits) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
   if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };
   if (!free && fixedLimitUsd === undefined && b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
   let limitUsd = free ? 0 : round(Math.min(fixedLimitUsd ?? limits.perRunUsd, b.remainingUsd));

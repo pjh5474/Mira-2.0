@@ -260,3 +260,12 @@ test("Sol usage: the documented cache fields parse, a 12-hour cache write stays 
   // 1,000 ordinary x $2.00 + 4,000 cached x $0.10 + 7,000 written x $2.50 + 900 output x $10.00, per 1M tokens.
   assert.equal(thinkCostUsd("openai/gpt-6.2-sol", { inputTokens: 12000, outputTokens: 900, cachedInputTokens: 4000, cacheWriteTokens: 7000 }), (2000 + 400 + 17500 + 9000) / 1e6);
 });
+
+test("retired tools (2026-12-13): an earlier consultProcedure call stays valid history, but the tool is never offered", () => {
+  const input = [{ role: "user", content: [{ type: "input_text", text: "hi" }] },
+    { type: "function_call", call_id: "c1", name: "consultProcedure", arguments: "{}" }, { type: "function_call_output", call_id: "c1", output: "{}" }];
+  assert.equal(chk({ input }).ok, true, "a stored conversation that used the specialist continues");
+  assert.equal(chk({ input: [input[0], { ...input[1], name: "notATool" }, input[2]] }).ok, false, "other unknown names stay refused");
+  const offered = goodBody().tools.concat([{ type: "function", name: "consultProcedure", parameters: { type: "object", additionalProperties: false }, strict: false }]);
+  assert.equal(chk({ tools: offered }).ok, false, "offering the removed tool is refused");
+});

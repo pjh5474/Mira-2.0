@@ -3106,6 +3106,7 @@ await test("unknown utility spend (2026-12-13): blocks only further utility star
   assert.equal(reserveRun(t, { runId: "think-y", role: "think", label: "turn2", fixedLimitUsd: 2 }, L, 2).reason, "unreconciled_usage");
   assert.equal(reserveRun(t, { runId: "util-y", role: "utility", label: "title:n3", fixedLimitUsd: 0.001 }, L, 3).reason, "unreconciled_usage");
   assert.equal(unknownBlocks(t, "writer"), true); assert.equal(unknownBlocks(c, "writer"), false);
+  assert.ok(reserveRun(c, { runId: "util-s", role: "utility", label: "knowledge-search:think-1:abcd", fixedLimitUsd: 0.00075 }, L, 5).ok, "a search inside a Think turn is part of Think: not blocked");
   // The company-test rule (unknownSpendAdmits) is unchanged.
   assert.ok(reserveRun(t, { runId: "think-z", role: "think", label: "turn3", fixedLimitUsd: 2 }, { ...L, unknownSpendAdmits: true }, 4).ok);
 });

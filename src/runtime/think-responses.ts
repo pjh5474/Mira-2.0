@@ -119,13 +119,16 @@ function textParts(content: unknown, type: string) {
     isRecord(part) && onlyKeys(part, ["type", "text"]) && part.type === type && typeof part.text === "string");
 }
 
+/** Tools removed from Mira whose earlier calls remain in stored conversations: accepted as history, never offered (ADR-84, removed 2026-12-13). */
+const RETIRED_TOOLS: readonly string[] = ["consultProcedure"];
+
 function validInput(item: unknown, tools: readonly string[]): boolean {
   if (!isRecord(item)) return false;
   switch (item.type) {
     case "function_call":
       return onlyKeys(item, ["type", "id", "call_id", "name", "arguments"])
         && (item.id === undefined || typeof item.id === "string") && typeof item.call_id === "string"
-        && typeof item.arguments === "string" && typeof item.name === "string" && tools.includes(item.name);
+        && typeof item.arguments === "string" && typeof item.name === "string" && (tools.includes(item.name) || RETIRED_TOOLS.includes(item.name));
     case "function_call_output":
       return onlyKeys(item, ["type", "call_id", "output"]) && typeof item.call_id === "string"
         && (typeof item.output === "string" || textParts(item.output, "input_text"));

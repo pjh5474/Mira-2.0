@@ -1,9 +1,11 @@
 /**
  * Knowledge RAG (ADR-88): native AI Search hybrid candidates for findDocuments, enabled by default in company-test (the development and
- * testing environment) and never in Production. One private, persistent instance per environment; each organization's items live under
+ * testing environment) and Production (company-dev, since pilot.8). One private, persistent instance per environment; each organization's items live under
  * their own folder and every search is filtered to it. Hits are only candidates: the live registry (OrganizationStore.discoverDocuments)
  * re-checks version, digest, access, blinding, retirement and ownership, and the Reader stays the evidence path.
  */
+import { parseBudget } from "../runtime/budget-config";
+import { unknownSpendAdmits } from "../studio/limits";
 export const KNOWLEDGE_INSTANCE = "mira-knowledge";
 /** <folder>/<versionId>-<sha256>.<ext>: the folder is derived from the organization (keys must stay within 128 characters). */
 const INDEX_KEY = /^(k[0-9a-f]{16})\/(v-[0-9a-f-]{36})-([0-9a-f]{64})\.(pdf|docx|xlsx|md|txt)$/;
@@ -178,7 +180,7 @@ export async function bookedSearch(env: Env, orgId: string, query: string, signa
   const ledgerName = `experiment-${xid}`, entry = `util-${crypto.randomUUID()}`;
   const X = env.CaseLedger.getByName(ledgerName);
   const booked = await X.reserve({ runId: entry, role: "utility", label: `knowledge-search:${runId}:${entry.slice(5, 13)}`, fixedLimitUsd: SEARCH_QUERY_USD },
-    { perRunUsd: SEARCH_QUERY_USD, perCaseUsd: Number((env as Env & { MIRA_THINK_EXPERIMENT_CAP_USD?: string }).MIRA_THINK_EXPERIMENT_CAP_USD) || 0, minStartUsd: SEARCH_QUERY_USD })
+    { perRunUsd: SEARCH_QUERY_USD, perCaseUsd: parseBudget((env as Env & { MIRA_THINK_EXPERIMENT_CAP_USD?: string }).MIRA_THINK_EXPERIMENT_CAP_USD, 0), minStartUsd: SEARCH_QUERY_USD, unknownSpendAdmits: unknownSpendAdmits(env) })
     .catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
   if (!booked.ok) return { state: "unavailable" as const, candidates: [] as KnowledgeCandidate[], ms: 0, booking: (booked as { reason?: string }).reason ?? "refused" };
   const result = await searchKnowledge(env.MIRA_KNOWLEDGE_INDEX!, orgId, query, signal);
