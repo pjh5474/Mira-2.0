@@ -1,0 +1,73 @@
+{
+ "proposalId": "think-2ac19763-5b57-430e-b9c9-95dd6cd06261",
+ "sha256": "4abbbefcbbd5b539ed3205a9b1c27efe47a46184d641becca95e7900e61c48c9",
+ "documentType": "follow-up-letter",
+ "files": [
+  {
+   "name": "T_CR_003_03_04_Monitoring_Follow-up_Letter_V2.1.docx",
+   "sha256": "f6d44f2b7872bc1da821c0eefb8966fa3c70eebc8bbcffa7dd7bec3a9564a038",
+   "role": "template",
+   "inspected": true
+  },
+  {
+   "name": "site02-mv0-visit-note.txt",
+   "sha256": "a8ef59e745a32d1064c3b10da1e419c4165277b43e0e2765bb00f5aebd90c6d2",
+   "role": "reference",
+   "inspected": true
+  },
+  {
+   "name": "site02-visit-plan.txt",
+   "sha256": "229a29f2e90f77b091217465b687be949724f1d05dd96fbd02ab9885384140f5",
+   "role": "reference",
+   "inspected": true
+  },
+  {
+   "name": "call-20261209-synthetic.transcript.txt",
+   "sha256": "3abd423d4bdf706112daa5ed4e004a55fd0f1161e7278082af6f1804f21da025",
+   "role": "reference",
+   "inspected": true
+  }
+ ],
+ "requiredContent": [
+  {
+   "item": "실제 MV0 방문일",
+   "basis": "specified",
+   "sources": [
+    "site02-mv0-visit-note.txt"
+   ],
+   "value": "2026-11-24",
+   "reason": "방문 메모 v1 2행",
+   "evidence": [
+    "ev-0001"
+   ]
+  },
+  {
+   "item": "이민호 CRC 동석, ISF 점검에서 위임 로그 갱신본 미비. 이민호 CRC가 통화에서 이번 주 금요일까지 갱신 약속, 완료 미확인. PI 서명 갱신본 ISF 비치 및 확인 요청.",
+   "basis": "to_resolve_from_sources",
+   "sources": [
+    "site02-mv0-visit-note.txt",
+    "call-20261209-synthetic.transcript.txt"
+   ],
+   "evidence": [
+    "ev-0001",
+    "ev-0006"
+   ]
+  },
+  {
+   "item": "다음 MV1 계획일(확정 아님)",
+   "basis": "specified",
+   "sources": [
+    "site02-visit-plan.txt"
+   ],
+   "value": "2027-02-02",
+   "reason": "방문 계획 v1 4행의 계획일",
+   "evidence": [
+    "ev-0002"
+   ]
+  },
+  {
+   "item": "서명 및 발송",
+   "basis": "owner_reserved"
+  }
+ ]
+}

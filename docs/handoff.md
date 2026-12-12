@@ -2,6 +2,22 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-12, release): v2.0.0-pilot.5 released; Production deployment
+
+[Release record](release-pilot5.md).
+- **Walkthrough** on company-test `5c0c3b03`, owner signed in. One Product Follow-up Letter from a visit: the Planner set `documentType: "follow-up-letter"`, then the Writer, Judge and revision ran.
+- **Export, review panel and collaboration checks** passed.
+- **One deferred item:** review-panel 승인된 값과 다름 noise on an exact value the Writer reported with its label. Product decision.
+- **Fix:** `a7e759f` corrects the stale K11 register digest (`test:knowledge-eval`).
+- **Regression:** 26/26 on `a7e759f`.
+- **Production preparation** (all in the release record):
+  - schema 7 → 18, additive, dry run preserves all 15 tables;
+  - pre-migration owner export saved outside the repository, PITR anchor recorded;
+  - nothing active;
+  - image pins `bb0fda1`.
+- **Branches:** `main` reconciled by merge `9188079`.
+- **Next:** Production deployment and verification (this section is updated after it), then IRB Watch (still needs repository and Supabase access).
+
 ## Resume here (2026-12-12, night): housekeeping done, weekend refactoring complete, shared clinical writing Skills live on company-test `5c0c3b03`
 
 **1. Housekeeping (done).**

@@ -1,0 +1,47 @@
+{
+ "runId": "judge-bfaa1223-1539-47ff-b9e8-12f750263e0a",
+ "outcome": "succeeded",
+ "spentUsd": 0.168011,
+ "findings": [
+  {
+   "id": "JF-01",
+   "category": "submission_blocker",
+   "severity": "major",
+   "location": "Footer; template effective date",
+   "problem": "Template registered effective 2036-01-15, so applicability to a 2026 letter is unverified; footer carries the version as if applicable. The review/no-send mark appears only inside the intro paragraph, not in header/footer or title, and is easy to delete.",
+   "recommendation": "Owner/CRA to confirm the form version in force in 2026 before issue; consider a draft mark in the header."
+  },
+  {
+   "id": "JF-02",
+   "category": "human_confirmation",
+   "severity": "major",
+   "location": "Request row 1; MVR cross-check",
+   "problem": "Only a visit note (not an MVR) supports it; note says '위임 로그 갱신본 미비'. Letter wording 'PI 서명이 된' relies on interpreting transcript '파이 서명' as PI signature. Call date 2026-12-09 comes from the filename only. Approval status 'open' of the issue is from the brief only and not in the sources.",
+   "recommendation": "CRA to compare with the formal MVR and confirm the call date and 'PI' reading before sending."
+  },
+  {
+   "id": "JF-03",
+   "category": "human_confirmation",
+   "severity": "minor",
+   "location": "Trial number KST-204",
+   "problem": "Only supported by the CRA self-introduction in the call; visit note and plan do not carry it. The ledger marks verifiedInSources true, which is stronger than the evidence.",
+   "recommendation": "Confirm trial number against protocol/site records; ledger should state single-source support."
+  },
+  {
+   "id": "JF-04",
+   "category": "evidence_correction",
+   "severity": "minor",
+   "location": "Intro paragraph and due-date cell",
+   "problem": "The commitment to discuss scheduling is not in the sources. The due-date cell holds no date, trigger or owner, and 'this Friday' is relative (stated with the 12/9 call, so acceptable). The PI is the signer but is not listed as responsible; only the CRC is.",
+   "recommendation": "Consider removing the scheduling sentence and stating the PI signature responsibility; owner to decide."
+  },
+  {
+   "id": "JF-05",
+   "category": "submission_blocker",
+   "severity": "minor",
+   "location": "Signature line; PI name; row 2",
+   "problem": "Placeholders correctly left; PI name is not in the sources. Row 2 left empty per template.",
+   "recommendation": "Owner to supply PI name, sign and send; empty row 2 is a template spare row."
+  }
+ ]
+}
