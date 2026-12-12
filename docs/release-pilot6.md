@@ -1,4 +1,31 @@
-# v2.0.0-pilot.6 and pilot.7: released capabilities available in Production (2026-12-13)
+# v2.0.0-pilot.6 to pilot.8: capabilities available in Production (2026-12-13)
+
+## Current state: all six capabilities in Production (pilot.8)
+
+**Owner decision (2026-12-13), after the pilot.6/7 assessment below: enable all six in Production.** This supersedes the test-only dispositions recorded below for audio, the Procedure Specialist and Knowledge RAG.
+
+- Tag `v2.0.0-pilot.8` on `9cd53a1`. company-test `d2e38c1c`, **Production `44c66ccc`**; both deployed with their previous settings. No schema change (18).
+- **Code:**
+  - `audioEnabled` and `specialistEnabled` use `releasedCapability` (company-test TEST or company-dev);
+  - `knowledgeSearchEnabled` requires the binding, in company-test TEST or company-dev;
+  - `mode.mjs` deploys the specialist by default on company-dev too (`--no-specialist` turns it off) and verifies audio, the specialist and RAG on both environments.
+- **Production Knowledge RAG:**
+  - its own private namespace `mira-company-dev`, instance `mira-knowledge`, with the kr-sol-1 settings (hybrid; no rerank, rewrite or cache; public endpoint off; read back and verified);
+  - the binding is in `env.company-dev`;
+  - the backfill queued all 15 Production versions (15 queued, 0 failed; indexing in progress at the check);
+  - new uploads are indexed on registration.
+- **Status after deploy:** both environments report records, large documents, audio, the specialist and RAG all on. Production keeps `case-budget` limits, blocks new work on unknown spend, keeps its $60 envelope and has no TEST indicator. Production activity: schema 18, 0 active, no 5xx.
+- **Tests:** Product 92/92, think-rt 143/143, knowledge-eval 16/16, typecheck. Other targets (mira-dev, personal, local) still admit none of the six.
+- **Accepted with this decision** (the gaps named below stay open):
+  - audio recordings go to xAI Grok STT;
+  - retired and deleted versions stay in the search index; the registry still filters them at discovery, open and read;
+  - AI Search usage is billed outside the Mira ledger (read it from Billable Usage);
+  - specialist consultations add cost inside the same per-request reservation;
+  - an unknown-cost utility or transcription run blocks new Think turns until `utility-recovery`.
+- **Not exercised in Production:** a Think turn, a title or summary run, a transcription, a specialist consultation, a hybrid search. The code paths are the ones validated on company-test.
+- Real clinical data: [ADR-57](decisions/adr-057-s4-final-disposition-core-system-readiness-closure-and.md) still applies. This release changes availability, not data policy.
+
+## Assessment and pilot.6/7 (superseded where noted above)
 
 **Owner direction.** Completed and validated product capabilities belong in Production. Production should not keep historical rollout restrictions. Experimental or unfinished capabilities stay test-only, each with a concrete reason.
 

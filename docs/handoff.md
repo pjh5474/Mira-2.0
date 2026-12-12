@@ -2,6 +2,11 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
+## Resume here (2026-12-13, latest): v2.0.0-pilot.8, all six capabilities in Production
+
+- Owner decision: enable all six in Production. Tag `v2.0.0-pilot.8` (`9cd53a1`); Production `44c66ccc`, company-test `d2e38c1c`. Audio, the Procedure Specialist and Knowledge RAG are now on in Production as well; RAG uses its own private namespace `mira-company-dev`, with the 15 existing versions backfilled. [Release record](release-pilot6.md#current-state-all-six-capabilities-in-production-pilot8).
+- Open: Production unknown-spend policy for utility and transcription runs; search-index cleanup of retired and deleted versions; AI Search usage outside the ledger.
+
 ## Resume here (2026-12-13): v2.0.0-pilot.6/7, released capabilities available in Production
 
 - [Release record](release-pilot6.md). Production `0e0e9ab8`, company-test `68de206e`; tags `v2.0.0-pilot.6` (`997e9cb`, gates) and `v2.0.0-pilot.7` (`9decf12`, recording uploads refused where audio is off). No schema change (18).
