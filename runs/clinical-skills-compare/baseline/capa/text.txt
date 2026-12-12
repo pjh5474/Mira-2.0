@@ -1,0 +1,39 @@
+Corrective and Preventive Actions (CAPA)
+관련 이슈/Finding
+[RMV-04, 2037-03-09, 사이트 KS-07 / 프로토콜 KST-204 v3.0 §7.3] Delegation Log 관련 발견사항: 연구책임자(PI) 승인 전 연구 절차 수행.
+• 사실: Delegation Log p.3의 Dr. Min-ji Han(Sub-I) 항목은 2037-02-18 일자, 업무 "BP assessment, AE review", Dr. Han 서명은 있으나 PI 승인 서명·일자는 2037-03-09 현재 공란.
+• KS07-012 Week 12(primary endpoint) 방문(2037-02-24)의 triplicate seated BP를 Dr. Han이 측정·서명함(source BP worksheet; eCRF 일치). 즉 해당 절차는 PI 승인이 확인되지 않은 상태에서 수행됨. PI는 2037-02-26에 보고받음(CRC 2037-03-03 메일).
+• RMV-03 A1(Dr. Han Delegation Log 갱신, 서명된 CV 및 GCP certificate 보관; 기한 2037-02-20): GCP certificate는 보관(유효 2038-05-31), CV는 서명·일자 없음, PI 승인 공란 → 미완료. CRC는 2037-02-19에 "log updated"라고 회신함.
+• 관련하나 별도 항목: KS07-012 Week 12는 Day 92에 수행(목표 Day 85, v3.0 창 ±3일). 방문 창 이탈은 별도로 평가·기록 필요.
+• 분류 미확정: 중요(important) 일탈 여부는 Sponsor Medical Monitor가 PI 의견을 받아 확정(PMP §4). 확정 전까지 potential/unclassified.
+등급 (Critical / Major / Minor / 권고)
+미결정 – 등급 부여 근거 문서(등급 기준)가 제공되지 않았음. PM(Ji-ho Lim)/CRM 판단 필요.
+참고: 정기 모니터링 방문 발견사항은 QC Finding가 아니며 CAPA 개시는 HCR-SOP-002-PMG §3.3.5에 따른 PM 판단 사항임(HCR-SOP-007-GN-06 §3.2). 본 문서는 CRA 작성 초안이며 PM의 CAPA 개시 결정은 확인되지 않음.
+근본 원인
+미확정 – 사이트의 원인 분석 결과 없음. 아래는 확인된 사실이며 원인은 PI/CRC와 확인 필요.
+• 사실: Dr. Han 항목에 Dr. Han 서명은 있으나 PI 승인란은 공란인 채로 절차가 수행됨.
+• 사실: 사이트(CRC)는 Delegation Log 갱신 완료로 보고했으나 PI 승인 및 서명된 CV 여부는 확인되지 않은 것으로 보임(RMV-03 후속 점검 체계 부재 가능성 – 가설, 미검증).
+• 확인 필요 질문: 절차 수행 전 누가 승인 여부를 확인하는가? 신규/추가 인력의 절차 투입 전 점검 단계가 있는가?
+시정 조치
+[합의됨 – 2037-03-09 wrap-up, PI·CRC 참석; 아직 수행 확인 안 됨]
+1. PI가 Delegation Log에서 Dr. Han을 승인하고, 사이트는 서명·일자 기재된 CV를 보관. 승인 서명일은 실제 서명일로 기재(소급 기재 금지).
+2. PI가 KS07-012 Week 12 방문 시점 및 승인 전 Dr. Han의 평가를 평가하고, 병원 정책에 따른 IRB 보고 필요 여부를 결정. (CRA 안내: 병원 기준 기산일이 2037-02-26일 수 있음 – 병원 정책 미확인.)
+[제안 – PM/PI 합의 필요, 미결정]
+3. 위 PI 평가 결과와 IRB 보고 결정·제출 증빙(해당 시)을 CRA에 제공.
+4. 해당 일탈을 Protocol Deviation Log(T_KS_014_02_02)에 potential/unclassified로 기록하고, PM의 Sponsor 통지 및 Medical Monitor 분류 확정 절차를 진행(PM 결정 사항). 이 시점에 기록·통지는 완료 확인되지 않음.
+5. Dr. Han이 승인 전에 수행한 다른 절차가 있는지 사이트가 조회(범위 미확인).
+예방 조치
+[제안 – 사이트/PM 합의 전, 미결정]
+• 신규·추가 인력이 연구 절차를 수행하기 전 Delegation Log의 PI 승인 서명·일자를 확인하는 사전 점검(CRC 체크리스트 등)을 사이트가 도입.
+• 서명된 CV, GCP certificate, PI 승인이 모두 갖춰진 후에만 CRC가 "Delegation Log 갱신 완료"로 보고.
+• CRA는 이후 방문에서 Delegation Log 승인 일자와 해당 인력의 첫 절차 일자를 대조.
+• 범위 확장 여부(KS-11 등 타 기관)는 PM 판단 – 제공된 자료에 근거 없음.
+담당 / 예정일 / 완료일
+• 시정 1: PI / CRC – 예정 2037-03-20 (합의) – 완료일: 미완료(미확인)
+• 시정 2: PI – 예정 "가능한 한 빨리"(구체 일자 합의 없음; 일자 설정 필요) – 완료일: 미완료(미확인)
+• 시정 3–5, 예방 조치: 담당·예정일 미정 (PM/PI와 합의 필요) – 완료일: 해당 없음/미완료
+• 참고(별도 합의): EDC query Q-0381 – CRC – 2037-03-16; KS07-015 재동의 – Sub-I/CRC – 2037-03-16 방문 전(본 CAPA 범위 외).
+효과 확인
+[제안 – 미수행] 다음 정기 모니터링 방문에서 CRA가 (a) Dr. Han 항목의 PI 승인 서명·일자와 서명된 CV 보관을 확인, (b) 승인 일자 이후에만 해당 인력이 절차를 수행했는지 source와 대조, (c) IRB 보고 결정 및 증빙 확인. 확인 일자: 미정. 현재 효과 확인된 사항 없음.
+승인 (CRM)
+

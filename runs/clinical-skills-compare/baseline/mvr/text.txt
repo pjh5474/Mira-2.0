@@ -1,0 +1,190 @@
+
+Halden Clinical Research (가상 회사 · 교육용 합성 서식)
+정기 모니터링 방문 보고서
+Regular Monitoring Visit Report
+임상시험 번호  Protocol No.
+KST-204
+과제명  Study Title
+A Phase 2, randomized, double-blind study of KT-81 in adults with uncontrolled hypertension
+의뢰자  Sponsor
+Kestrel Therapeutics
+시험약  Investigational Product
+KT-81
+기관 번호/명  Site No. / Name
+KS-07 / Marlow University Hospital
+시험책임자  Principal Investigator
+Dr. Seo-yeon Park
+방문일  Visit Date
+2037-03-09
+방문 차수  Visit No.
+RMV-04
+1. 방문 정보 (Visit Information)
+방문 유형  Visit Type
+☐ SIV   ☒ RMV   ☐ COV   
+모니터  Monitor (CRA)
+Dae-hyun Oh
+방문 시간  Time on site
+10:00–16:30
+PMP 판본  PMP / Monitoring Plan version
+PMP v2.0 (Sponsor approved 2036-11-30)
+적용 Protocol 판본  Protocol version at site
+Protocol v3.0 (implemented at site 2037-01-20)
+기관 참석자 (Site attendees)
+성명 Name
+역할 Role
+참석 Present
+Dr. Seo-yeon Park
+PI (wrap-up only, 15:30–16:00)
+☒ Yes   ☐ No   
+Ha-eun Jo
+CRC (all day)
+☒ Yes   ☐ No   
+Dr. Min-ji Han
+Sub-Investigator (14:00–16:00)
+☒ Yes   ☐ No   
+2. 대상자 현황 (Subject Status, 방문일 기준)
+Screened
+Screen failed
+Randomized
+Withdrawn
+Completed
+Ongoing
+18
+4
+14
+1
+0
+13
+대상자 번호 Subject
+탈락일 Date
+사유 Reason
+KS07-009
+2037-02-10
+동의 철회 (대상자 결정, AE 없음) / Consent withdrawn by subject decision; no AE
+
+
+
+3. 동의서 (Informed Consent)
+점검 항목 Check
+결과 Result
+모든 대상자가 서명 시점에 승인·시행 중인 ICF 판본으로 서명했다.
+☒ Yes   ☐ No   ☐ N/A   
+ICF 판본 변경에 따른 재동의가 필요한 대상자의 재동의가 완료되었다.
+☐ Yes   ☒ No   ☐ N/A   
+서명된 ICF 원본이 기관에 보관되어 있다.
+☐ Yes   ☐ No   ☐ N/A   
+대상자 Subject
+ICF 판본 Version
+의견 Comment
+해결 Resolved
+KS07-015
+v3.0 재동의 미실시 / v3.0 re-consent not yet done
+13명 중 12명은 2037-01-26~02-27에 ICF v3.0으로 재동의 완료(서명·일자·원본 확인); KS07-015 미완료(마지막 방문 2037-01-13, 2037-01-20 이후 시험 절차 없음, 다음 방문 2037-03-16). 재동의 대상 외 초기 동의서: 무작위배정 대상자 전원 서명 시점 승인 판본 확인. / 12 of 13 re-consented on v3.0, checked; KS07-015 pending.
+No
+(12 ongoing subjects, IDs not recorded in worksheet)
+v3.0
+2037-01-26~02-27 재동의, 서명·일자·원본 확인 / re-consent dates, signatures and filed originals checked
+Yes
+
+4. 방문 점검 (Visit Checks)
+항목 Item
+결과 Result
+의견 Comment
+4.1 지난 방문 미결 사항이 증빙으로 해결되었다.
+☐ Yes   ☒ No   ☐ N/A   
+RMV-03 A2(v3.0 IRB 승인서 ISF 보관)는 2037-03-09 ISF에서 확인하여 종결. A1(Dr. Han Delegation Log 갱신, 서명된 CV·GCP 증명서 보관, 기한 2037-02-20)은 미종결: GCP 증명서 보관(유효 2038-05-31), CV 서명·일자 없음, Delegation Log PI 승인 서명·일자 공란. 2037-02-19 CRC 진술만으로 종결하지 않음. / A2 closed on evidence; A1 not closed.
+4.2 기관에서 시행 중인 Protocol 판본과 시행일을 확인했다.
+☒ Yes   ☐ No   ☐ N/A   
+Protocol v3.0 (Amendment 2, 2036-12-10); IRB 승인 2037-01-14; 사이트 시행일 2037-01-20 (PI 서명 시행 메모 ISF 보관). ICF v3.0 IRB 승인 2037-01-14. / Version and implementation date confirmed.
+4.3 등록 대상자의 적격성을 확인했다.
+☐ Yes   ☐ No   ☐ N/A   
+워크시트에 적격성 점검 기록 없음 — 결과 미선택, CRA 확인 필요. / No eligibility check recorded in the visit worksheet; result not selected, CRA to confirm.
+4.4 원자료와 eCRF를 대조했다 (5. SDV 상세).
+☒ Yes   ☐ No   ☐ N/A   
+기록된 범위: 1차 평가변수 방문 KS07-010(Week 12), KS07-012(Week 12), 그리고 KS07-014 Week 8 con med 페이지(5. 참조). 그 외 대상자·SAE 대조는 워크시트에 기록 없음. / Scope limited to visits listed in section 5.
+4.5 Protocol Deviation이 확인되었다.
+☒ Yes   ☐ No   
+잠재적 Deviation 2건, 모두 잠재적·미분류(Sponsor Medical Monitor가 PI 의견으로 확정): (1) KS07-012 Week 12가 Day 92(2037-02-24)에 수행됨. v3.0 기준 목표 Day 85(2037-02-17) ±3일 = 02-14~02-20 범위 밖. (2) 같은 평가(BP)를 Dr. Han이 수행했으나 Delegation Log PI 승인 서명·일자가 2037-03-09 현재 공란. Protocol Deviation Log(T_KS_014_02_02) 기록은 이 보고서 작성 시점에 미완료(담당 CRA 작성 필요, 본 보고서에 첨부되지 않음). 기관 IRB 보고 여부는 PI 판단이며 PI 결정·제출 증빙은 확인되지 않음. / Potential, unclassified; Log entry not yet made; IRB decision and evidence not seen.
+4.6 시험 절차를 수행한 연구진의 위임(Delegation Log)이 PI 서명으로 완료되었다.
+☐ Yes   ☒ No   ☐ N/A   
+Dr. Han 항목(2037-02-18, "BP assessment, AE review")에 Dr. Han 서명은 있으나 PI 위임 서명·일자 공란. Protocol 7.3은 PI 승인 후 절차 수행을 요구함. Dr. Han이 KS07-012 외 다른 절차를 수행했는지는 워크시트에 기록 없음. / PI authorization blank as of 2037-03-09.
+4.7 미해결 EDC Query를 확인했다.
+☒ Yes   ☐ No   ☐ N/A   
+KS07-014 Week 8 amlodipine 종료일 누락, Query Q-0381 (2037-03-09 생성) 미해결. 그 외 미해결 Query 현황은 워크시트에 기록 없음. / Q-0381 open.
+4.8 시험약 수불 및 보관을 확인했다.
+☒ Yes   ☐ No   ☐ N/A   
+출납 대장 전 배정 키트 대조 완료, 온도 기록 완전, 이탈 없음 (약사 Ji-woo Yoon 11:00–11:30 입회). / Reconciled; no temperature excursions.
+4.9 SAE/SUSAR 보고 증빙을 확인했다.
+☐ Yes   ☐ No   ☒ N/A   
+RMV-03 이후 신규 SAE 없음. 비중대 AE 1건(KS07-014 두통)은 원자료와 eCRF 일치. / No new SAE since RMV-03.
+4.10 ISF 필수문서가 최신이다.
+☐ Yes   ☒ No   ☐ N/A   
+ISF에 v3.0 IRB 승인서 보관 확인. 단 Dr. Han Delegation Log의 PI 승인 서명 공란, CV 서명·일자 없음으로 최신 상태 아님. / Not current.
+5. SDV 상세 (Source Data Verification)
+대상자 Subject
+검토 방문 Visits reviewed
+발견사항 Findings
+해결 Resolved
+Follow-up
+KS07-010
+Week 12 (2037-02-10; 목표 2037-02-09)
+발견사항 없음 / No findings
+Yes
+No
+KS07-012
+Week 12 (2037-02-24, Day 92)
+무작위배정 2036-11-25; 목표 Day 85 = 2037-02-17, v3.0 window ±3일 = 02-14~02-20; 수행일 Day 92. 원자료(삼중 좌위 BP)는 Dr. Han 서명(2037-02-24), eCRF와 일치. 잠재적 window deviation 및 위임 미완료 상태의 평가(4.5, 4.6 참조), 미분류. / Outside v3.0 window; source matches eCRF.
+No
+Yes
+KS07-014
+Week 8 (2037-02-23)
+eCRF con med 페이지 amlodipine 종료일 누락; EDC Query Q-0381 (2037-03-09 생성) 미해결. Week 8 window 판정은 무작위배정일이 워크시트에 없어 미확인. / End date missing; query open.
+No
+Yes
+6. Follow-up Action List
+No.
+조치 사항 Action
+담당 Responsible
+완료 예정일 Due
+상태 Status
+1
+PI가 Delegation Log에서 Dr. Han을 승인(서명·일자)하고, 서명·일자가 있는 CV를 ISF에 보관 (RMV-03 A1 계속)
+PI / CRC
+2037-03-20
+Open
+2
+PI가 KS07-012 Week 12 방문 시점 및 Dr. Han의 평가를 PI 승인 전에 검토하고, 기관 규정에 따른 IRB 보고 여부를 판단 (CRA는 기관 기한이 2037-02-26부터 기산될 수 있다고 PI에게 안내함)
+PI
+가능한 한 빨리 (합의된 날짜 없음)
+Open
+3
+EDC Query Q-0381 답변
+CRC
+2037-03-16
+Open
+4
+KS07-015를 2037-03-16 방문의 어떤 시험 절차 전에 ICF v3.0으로 재동의
+Sub-I / CRC
+2037-03-16 방문 시 (절차 전)
+Open
+7. 기타 의견 (Other Comments)
+1. 위 Follow-up 1–4는 2037-03-09 wrap-up에서 PI와 CRC가 있는 자리에서 합의한 내용이다. 모든 항목이 방문일 현재 Open이며 완료는 확인되지 않았다.
+2. KS07-012: Visit window는 해당 방문일에 시행 중이던 Protocol v3.0 기준으로 판단하였다(v2.0의 ±7일이면 2037-02-24는 범위 내였으나 v3.0이 2037-01-20부터 시행). 2건 모두 잠재적 deviation으로 분류 미확정이다. 중요/비중요 분류는 CRA가 정하지 않으며 Sponsor Medical Monitor가 PI 의견을 받아 확정한다. 2037-03-03 CRC 문의에 따르면 PI는 2037-02-26에 통보받았다. 같은 날 CRA가 PM에게 FYI를 보냈고(2037-03-03) PM은 방문에서 확인 후 기록하고 Sponsor 통지는 상세 확인 후 결정한다고 회신했다. PM의 Sponsor 통지 결정은 아직 없다.
+3. 예정된 CRA 후속(미완료): Protocol Deviation Log(T_KS_014_02_02) 기록 및 PM 공유, 기관 IRB 기한이 2037-02-26부터 기산될 수 있다는 점의 PM 전달, Follow-up Letter 작성. 이슈 등록·등급은 PM이 결정한다.
+4. 약사 Ji-woo Yoon(IP 점검, 11:00–11:30)은 참석자 표의 행 수 제한으로 해당 표에 기재하지 못하고 여기에 기재한다.
+5. 확인되지 않은 사항: 적격성 확인 결과, 초기 ICF 원본 보관 여부(3. 세 번째 점검 항목은 원자료 기록 부족으로 미선택), Dr. Han의 2037-02-18~03-09 사이 KS07-012 외 절차 수행 여부.
+8. 서명 (Signatures)
+
+성명 Name
+서명 Signature
+일자 Date
+작성 CRA  Prepared by
+
+
+
+검토·승인 PM  Reviewed and approved by
+
+
+
+Sponsor 검토  Sponsor review (if required)
+☐ Required   ☐ Not required   

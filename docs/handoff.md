@@ -2,7 +2,7 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-12, night): housekeeping done, weekend refactoring complete and on company-test `d0a3d4bc`; shared clinical writing skills next
+## Resume here (2026-12-12, night): housekeeping done, weekend refactoring complete, shared clinical writing Skills live on company-test `5c0c3b03`
 
 **1. Housekeeping (done).**
 - The real-derived `runs/company-knowledge/controlled-document-register.draft.md` is removed from the current trees of `main` (`cc36f98`), `slice-2` (`51f92b1`) and `ui-ux` (`e200646`), all fast-forward pushes. It was already untracked and git-ignored on `develop`, and it is absent from both `cursor/*` branches. The local copy is kept.
@@ -66,7 +66,24 @@ The +663 lines are imports, delegators, module headers and the route context.
   - Deployed with `mode.mjs product-pilot` (pilot-2026-12, Sol, cap $15) as company-test **`d0a3d4bc`**. Production unchanged.
 - **Pitfall:** Node's strip-only TypeScript (used by the test shim) rejects parameter properties, and likely enums and namespaces.
 
-**3. Next: shared clinical writing skills** (PD Report, MVR, Follow-up Letter, CAPA). Plan as in the section below.
+**3. Shared clinical writing Skills (done, company-test `5c0c3b03`).**
+- **Skills:** `mvr-writing`, `follow-up-letter-writing`, `deviation-report-writing` and `capa-writing`, built on `clinical-core`, with generic GCP-level content. The Think workflow Skills point to them.
+- **Which role gets them:**
+  - Think Planner: the workspace manifest. The proposal field `documentType` is optional; absent, the content and digest are unchanged.
+  - Writer and Revision: the Writer image, with the brief line naming the Skill and its SHA-256.
+  - Judge: the Judge image, with its own line. `JUDGE_CONVENTIONS` allows only the named clinical Skill, and the Writer's own task Skills stay out of the Judge image.
+  - The run records `documentSkill` (commit `e093be0`, test `npm run test:clinical-documents`).
+- **Images** (built from `e093be0`, company-test block only): Writer `d2977077…`, Judge `84bb9e4a…`, `MIRA_AGENT_IMAGE_SKILLS` writer `b83421de…`/judge `5a260991…`. Deployed with the rollout deploy, then `mode.mjs product-pilot`.
+- **Before a Production release:** company-dev still pins the old images and digest. Deploying this code there needs the new images pinned too; otherwise every paid run is refused by the image check.
+- **Comparison:** [results](experiments/clinical-skills-compare-results.md). 8/8 runs, $1.05 baseline vs $1.22 skill (estimates).
+  - Follow-up Letter: clearly better (original due dates, closure evidence, review scope).
+  - Deviation Report and CAPA: somewhat better (impact split into observed and unknown; root-cause status; scope).
+  - MVR: about equal.
+  - No regressions.
+- **Not yet live:** the Planner setting `documentType` in a Product conversation, which needs the owner's session.
+- Regression for this step: product 91/91, think-rt 143/143, shim 95/95, focused 4/4, typecheck.
+
+**4.** IRB Watch still blocked on repository access. Production unchanged.
 
 ## Resume here (2026-12-12, late: weekend refactoring in progress, housekeeping prepared)
 

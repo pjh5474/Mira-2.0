@@ -1,0 +1,44 @@
+Corrective and Preventive Actions (CAPA)
+관련 이슈/Finding
+[발견사항] RMV-04(2037-03-09, CRA Dae-hyun Oh) 확인: Site KS-07 Sub-Investigator Dr. Min-ji Han이 Delegation Log 상 PI 승인 전에 연구 절차(BP 측정)를 수행함.
+[근거] Visit worksheet D: KS07-012 Week 12 BP를 "measured and signed by Dr. Min-ji Han on 2037-02-24" (triplicate seated BP, eCRF = source). Worksheet E: Delegation Log page 3, Dr. Han 항목 2037-02-18, tasks "BP assessment, AE review", Dr. Han 서명 있음, "PI authorization signature and date: BLANK as of 2037-03-09".
+[미충족 요건] Protocol v3.0 §7.3 "authorized by the PI on the Delegation Log before the procedure"; §9.2 예시 "Study procedure performed by staff not authorized on the Delegation Log at the time of the procedure". (v3.0 site 시행일 2037-01-20, 방문일 2037-02-24에 적용.)
+[범위] 확인된 사례: KS07-012 Week 12 (primary endpoint 방문) BP 측정 1건. Dr. Han의 2037-02-18 이후 다른 절차(AE review 등) 및 다른 대상자 해당 여부는 미확인(확인 필요).
+[관련 이력] RMV-03 A1(Dr. Han Delegation Log 갱신 및 서명 CV·GCP 증명서 파일, 기한 2037-02-20)이 RMV-04 시점에 미완료: PI 승인란 공란, CV 서명·일자 없음 (GCP 증명서는 파일됨, 유효기간 2038-05-31). 2037-02-19 CRC 메일 "The delegation log has been updated for Dr. Han."
+[별도 사안 - 본 CAPA 범위 밖] 같은 방문의 Week 12 시점: 2037-02-24 = Day 92, 목표 Day 85 = 2037-02-17, v3.0 창 ±3일. 별도 잠재 deviation으로 Deviation Log 기록 대상.
+[상태] 잠재 deviation, 미분류. 중요 여부는 Sponsor Medical Monitor가 PI 의견을 받아 확인(PMP §4); IRB 보고 여부는 PI가 병원 정책에 따라 판단 - 현재 둘 다 문서화된 결정 없음. CAPA 개시 여부는 PM 판단(SOP-007 §3.2; HCR-SOP-002-PMG §3.3.5 원문은 미제공)이며 개시 결정 기록은 제공 자료에 없음 - 본 문서는 검토용 초안.
+등급 (Critical / Major / Minor / 권고)
+미정 - 등급 판단은 사람(PM/CRM)이 수행. 제공 자료에 등급 기준·결정 없음. (Protocol §9.2는 해당 유형을 important deviation 예시로 들고 있으나 분류는 Medical Monitor 확인 사항.)
+근본 원인
+근본 원인 분석은 수행·문서화되지 않음. 아래는 확인이 필요한 가설이며 확정 원인이 아님.
+H1: 연구자 추가 시 PI 승인 서명·일자를 절차 수행 허용의 선행 조건으로 확인하는 단계가 사이트에 없었을 가능성 (Dr. Han 서명은 2037-02-18, PI 서명 공란).
+H2: CRC가 "updated"로 보고한 시점(2037-02-19)에 PI 승인 여부를 확인·검증하는 절차가 없었을 가능성; RMV-03 A1 기한(2037-02-20) 이후 완료 여부 추적이 RMV-04까지 이루어지지 않았을 가능성.
+H3: 일정 조정 방문(2037-02-24)에 수행자를 배정할 때 Delegation Log 확인 단계가 없었을 가능성.
+확인 방법(제안): PI·CRC·Dr. Han 면담, 사이트의 Delegation Log 관리 절차 검토 - 수행자: CRA/PM 협의 후 결정.
+시정 조치
+[합의됨 - RMV-04 wrap-up #1, PI·CRC 참석] PI가 Dr. Han을 Delegation Log에 승인하고, 사이트가 서명·일자 있는 CV를 파일. 기한 2037-03-20. (미완료. 승인일은 PI가 실제 서명한 날짜를 기재하며 2037-02-24 이전으로 소급하지 않음.)
+[합의됨 - wrap-up #2] PI가 KS07-012 Week 12 방문 시점과 PI 승인 전 Dr. Han의 평가를 검토하고, 병원 정책상 IRB 보고 필요 여부를 판단. 기한 "as soon as possible"(일자 미정). CRA는 병원 기준일이 2037-02-26부터일 수 있다고 PI에게 안내함(wrap-up 기록). PI 결정과 제출 증빙은 CRA가 확인 (PMP §4).
+[제안 - 합의 필요] CRA가 Deviation Log에 잠재 deviation으로 기록하고 PM에 당일 통지 (PMP §4); PM이 Sponsor 통지 여부 판단(MSG-05: PM이 세부 확인 후 결정).
+[제안 - 합의 필요] 사이트가 Dr. Han의 승인 전 수행 업무 전체(2037-02-18 이후 BP·AE review 등)를 Delegation Log 승인일과 대조해 범위를 확정. 다른 사례가 있으면 본 CAPA에 추가.
+[제안 - PI 판단] KS07-012 Week 12 BP 데이터의 취급은 PI 및 Sponsor가 결정. CRA는 결정하지 않음.
+예방 조치
+[제안 - 원인 확인 후 확정, 사이트·PM 합의 필요] 아래는 가설(H1-H3)에 대응하는 초안임.
+P1 (H1/H3): 사이트가 신규·추가 위임자에 대해 "PI 서명·일자 확인 후 절차 수행" 체크 단계를 도입 (Delegation Log 개정 시 CRC가 PI 서명 확인 후 대상자 일정 배정).
+P2 (H2): Delegation Log 변경 시 PI 서명 사본을 CRA에 전달하게 하고, CRA는 이후 방문·원격 확인에서 PI 승인일을 확인. 이전 방문 action 미완료 항목은 기한 경과 시 PM에 보고.
+P3: PI·Sub-I·CRC 대상 Protocol §7.3 위임 요건 교육 (교육 기록 보관).
+P4: 다른 Site(KS-11 등) 확대 적용 여부는 PM이 판단 - 제공 자료에 KS-11의 유사 발견 없음.
+담당 / 예정일 / 완료일
+· 시정 #1 PI 승인 + 서명 CV: PI / CRC - 예정 2037-03-20 - 완료일: 없음(미완료)
+· 시정 #2 PI 평가·IRB 보고 판단: PI - 예정 ASAP(일자 미정) - 완료일: 없음
+· Deviation Log 기록·PM 통지: CRA - 예정일 미정 - 완료일: 없음
+· Sponsor 통지 판단: PM - 예정일 미정 - 완료일: 없음
+· 범위 확정(전 수행 업무 대조): 사이트(PI/CRC) - 예정일 미정 - 완료일: 없음
+· 근본 원인 확인: 담당 미정 - 예정일 미정 - 완료일: 없음
+· P1-P3: 담당 사이트 PI/CRC(제안), 예정일 미정 - 완료일: 없음
+· P2 CRA 확인: CRA - 예정일 미정 - 완료일: 없음
+· 완료 증빙: 서명·일자 있는 Delegation Log 및 CV 사본; PI 평가·IRB 판단 기록(보고 시 제출 증빙); Deviation Log 기록; 면담/절차 검토 기록; 교육 기록.
+예정일 "미정"은 담당자 합의 후 기재. 확정된 일자는 wrap-up 합의 2건뿐임.
+효과 확인
+제안(승인 필요): CRA가 다음 정기 방문 및 이후 2회 방문에서 (a) 모든 위임자의 Delegation Log PI 서명·일자가 완비되었는지, (b) 연구 절차 수행자의 해당 업무 승인일이 수행일 이전인지를 SDV 대상 source 서명자 전수와 대조. 합격 기준: 승인 전 수행 0건, PI 서명 공란 0건. 평가자: CRA, 결과는 PM/CRM이 검토. 기한·표본 규모는 합의 후 확정. 효과 판정은 사람이 수행하며 현재 미실시.
+승인 (CRM)
+

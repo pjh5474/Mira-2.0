@@ -5,5 +5,49 @@
   "startedAt": "2026-12-12T03:53:21.490Z",
   "caseId": "case-8bedbd1c-561a-457f-8586-d3667e668449",
   "runId": "460c5340-2d82-4cc3-9a66-ebb290c52b77",
-  "documentType": "capa-plan"
+  "documentType": "capa-plan",
+  "outcome": "succeeded",
+  "elapsedMs": 90241,
+  "usage": {
+    "cliCostUsd": 0.2297461,
+    "estimatedCostUsd": 0.26080929999999997,
+    "tokens": {
+      "inputTokens": 22,
+      "outputTokens": 9291,
+      "cacheReadTokens": 231873,
+      "cacheCreationTokens": 36167,
+      "messages": 10
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.260809,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "limited",
+    "ok": true
+  },
+  "artifacts": [
+    {
+      "name": "KS07_Delegation_CAPA_Plan.docx",
+      "size": 7787,
+      "sha256": "16d2cdd8d3ee0fee82319e681f972f15c486602b5b45086498b40cad1c1e01de",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 1997,
+      "sha256": "b661443925d771d605ddc7ac60950e9eddfeeec75452aa1bae0ed776533d6dc3",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:55:21.457Z"
 }

@@ -5,5 +5,49 @@
   "startedAt": "2026-12-12T03:53:21.489Z",
   "caseId": "case-e4de83c6-2cde-463a-8417-ae4df029ee25",
   "runId": "2604fbe1-1ef1-4cc6-99c0-5bf9b6dd787f",
-  "documentType": "protocol-deviation-report"
+  "documentType": "protocol-deviation-report",
+  "outcome": "succeeded",
+  "elapsedMs": 143127,
+  "usage": {
+    "cliCostUsd": 0.2711172,
+    "estimatedCostUsd": 0.30244859999999996,
+    "tokens": {
+      "inputTokens": 18,
+      "outputTokens": 15132,
+      "cacheReadTokens": 184206,
+      "cacheCreationTokens": 33168,
+      "messages": 8
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.302449,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "not_performed",
+    "ok": false
+  },
+  "artifacts": [
+    {
+      "name": "KS07_Protocol_Deviation_Report_Draft.docx",
+      "size": 16709,
+      "sha256": "e716dfbbbe665cc03e5313404881eb3c6c117ab7cec31effaa2e8edc0dbc0f2d",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 1394,
+      "sha256": "17bf13643e5d210d35596c72694901fbda73b8415b79e95623f267d119ffb75a",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:56:23.987Z"
 }

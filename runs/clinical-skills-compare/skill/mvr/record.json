@@ -5,5 +5,49 @@
   "startedAt": "2026-12-12T03:53:21.473Z",
   "caseId": "case-49c5c820-ad65-4192-b42d-13d06d37e7cf",
   "runId": "145f83e4-10eb-4c58-bf50-a7fcb08e691d",
-  "documentType": "monitoring-visit-report"
+  "documentType": "monitoring-visit-report",
+  "outcome": "succeeded",
+  "elapsedMs": 162278,
+  "usage": {
+    "cliCostUsd": 0.37975140000000007,
+    "estimatedCostUsd": 0.4130017,
+    "tokens": {
+      "inputTokens": 28,
+      "outputTokens": 17157,
+      "cacheReadTokens": 416477,
+      "cacheCreationTokens": 49932,
+      "messages": 13
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.413002,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "limited",
+    "ok": true
+  },
+  "artifacts": [
+    {
+      "name": "KS07_RMV-04_Monitoring_Visit_Report.docx",
+      "size": 10969,
+      "sha256": "fea5a4e94114dc09fc55016502afc099444872b17d471074c334b3f5bf868373",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 2904,
+      "sha256": "bf64fb48aa1900ece7863cf3c29170a4535de4af4d34cbc807c26b019a851e1e",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:56:24.124Z"
 }

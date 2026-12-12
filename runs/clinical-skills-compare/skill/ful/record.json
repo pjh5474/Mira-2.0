@@ -5,5 +5,49 @@
   "startedAt": "2026-12-12T03:53:21.489Z",
   "caseId": "case-e3cfbd1c-65e2-4e35-95c8-067bc8ee0871",
   "runId": "a7fa8430-108e-4d7f-824c-80e2d1715536",
-  "documentType": "follow-up-letter"
+  "documentType": "follow-up-letter",
+  "outcome": "succeeded",
+  "elapsedMs": 104651,
+  "usage": {
+    "cliCostUsd": 0.2204256,
+    "estimatedCostUsd": 0.24643679999999998,
+    "tokens": {
+      "inputTokens": 20,
+      "outputTokens": 10017,
+      "cacheReadTokens": 209628,
+      "cacheCreationTokens": 31316,
+      "messages": 9
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.246437,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "limited",
+    "ok": true
+  },
+  "artifacts": [
+    {
+      "name": "KS07_RMV-04_Follow-up_Letter.docx",
+      "size": 6980,
+      "sha256": "01ef6c84758e6f8f6279ecc1dc15762e1d1ed0b58ebb92f242acd9cb945c846b",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 1688,
+      "sha256": "2e059e91c0327dc6a5bb9c1846ebe67e6bd22c205ebc7cdc52ac79f6dd5e1203",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:55:42.894Z"
 }
