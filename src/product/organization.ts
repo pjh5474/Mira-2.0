@@ -14,8 +14,13 @@ import { isoDate, type RecordEvidence } from "./communication-record";
 import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem,
   type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
 import type { ContactLogContent } from "./communication-record";
-import { DENIED, NOT_FOUND, fail, id, seoulDate, type Fail, type Row } from "./org/common";
+import { CONVERSATION_SOURCES, DENIED, KNOWLEDGE_KINDS, NOT_FOUND, fail, id, seoulDate, type Fail, type KnowledgeKind, type Row } from "./org/common";
 import { storeContext } from "./org/context";
+import * as Activity from "./org/activity";
+import * as Conversations from "./org/conversations";
+import * as Documents from "./org/documents";
+import type { VersionPurpose } from "./org/documents";
+import * as Drafts from "./org/drafts";
 import * as Timeline from "./org/timeline";
 import type { ExportDataset } from "./org/timeline";
 export { EXPORT_QA_LIMIT, EXPORT_RECORD_LIMIT, type ExportDataset } from "./org/timeline";
@@ -29,7 +34,7 @@ import type { RecordSource, StoredEvidence } from "./org/records";
 import * as Notes from "./org/notes";
 export { noteSnapshotText } from "./org/notes";
 
-export { seoulDate, type Fail };
+export { CONVERSATION_SOURCES, KNOWLEDGE_KINDS, seoulDate, type Fail, type KnowledgeKind };
 
 export const SCHEMA_VERSION = 18;
 /** Invitations expire after this long (PF-05). Rows written before schema v3 have no expiry recorded and expire this long after creation. */
@@ -210,14 +215,6 @@ const MIGRATIONS: string[][] = [[
 
 /** `knowledge`: for a Company Knowledge source, the label the agents see (kind, title, version, effective date, applicability). */
 export interface SourceFile { versionId: string; documentId: string; name: string; key: string; size: number; sha256: string; role: "template" | "reference"; knowledge?: string; origin?: "user" | "agent" }
-/** ADR-70: the most distinct document versions one conversation can use (selected by the user and opened by Mira together). */
-export const CONVERSATION_SOURCES = 60;
-/** At most this many catalog entries are returned per search; the agent narrows the query for more. */
-const DISCOVERY_RESULTS = 40;
-type VersionPurpose = "view" | "meta" | "export" | "review";
-/** Company Knowledge kinds: a procedure (SOP), a working file (guidance, checklist, work instruction) or a blank company template. */
-export type KnowledgeKind = "sop" | "working_file" | "template";
-export const KNOWLEDGE_KINDS: readonly KnowledgeKind[] = ["sop", "working_file", "template"];
 export interface KnowledgeMeta { title: string; kind: KnowledgeKind; applicability: string; effectiveFrom: string | null; note: string }
 export interface DocumentMeta { title: string; kind: "source" | "template"; scope: "project" | "site"; siteId?: string | null; blinded: boolean; domain?: "project" }
 
@@ -281,11 +278,19 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, invitationId: inv };
   }
   async info() { const o = this.#one<{ id: string; name: string }>("SELECT id, name FROM org"); return o ? { id: o.id, name: o.name } : null; }
-  /** ADR-88 backfill: every registered version of shared, unblinded, non-draft documents (identities and storage keys only). */
-  async indexableVersions() {
-    return this.#sql<{ versionId: string; sha256: string; name: string; key: string }>(
-      "SELECT v.id AS versionId, v.sha256 AS sha256, v.name AS name, v.r2_key AS key FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind <> 'draft' AND d.blinded = 0 AND d.owner_user_id IS NULL");
-  }
+  async indexableVersions() { return Documents.indexableVersions(this.#s); }
+  async canRegister(actor: string, projectId: string, meta: DocumentMeta) { return Documents.canRegister(this.#s, actor, projectId, meta); }
+  async registerDocument(actor: string, projectId: string, documentId: string, versionId: string, meta: DocumentMeta, v: { name: string; sha256: string; size: number; key: string }) { return Documents.registerDocument(this.#s, actor, projectId, documentId, versionId, meta, v); }
+  async listDocuments(actor: string, projectId: string) { return Documents.listDocuments(this.#s, actor, projectId); }
+  async readVersion(actor: string, versionId: string, purpose: VersionPurpose) { return Documents.readVersion(this.#s, actor, versionId, purpose); }
+  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string, form: "text" | "pdf" | "excerpt" = "text") { return Documents.issue(this.#s, actor, versionId, purpose, sha256, form); }
+  async outcome(actor: string, versionId: string, action: "draft.export_failed" | "document.content_failed", detail: unknown) { return Documents.outcome(this.#s, actor, versionId, action, detail); }
+  async canManageKnowledge(actor: string) { return Documents.canManageKnowledge(this.#s, actor); }
+  async registerKnowledge(actor: string, documentId: string, versionId: string, meta: KnowledgeMeta, v: { name: string; sha256: string; size: number; key: string }) { return Documents.registerKnowledge(this.#s, actor, documentId, versionId, meta, v); }
+  async addKnowledgeVersion(actor: string, documentId: string, versionId: string, m: { effectiveFrom: string | null; note: string; applicability?: string },
+    v: { name: string; sha256: string; size: number; key: string }) { return Documents.addKnowledgeVersion(this.#s, actor, documentId, versionId, m, v); }
+  async retireKnowledge(actor: string, documentId: string, retired: boolean) { return Documents.retireKnowledge(this.#s, actor, documentId, retired); }
+  async listKnowledge(actor: string) { return Documents.listKnowledge(this.#s, actor); }
 
   /** An invitation is open while it is neither accepted, revoked nor expired (PF-05). */
   #openInvitation = (r: { accepted_by: unknown; revoked: unknown; created_at: unknown; expires_at?: unknown }, now = Date.now()) =>
@@ -408,7 +413,7 @@ export class OrganizationStore extends DurableObject<Env> {
       this.#sql("DELETE FROM project_members WHERE user_id = ?", userId);
       this.#sql("DELETE FROM site_assignments WHERE user_id = ?", userId);
       this.#s.audit(actor, "org.member_status", null, userId, { status, endedProjectRoles: roles, endedSiteAssignments: sites });
-      this.#lockRevoked(userId);
+      Conversations.lockRevoked(this.#s, userId);
     });
     return { ok: true as const, changed: true };
   }
@@ -455,7 +460,7 @@ export class OrganizationStore extends DurableObject<Env> {
           projectId, userId, role, actor, Date.now());
       }
       this.#s.audit(actor, "project.member", projectId, userId, { role, ...(clearsUnblinded ? { unblindedCleared: true } : {}), ...(losesExecution ? { executionInvalidated: true } : {}) });
-      this.#lockRevoked(userId);
+      Conversations.lockRevoked(this.#s, userId);
     });
     return { ok: true as const };
   }
@@ -484,7 +489,7 @@ export class OrganizationStore extends DurableObject<Env> {
     this.ctx.storage.transactionSync(() => {
       this.#sql("UPDATE project_members SET unblinded = ? WHERE project_id = ? AND user_id = ?", on ? 1 : 0, projectId, userId);
       this.#s.audit(actor, "project.unblinded", projectId, userId, { on });
-      if (!on) this.#lockRevoked(userId);
+      if (!on) Conversations.lockRevoked(this.#s, userId);
     });
     return { ok: true as const };
   }
@@ -511,7 +516,7 @@ export class OrganizationStore extends DurableObject<Env> {
       if (on) this.#sql("INSERT OR IGNORE INTO site_assignments (site_id, user_id, assigned_by, at) VALUES (?, ?, ?, ?)", siteId, userId, actor, Date.now());
       else this.#sql("DELETE FROM site_assignments WHERE site_id = ? AND user_id = ?", siteId, userId);
       this.#s.audit(actor, "site.assign", site.project_id, siteId, { userId, on });
-      if (!on) this.#lockRevoked(userId);
+      if (!on) Conversations.lockRevoked(this.#s, userId);
     });
     return { ok: true as const };
   }
@@ -593,31 +598,6 @@ export class OrganizationStore extends DurableObject<Env> {
 
   // ---- document registry ------------------------------------------------------------------------------------------------------------
 
-  /** Authorization for a new document before its bytes are written (the Worker writes them, then calls registerDocument, which re-checks). */
-  async canRegister(actor: string, projectId: string, meta: DocumentMeta) {
-    const a = this.#s.requireProject(actor, projectId, "doc.register");
-    if (!a) return NOT_FOUND;
-    if (a === "denied") return DENIED;
-    if (meta.scope === "site" && !this.#one("SELECT id FROM sites WHERE id = ? AND project_id = ?", meta.siteId ?? "", projectId)) return fail(400, "unknown site");
-    const scope: DocScope = meta.scope === "site" ? { kind: "site", siteId: meta.siteId! } : { kind: "project" };
-    // One cannot place a document where one could not read it.
-    if (!scopeReadable(a.member, { restrictBySite: !!a.project.restrict_by_site }, actor, scope, !!meta.blinded)) return DENIED;
-    return { ok: true as const };
-  }
-  async registerDocument(actor: string, projectId: string, documentId: string, versionId: string, meta: DocumentMeta, v: { name: string; sha256: string; size: number; key: string }) {
-    const allowed = await this.canRegister(actor, projectId, meta);
-    if (!allowed.ok) return allowed;
-    const org = await this.info();
-    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, ?, ?, NULL, 'project', ?, ?, ?, ?, ?)",
-        documentId, projectId, meta.scope, meta.scope === "site" ? meta.siteId! : null, meta.kind, meta.title.slice(0, 200), meta.blinded ? 1 : 0, actor, Date.now());
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
-        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, Date.now());
-    });
-    this.#s.audit(actor, "document.register", projectId, documentId, { versionId, scope: meta.scope, siteId: meta.siteId ?? null, blinded: meta.blinded, sha256: v.sha256 });
-    return { ok: true as const, documentId, versionId };
-  }
 
   // ---- audio and transcripts (ADR-86) ---------------------------------------------------------------------------------------------------
 
@@ -824,20 +804,6 @@ export class OrganizationStore extends DurableObject<Env> {
    * (before the closure F2 check) is unverified content and never issued. Rule values and the user's own note stay.
    */
 
-  async listDocuments(actor: string, projectId: string) {
-    if (!this.#s.project(projectId) || !this.#s.member(projectId, actor)) return NOT_FOUND;
-    const rows = this.#sql<{ id: string; title: string; kind: string; scope: string; site_id: string | null; blinded: number; created_at: number; shared_at: number | null }>(
-      "SELECT id, title, kind, scope, site_id, blinded, created_at, shared_at FROM documents WHERE project_id = ? AND NOT (scope = 'user' AND kind <> 'draft') ORDER BY created_at DESC", projectId); // task uploads belong to their conversation only
-    const out = [];
-    for (const d of rows) {
-      const latest = this.#one<{ id: string; name: string; sha256: string; size: number; seq: number; meta: string | null }>("SELECT id, name, sha256, size, seq, meta FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", d.id);
-      if (!latest || !this.#s.canRead(actor, latest.id)) continue; // permission-filtered view: unreadable documents are not discoverable
-      out.push({ ...d, blinded: !!d.blinded, version: { id: latest.id, name: latest.name, sha256: latest.sha256, size: latest.size, seq: latest.seq },
-        assessment: latest.meta ? (JSON.parse(latest.meta) as { assessment?: unknown }).assessment ?? null : null,
-        audio: AUDIO_NAME.test(latest.name), transcript: latest.meta ? (JSON.parse(latest.meta) as { transcript?: unknown }).transcript ?? null : null });
-    }
-    return { ok: true as const, documents: out };
-  }
 
   /**
    * Access to one version, decided from the current records (a pinned version never overrides current permissions). PF-04: the editable
@@ -845,44 +811,10 @@ export class OrganizationStore extends DurableObject<Env> {
    * draft through its metadata and the read-only text view ("review": draft.review or draft.export). "view" serves the bytes of non-draft
    * documents; "meta" the metadata. Pure decision, no audit.
    */
-  #versionAccess(actor: string, versionId: string, purpose: VersionPurpose): { ok: true; r: { doc: Row; version: Row }; projectId: string | null } | (Fail & { denial?: string }) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r) return NOT_FOUND;
-    // Company Knowledge has no project: its events are organization-level (project null).
-    const projectId = (r.doc.project_id as string) || null, draft = r.doc.kind === "draft";
-    if (purpose === "export") {
-      const a = this.#s.requireProject(actor, projectId ?? "", "draft.export");
-      if (!draft) return { ...DENIED, denial: "not a draft" };
-      if (!a || a === "denied") return { ...DENIED, denial: "no draft.export permission" };
-    } else if (purpose === "review") {
-      const role = this.#s.member(projectId ?? "", actor)?.role;
-      if (!draft || !(projectAllows(role, "draft.review") || projectAllows(role, "draft.export"))) return DENIED;
-    } else if (purpose === "view" && draft) {
-      return fail(403, "the editable bytes of a draft are available only through the audited draft export");
-    }
-    return { ok: true, r, projectId };
-  }
   /**
    * The authorization at the START of a version request (before the Worker reads any byte): the decision, plus the export attempt or denial
    * audit. Nothing is issued here: the Worker reads and verifies the bytes, then asks issue() for the final decision (PF-04).
    */
-  async readVersion(actor: string, versionId: string, purpose: VersionPurpose) {
-    const d = this.#versionAccess(actor, versionId, purpose);
-    if (!d.ok) {
-      if (purpose === "export" && d.status === 403) this.#s.audit(actor, "draft.export_denied", this.#projectOfVersion(versionId), versionId, { reason: d.denial ?? d.error, stage: "request" });
-      return { ok: false as const, status: d.status, error: d.error };
-    }
-    const { r, projectId } = d;
-    if (purpose === "export") this.#s.audit(actor, "draft.export_attempt", projectId, versionId, { sha256: r.version.sha256 });
-    const derivedFrom = (JSON.parse(String(r.version.derived_from)) as string[]).map((v) => {
-      const p = this.#one<{ name: string; sha256: string }>("SELECT name, sha256 FROM versions WHERE id = ?", v);
-      return { versionId: v, name: p?.name ?? null, sha256: p?.sha256 ?? null };
-    });
-    return { ok: true as const, key: r.version.r2_key as string, name: r.version.name as string, size: r.version.size as number, sha256: r.version.sha256 as string,
-      kind: r.doc.kind as string, projectId, metaJson: this.#metaFor(actor, r.version), derivedFrom,
-      // OWN-01: the Writer run that produced a draft, for the Worker only (it finds that run's rendering of these exact bytes); never sent as such.
-      runId: (r.version.run_id as string | null) ?? null };
-  }
   /**
    * PF-03/PF-04: the FINAL decision for one content-bearing version response, made after the Worker's I/O (R2 read, digest verification,
    * text extraction) and immediately before the response is returned, with its audit event in the same synchronous step: the issued
@@ -890,40 +822,10 @@ export class OrganizationStore extends DurableObject<Env> {
    * Worker verified; it must still be the registered one. This is the linearization point of the response: a revocation committed before it
    * suppresses the response; one committed after it is after issuance (not withdrawn).
    */
-  async issue(actor: string, versionId: string, purpose: VersionPurpose, sha256: string, form: "text" | "pdf" | "excerpt" = "text") {
-    const d = this.#versionAccess(actor, versionId, purpose);
-    if (!d.ok) {
-      const projectId = this.#projectOfVersion(versionId);
-      this.#s.audit(actor, purpose === "export" ? "draft.export_denied" : "document.issue_denied", projectId, versionId, { reason: d.denial ?? d.error, stage: "issuance", purpose });
-      return { ok: false as const, status: d.status, error: d.error };
-    }
-    const { r, projectId } = d;
-    if (r.version.sha256 !== sha256) return fail(409, "the version changed during the request");
-    if (purpose === "export") this.#s.audit(actor, "draft.export", projectId, versionId, { note: "draft export for review issued; not approval, issuance or transmission", sha256 });
-    // ADR-73: the rendered PDF is a document copy (it can be saved and printed), recorded as its own action, distinct from the text view.
-    if (purpose === "review" && form === "pdf") this.#s.audit(actor, "draft.preview_pdf", projectId, versionId, { note: "rendered PDF copy of this exact version delivered (can be saved or printed); not the original DOCX", sha256 });
-    else if (form === "excerpt") this.#s.audit(actor, "document.evidence_excerpt", projectId, versionId, { note: "excerpt of one cited selection, re-read from this exact version", sha256 });
-    else if (purpose === "review") this.#s.audit(actor, "draft.review_view", projectId, versionId, { note: "extracted text view; no editable bytes" });
-    if (r.doc.blinded && purpose !== "meta") this.#s.audit(actor, "blinded.read", projectId, versionId, { purpose });
-    return { ok: true as const };
-  }
-  /** The Worker's record of a version response that failed after authorization (stored bytes did not match the registered version). */
-  async outcome(actor: string, versionId: string, action: "draft.export_failed" | "document.content_failed", detail: unknown) {
-    this.#s.audit(actor, action, this.#projectOfVersion(versionId), versionId, detail);
-  }
-  #projectOfVersion(versionId: string) {
-    return this.#one<{ project_id: string }>("SELECT d.project_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?", versionId)?.project_id || null;
-  }
   /**
    * PF-01: a version's Writer metadata as this actor may see it. The run and proposal identifiers link a draft to the private conversation it
    * came from; they are kept only for the draft's creator (whose conversation it is), never for other readers of a shared draft.
    */
-  #metaFor(actor: string, version: Row): string | null {
-    if (!version.meta) return null;
-    if (version.created_by === actor && version.conversation_id && this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", String(version.conversation_id))?.user_id === actor) return String(version.meta);
-    const { runId: _runId, proposalId: _proposalId, ...rest } = JSON.parse(String(version.meta)) as Record<string, unknown>;
-    return JSON.stringify(rest);
-  }
 
   // ---- Company Knowledge (slice 2) ---------------------------------------------------------------------------------------------------
   // Organization-scoped registry documents: SOPs, working files and company templates. Owners and admins register, version and retire
@@ -931,119 +833,25 @@ export class OrganizationStore extends DurableObject<Env> {
   // Writer paths use it like any other registry version (pinned by version and digest). Versions are immutable; a retired document stays
   // readable (conversations that pinned it keep working) but cannot be selected for new work.
 
-  async canManageKnowledge(actor: string) {
-    return orgAllows(this.#s.orgRole(actor), "knowledge.manage") ? { ok: true as const } : DENIED;
-  }
-  async registerKnowledge(actor: string, documentId: string, versionId: string, meta: KnowledgeMeta, v: { name: string; sha256: string; size: number; key: string }) {
-    if (!orgAllows(this.#s.orgRole(actor), "knowledge.manage")) return DENIED;
-    if (!KNOWLEDGE_KINDS.includes(meta.kind) || !meta.title.trim()) return fail(400, "a title and a kind (sop, working_file or template) are required");
-    const org = await this.info();
-    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
-    const now = Date.now();
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at, applicability) VALUES (?, '', 'organization', NULL, NULL, 'company', ?, ?, 0, ?, ?, ?)",
-        documentId, meta.kind, meta.title.trim().slice(0, 200), actor, now, meta.applicability.slice(0, 1000));
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, effective_from, change_note) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)",
-        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, now, meta.effectiveFrom, meta.note.slice(0, 500) || null);
-    });
-    this.#s.audit(actor, "knowledge.register", null, documentId, { versionId, kind: meta.kind, sha256: v.sha256 });
-    return { ok: true as const, documentId, versionId };
-  }
-  /** A new immutable version of a company document; the previous versions stay readable. */
-  async addKnowledgeVersion(actor: string, documentId: string, versionId: string, m: { effectiveFrom: string | null; note: string; applicability?: string },
-    v: { name: string; sha256: string; size: number; key: string }) {
-    if (!orgAllows(this.#s.orgRole(actor), "knowledge.manage")) return DENIED;
-    const doc = this.#one<{ id: string; retired_at: number | null }>("SELECT id, retired_at FROM documents WHERE id = ? AND scope = 'organization'", documentId);
-    if (!doc) return NOT_FOUND;
-    if (doc.retired_at) return fail(409, "the document is retired; restore it before adding a version");
-    const org = await this.info();
-    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
-    let seq = 0;
-    this.ctx.storage.transactionSync(() => {
-      seq = Number(this.#one<{ s: number }>("SELECT MAX(seq) AS s FROM versions WHERE document_id = ?", documentId)?.s ?? 0) + 1;
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, effective_from, change_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        versionId, documentId, seq, v.name, v.sha256, v.size, v.key, actor, Date.now(), m.effectiveFrom, m.note.slice(0, 500) || null);
-      if (m.applicability !== undefined) this.#sql("UPDATE documents SET applicability = ? WHERE id = ?", m.applicability.slice(0, 1000), documentId);
-    });
-    this.#s.audit(actor, "knowledge.version", null, documentId, { versionId, seq, sha256: v.sha256 });
-    return { ok: true as const, documentId, versionId, seq };
-  }
-  async retireKnowledge(actor: string, documentId: string, retired: boolean) {
-    if (!orgAllows(this.#s.orgRole(actor), "knowledge.manage")) return DENIED;
-    if (!this.#one("SELECT id FROM documents WHERE id = ? AND scope = 'organization'", documentId)) return NOT_FOUND;
-    this.#sql("UPDATE documents SET retired_at = ? WHERE id = ?", retired ? Date.now() : null, documentId);
-    this.#s.audit(actor, retired ? "knowledge.retire" : "knowledge.restore", null, documentId);
-    return { ok: true as const };
-  }
-  /** The library as every active member sees it: each document with its versions, newest first; the current version is the latest. */
-  async listKnowledge(actor: string) {
-    if (!this.#s.orgRole(actor)) return DENIED;
-    const docs = this.#sql<{ id: string; kind: string; title: string; applicability: string | null; retired_at: number | null; created_at: number }>(
-      "SELECT id, kind, title, applicability, retired_at, created_at FROM documents WHERE scope = 'organization' ORDER BY title");
-    return { ok: true as const, manage: orgAllows(this.#s.orgRole(actor), "knowledge.manage"), documents: docs.map((d) => ({
-      id: d.id, kind: d.kind, title: d.title, applicability: d.applicability ?? "", retired: !!d.retired_at, createdAt: d.created_at,
-      versions: this.#sql<{ id: string; seq: number; name: string; size: number; sha256: string; effective_from: string | null; change_note: string | null; created_at: number }>(
-        "SELECT id, seq, name, size, sha256, effective_from, change_note, created_at FROM versions WHERE document_id = ? ORDER BY seq DESC", d.id)
-        .map((v) => ({ id: v.id, seq: v.seq, name: v.name, size: v.size, sha256: v.sha256, effectiveFrom: v.effective_from, note: v.change_note ?? "", createdAt: v.created_at }))
-    })) };
-  }
 
   // ---- private conversations --------------------------------------------------------------------------------------------------------
 
-  async createConversation(actor: string, projectId: string, title: string, versionIds: string[], caseId: string) {
-    const a = this.#s.requireProject(actor, projectId, "assistant.use");
-    if (!a) return NOT_FOUND;
-    if (a === "denied") return DENIED;
-    // ADR-70: a conversation can start without documents (Mira finds them); selected documents are the user's starting context.
-    if (versionIds.length > CONVERSATION_SOURCES || new Set(versionIds).size !== versionIds.length) return fail(400, `choose at most ${CONVERSATION_SOURCES} distinct documents`);
-    const sources: SourceFile[] = [];
-    for (const v of versionIds) {
-      if (AUDIO_NAME.test(String(this.#one("SELECT name FROM versions WHERE id = ?", v)?.name ?? ""))) return fail(400, "an audio file is used through its transcript: transcribe it and choose the transcript");
-      const r = this.#usableSource(actor, projectId, v);
-      if (!r) return fail(404, "a selected document is not available");
-      const company = r.doc.scope === "organization";
-      if (company && r.doc.retired_at) return fail(409, "a selected company document is retired");
-      // The picker offers the current version; a newer one registered meanwhile means the page is stale. This is a rule of the current
-      // picker, not a prohibition on historical versions: Mira can open them (ADR-70), and existing conversations keep the version they pinned.
-      if (company && Number(this.#one<{ s: number }>("SELECT MAX(seq) AS s FROM versions WHERE document_id = ?", r.doc.id as string)?.s) !== Number(r.version.seq)) {
-        return fail(409, `a newer version of "${String(r.doc.title)}" was registered; refresh the page and choose again`);
-      }
-      sources.push(this.#sourceFile(r, r.version.name as string, "user"));
-    }
-    const names = sources.map((s) => s.name.toLowerCase());
-    if (new Set(names).size !== names.length) return fail(409, "two selected documents have the same file name");
-    const conversationId = id("c");
-    const now = Date.now();
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO conversations (id, project_id, user_id, case_id, title, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?)",
-        conversationId, projectId, actor, caseId, title.slice(0, 160) || "새 대화", now, now);
-      for (const s of sources) this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role, origin, added_at) VALUES (?, ?, ?, ?, 'user', ?)", conversationId, s.versionId, s.name, s.role, now);
-    });
-    this.#s.audit(actor, "conversation.create", projectId, conversationId, { sources: versionIds });
-    return { ok: true as const, conversationId, sources };
-  }
+  async createConversation(actor: string, projectId: string, title: string, versionIds: string[], caseId: string) { return Conversations.createConversation(this.#s, actor, projectId, title, versionIds, caseId); }
+  async discoverDocuments(actor: string, conversationId: string, opts: { query?: string; includeHistory?: boolean } = {}, candidates: KnowledgeCandidate[] = []) { return Conversations.discoverDocuments(this.#s, actor, conversationId, opts, candidates); }
+  async attachSource(actor: string, conversationId: string, versionId: string) { return Conversations.attachSource(this.#s, actor, conversationId, versionId); }
+  async conversationAccess(actor: string, conversationId: string, action: "assistant.use" | "execution.approve" = "assistant.use") { return Conversations.conversationAccess(this.#s, actor, conversationId, action); }
+  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "think.discover" | "think.open" | "think.dispatch" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
+    sources?: { key: string; sha256: string }[]; audit?: boolean; execGen?: number }): Promise<{ ok: true; versionIds: string[]; execGen: number } | { ok: false; reason: string }> { return Conversations.agentAccess(this.#s, userId, conversationId, use); }
+  async recordAgentUse(userId: string, conversationId: string, use: { purpose: string; kind: "staged" | "read"; sources: { key: string; sha256: string }[] }) { return Conversations.recordAgentUse(this.#s, userId, conversationId, use); }
+  async readerAccess(userId: string, conversationId: string, source?: { key: string; sha256: string }): Promise<{ ok: true; versionId: string | null } | { ok: false; reason: string }> { return Conversations.readerAccess(this.#s, userId, conversationId, source); }
+  async touchConversation(conversationId: string) { return Conversations.touchConversation(this.#s, conversationId); }
+  async listConversations(actor: string, projectId: string) { return Conversations.listConversations(this.#s, actor, projectId); }
+  async deleteConversation(actor: string, conversationId: string) { return Conversations.deleteConversation(this.#s, actor, conversationId); }
 
   /**
    * A version a conversation of this project may use as a source, decided from the current records: readable by the actor now, a document
    * of this project or the organization's Company Knowledge, and not a Mira-produced draft (ADR-66, ADR-70 decision 2). Null otherwise.
    */
-  #usableSource(actor: string, projectId: string, versionId: string) {
-    const r = this.#s.canRead(actor, versionId);
-    // Audio is used through its transcript (a text version derived from it), never staged as a conversation source itself.
-    if (!r || r.doc.kind === "draft" || AUDIO_NAME.test(String(r.version.name))) return null;
-    return r.doc.scope === "organization" || r.doc.project_id === projectId ? r : null;
-  }
-  #sourceFile(r: { doc: Row; version: Row }, name: string, origin: "user" | "agent"): SourceFile {
-    return { versionId: r.version.id as string, documentId: r.doc.id as string, name, key: r.version.r2_key as string, size: r.version.size as number,
-      sha256: r.version.sha256 as string, role: r.doc.kind === "template" ? "template" : "reference", knowledge: this.#label(r.doc, r.version), origin };
-  }
-  /** What the agent is told a source is: domain, kind, title, version and (company) effective date and applicability. Metadata, not evidence. */
-  #label(doc: Row, version: Row) {
-    if (doc.scope === "organization") return knowledgeLabel(doc, version);
-    const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number : null;
-    return [`Project ${doc.kind === "template" ? "template" : "document"}: ${String(doc.title)}`, `version ${String(version.seq)}`,
-      ...(site ? [`site ${site}`] : []), `registered ${seoulDate(Number(version.created_at))}`].join("; ").slice(0, 600);
-  }
 
   /**
    * ADR-70: the metadata catalog Mira searches during a turn of this conversation: the project's documents and the organization's Company
@@ -1051,50 +859,6 @@ export class OrganizationStore extends DurableObject<Env> {
    * company documents). Metadata only: returning an entry grants no access to its content and is not evidence; nothing is attached or
    * audited here. `connected` marks the versions already sources of this conversation.
    */
-  async discoverDocuments(actor: string, conversationId: string, opts: { query?: string; includeHistory?: boolean } = {}, candidates: KnowledgeCandidate[] = []) {
-    const gate = await this.agentAccess(actor, conversationId, { purpose: "think.discover" });
-    if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
-    const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
-    const connected = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND excluded = 0", conversationId).map((x) => x.version_id));
-    const excluded = new Set(this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND excluded = 1", conversationId).map((x) => x.version_id));
-    const words = String(opts.query ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
-    type Entry = { versionId: string; title: string; name: string; domain: "company" | "project"; kind: string; site: string | null;
-      version: number; current: boolean; registered: string; effectiveFrom?: string | null; applicability?: string; changeNote?: string;
-      retired?: boolean; blinded?: boolean; connected: boolean };
-    const found: { score: number; at: number; entry: Entry }[] = [];
-    const byId = new Map(candidates.slice(0, 20).map((candidate) => [candidate.versionId, candidate.sha256]));
-    const hybrid = new Map<string, Entry>();
-    for (const doc of this.#sql("SELECT * FROM documents WHERE (project_id = ? OR scope = 'organization') AND kind <> 'draft' AND scope <> 'user'", c.project_id)) { // task uploads: their own conversation only
-      const company = doc.scope === "organization";
-      if (company && doc.retired_at && !opts.includeHistory) continue;
-      const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq DESC", doc.id as string);
-      for (const [i, version] of (opts.includeHistory ? versions : versions.slice(0, 1)).entries()) {
-        const versionId = version.id as string;
-        if (!this.#usableSource(actor, c.project_id, versionId) || excluded.has(versionId)) continue; // the user excluded it from this conversation
-        const site = doc.site_id ? this.#one<{ site_number: string }>("SELECT site_number FROM sites WHERE id = ?", doc.site_id as string)?.site_number ?? null : null;
-        const entry: Entry = { versionId, title: doc.title as string, name: version.name as string, domain: company ? "company" : "project", kind: doc.kind as string, site,
-          version: version.seq as number, current: i === 0, registered: seoulDate(Number(version.created_at)),
-          ...(company ? { effectiveFrom: (version.effective_from as string | null) ?? null, applicability: (doc.applicability as string | null) ?? "",
-            changeNote: (version.change_note as string | null) ?? "", retired: !!doc.retired_at } : {}),
-          ...(doc.blinded ? { blinded: true } : {}), connected: connected.has(versionId) };
-        const hay = [doc.title, version.name, doc.kind, doc.applicability, version.change_note, site ? `site ${site}` : ""].join(" ").toLowerCase();
-        const score = words.filter((w) => hay.includes(w)).length;
-        if (byId.get(versionId) === version.sha256 && !doc.blinded && !doc.retired_at && !doc.owner_user_id &&
-          (doc.scope === "project" || company)) hybrid.set(versionId, entry);
-        if (!words.length || score) found.push({ score, at: Number(version.created_at), entry });
-      }
-    }
-    found.sort((x, y) => y.score - x.score || y.at - x.at);
-    const ranked = [...byId.keys()].flatMap((id) => hybrid.has(id) ? [hybrid.get(id)!] : []);
-    const merged = new Map<string, Entry>();
-    for (let i = 0; i < Math.max(found.length, ranked.length); i++) {
-      for (const entry of [found[i]?.entry, ranked[i]]) if (entry && !merged.has(entry.versionId)) merged.set(entry.versionId, entry);
-    }
-    const total = merged.size;
-    return { ok: true as const, documents: [...merged.values()].slice(0, DISCOVERY_RESULTS), total, truncated: total > DISCOVERY_RESULTS,
-      ...(candidates.length ? { acceptedSearchCandidates: ranked.length, acceptedVersionIds: ranked.map((entry) => entry.versionId) } : {}),
-      connectedCount: connected.size, limit: CONVERSATION_SOURCES };
-  }
 
   /**
    * ADR-70: connects one version to this conversation when Mira opens it during a turn (append-only; a version already connected is
@@ -1102,52 +866,12 @@ export class OrganizationStore extends DurableObject<Env> {
    * keeps at most CONVERSATION_SOURCES versions: at the limit nothing is evicted or replaced and the caller is told why. A file name already
    * used by another version gets a version suffix, so every source keeps one citation name. Audited as an attachment, not as a reading.
    */
-  async attachSource(actor: string, conversationId: string, versionId: string) {
-    const gate = await this.agentAccess(actor, conversationId, { purpose: "think.open" });
-    if (!gate.ok) return { ok: false as const, status: 409 as const, error: gate.reason };
-    const c = this.#one<{ project_id: string }>("SELECT project_id FROM conversations WHERE id = ?", conversationId)!;
-    const r = this.#usableSource(actor, c.project_id, versionId);
-    if (!r) return NOT_FOUND;
-    const rows = this.#sql<{ version_id: string; name: string; origin: string | null; excluded: number }>("SELECT version_id, name, origin, excluded FROM conversation_sources WHERE conversation_id = ?", conversationId);
-    const existing = rows.find((x) => x.version_id === versionId);
-    if (existing?.excluded) return fail(409, "the user excluded this document from this conversation; it is not used unless the user adds it again");
-    if (existing) return { ok: true as const, attached: false, source: this.#sourceFile(r, existing.name, existing.origin === "agent" ? "agent" : "user") };
-    if (rows.length >= CONVERSATION_SOURCES) {
-      return fail(409, `this conversation already uses ${CONVERSATION_SOURCES} document versions, the limit; nothing was replaced. Continue with the connected documents or start a new conversation.`);
-    }
-    const taken = new Set(rows.map((x) => x.name.toLowerCase()));
-    const original = r.version.name as string, dot = original.lastIndexOf(".");
-    const [stem, ext] = dot > 0 ? [original.slice(0, dot), original.slice(dot)] : [original, ""];
-    const name = [original, `${stem}.v${String(r.version.seq)}${ext}`, `${stem}.v${String(r.version.seq)}-${versionId.slice(2, 10)}${ext}`].find((n) => !taken.has(n.toLowerCase()));
-    if (!name) return fail(409, "a connected source already uses this file name");
-    this.#sql("INSERT INTO conversation_sources (conversation_id, version_id, name, role, origin, added_at) VALUES (?, ?, ?, ?, 'agent', ?)",
-      conversationId, versionId, name, r.doc.kind === "template" ? "template" : "reference", Date.now());
-    this.#s.audit(actor, "conversation.source_attached", c.project_id, conversationId, { versionId, documentId: r.doc.id, name, origin: "agent" });
-    return { ok: true as const, attached: true, source: this.#sourceFile(r, name, "agent") };
-  }
 
-  /** Why this user's conversation must be locked now, or null: membership, assistant permission or any source no longer readable. */
-  #revocation(c: { id: string; project_id: string; user_id: string }): string | null {
-    const member = this.#s.member(c.project_id, c.user_id);
-    if (!member || !projectAllows(member.role, "assistant.use")) return "project access or assistant permission was removed";
-    const sources = this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", c.id);
-    return sources.some((s) => !this.#s.canRead(c.user_id, s.version_id)) ? "access to a source of this conversation was removed" : null;
-  }
-  #lock(c: { id: string; project_id: string; user_id: string }, reason: string) {
-    this.#sql("UPDATE conversations SET status = 'locked', status_reason = ?, updated_at = ? WHERE id = ? AND status = 'open'", reason, Date.now(), c.id);
-    this.#s.audit(c.user_id, "conversation.locked", c.project_id, c.id, { reason });
-  }
   /**
    * PF-03: an access change takes effect on the conversation durably at the moment it is made. Every open conversation of the affected
    * user whose access no longer holds is locked now, in the same request as the change, so a later restoration (revoke, then restore,
    * before the user's next operation) can never reopen a context that contained the revoked material.
    */
-  #lockRevoked(userId: string) {
-    for (const c of this.#sql<{ id: string; project_id: string; user_id: string }>("SELECT id, project_id, user_id FROM conversations WHERE user_id = ? AND status = 'open'", userId)) {
-      const reason = this.#revocation(c);
-      if (reason) this.#lock(c, reason);
-    }
-  }
 
   /**
    * The gate for every conversation operation: owner only (no role, organization admin or platform operator sees another user's private
@@ -1156,38 +880,6 @@ export class OrganizationStore extends DurableObject<Env> {
    * itself, and here as a fallback), so its history cannot be used to reach revoked content. Checked before every operation and again
    * after the operation's work and before its result is delivered (PF-03).
    */
-  async conversationAccess(actor: string, conversationId: string, action: "assistant.use" | "execution.approve" = "assistant.use") {
-    const c = this.#one<{ id: string; project_id: string; user_id: string; case_id: string; title: string; status: string; status_reason: string | null; exec_gen: number }>("SELECT * FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
-    if (c.status === "locked") return { ok: false as const, status: 409 as const, error: "conversation locked", reason: c.status_reason };
-    const revoked = this.#revocation(c);
-    if (revoked) {
-      this.#lock(c, revoked);
-      return { ok: false as const, status: 409 as const, error: "conversation locked", reason: revoked };
-    }
-    if (action !== "assistant.use" && !projectAllows(this.#s.member(c.project_id, actor)!.role, action)) return DENIED;
-    const sources = this.#sql<{ version_id: string; name: string; role: string; origin: string | null; added_at: number | null; seq: number; title: string; scope: string;
-      excluded: number; required: number; task_role: string | null; document_id: string; latest: number; retired_at: number | null; applicability: string | null; kind: string }>(
-      `SELECT s.version_id, s.name, s.role, s.origin, s.added_at, s.excluded, s.required, s.task_role, v.seq, v.document_id, d.title, d.scope, d.kind, d.retired_at, d.applicability,
-       (SELECT MAX(seq) FROM versions x WHERE x.document_id = v.document_id) AS latest
-       FROM conversation_sources s JOIN versions v ON v.id = s.version_id
-       JOIN documents d ON d.id = v.document_id WHERE s.conversation_id = ? ORDER BY s.added_at, s.rowid`, conversationId);
-    // Applicability and version conflicts (warnings, never refusals): a newer registered version, a retired company document, the same
-    // document connected at two versions, two templates in use, or an applicability statement the user should check against the task.
-    const active = sources.filter((s) => !s.excluded);
-    const templates = active.filter((s) => s.task_role === "template" || s.kind === "template");
-    const warningsOf = (s: (typeof sources)[number]) => s.excluded ? [] : [
-      ...(Number(s.latest) > Number(s.seq) ? [`a newer version (v${s.latest}) of this document is registered`] : []),
-      ...(s.retired_at ? ["this company document is retired"] : []),
-      ...(active.some((o) => o !== s && o.document_id === s.document_id) ? ["another version of the same document is also connected"] : []),
-      ...(templates.length > 1 && templates.includes(s) && !active.some((o) => o.task_role === "template") ? ["more than one template is connected; select the template for this document"] : []),
-      ...(s.applicability ? [`applicability: ${s.applicability.slice(0, 200)}`] : [])];
-    return { ok: true as const, conversation: { id: c.id, projectId: c.project_id, caseId: c.case_id, title: c.title },
-      sources: sources.map((s) => ({ versionId: s.version_id, name: s.name, role: s.role, origin: s.origin === "agent" ? "agent" as const : "user" as const,
-        addedAt: s.added_at, version: s.seq, title: s.title, domain: s.scope === "organization" ? "company" as const : s.scope === "user" ? "task" as const : "project" as const,
-        excluded: !!s.excluded, required: !!s.required, template: s.task_role === "template", latestVersion: Number(s.latest), warnings: warningsOf(s) })),
-      execGen: Number(c.exec_gen) };
-  }
 
   /**
    * The one authorization at every agent-use boundary of a product conversation (PF-03, PF-07): Think staging its sources at turn start,
@@ -1199,60 +891,15 @@ export class OrganizationStore extends DurableObject<Env> {
    * the bytes were staged or read: the agent records that separately, after it happened (recordAgentUse; PF-07).
    * "writer.continue" is the running Writer's periodic check (its guard): a refusal cancels the run (PF-03).
    */
-  async agentAccess(userId: string, conversationId: string, use: { purpose: "think.stage" | "think.discover" | "think.open" | "think.dispatch" | "reader.read" | "reader.check" | "writer.admit" | "writer.stage" | "writer.continue" | "delivery";
-    sources?: { key: string; sha256: string }[]; audit?: boolean; execGen?: number }): Promise<{ ok: true; versionIds: string[]; execGen: number } | { ok: false; reason: string }> {
-    const c = this.#one<{ id: string; project_id: string; user_id: string; status: string; exec_gen: number }>("SELECT id, project_id, user_id, status, exec_gen FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId || c.status !== "open") return { ok: false, reason: "conversation is not open for this user" };
-    const revoked = this.#revocation(c);
-    if (revoked) { this.#lock(c, revoked); return { ok: false, reason: revoked }; }
-    const member = this.#s.member(c.project_id, userId);
-    if (!member) { this.#lock(c, "project membership was removed"); return { ok: false, reason: "project membership was removed" }; }
-    if ((use.purpose === "writer.admit" || use.purpose === "writer.stage" || use.purpose === "writer.continue") && !projectAllows(member.role, "execution.approve")) {
-      return { ok: false, reason: "execution approval permission was removed" };
-    }
-    // PF-03: a Writer (or its delivery) admitted under an earlier execution-authorization generation never continues.
-    if (use.execGen !== undefined && use.execGen !== Number(c.exec_gen)) return { ok: false, reason: "execution authorization was withdrawn after this run was approved" };
-    const versionIds: string[] = [];
-    for (const source of use.sources ?? []) {
-      const v = this.#one<{ id: string; excluded: number }>(`SELECT v.id, s.excluded FROM versions v JOIN conversation_sources s ON s.version_id = v.id
-        WHERE s.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, source.key, source.sha256);
-      if (!v) return { ok: false, reason: "not a source version of this conversation" };
-      if (v.excluded) return { ok: false, reason: "the user excluded this source from this conversation" };
-      versionIds.push(v.id);
-    }
-    if (use.audit) {
-      const blinded = (use.sources ? versionIds : this.#sql<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ?", conversationId).map((r) => r.version_id))
-        .filter((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
-      for (const v of blinded) this.#s.audit(userId, "blinded.access_authorized", c.project_id, v, { purpose: use.purpose, conversationId });
-    }
-    return { ok: true, versionIds, execGen: Number(c.exec_gen) };
-  }
   /**
    * PF-07: the record of an agent's ACTUAL use of blinded source versions, made by the agent after it happened: "staged" (the bytes were
    * placed into the agent's environment: Think's workspace or the Writer's container) or "read" (the Reader returned a reading of it).
    * Only blinded versions that are sources of this conversation are recorded. Records a fact; authorizes nothing.
    */
-  async recordAgentUse(userId: string, conversationId: string, use: { purpose: string; kind: "staged" | "read"; sources: { key: string; sha256: string }[] }) {
-    const c = this.#one<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== userId) return { recorded: 0 };
-    let recorded = 0;
-    for (const s of use.sources.slice(0, 60)) {
-      const v = this.#one<{ id: string; blinded: number }>(`SELECT v.id, d.blinded FROM versions v JOIN documents d ON d.id = v.document_id
-        JOIN conversation_sources cs ON cs.version_id = v.id WHERE cs.conversation_id = ? AND v.r2_key = ? AND v.sha256 = ?`, conversationId, s.key, s.sha256);
-      if (!v?.blinded) continue;
-      this.#s.audit(userId, use.kind === "read" ? "blinded.agent_read" : "blinded.agent_staged", c.project_id, v.id, { purpose: String(use.purpose).slice(0, 40), conversationId });
-      recorded++;
-    }
-    return { recorded };
-  }
   /**
    * The original-reader boundary (DocumentAgent, before any container or parser work): agentAccess with purpose "reader.read" (audited) for
    * a registry original, or for the delivered draft of one of the conversation's own production runs when no key is given.
    */
-  async readerAccess(userId: string, conversationId: string, source?: { key: string; sha256: string }): Promise<{ ok: true; versionId: string | null } | { ok: false; reason: string }> {
-    const r = await this.agentAccess(userId, conversationId, { purpose: "reader.read", ...(source ? { sources: [source] } : {}), audit: true });
-    return r.ok ? { ok: true, versionId: r.versionIds[0] ?? null } : r;
-  }
 
   /** An audit event recorded by the Worker for an action it performed after this store authorized it (no content, metadata only). */
 
@@ -1338,257 +985,76 @@ export class OrganizationStore extends DurableObject<Env> {
    */
 
   async record(actor: string, action: string, projectId: string | null, target: string | null, detail?: unknown) { this.#s.audit(actor, action, projectId, target, detail); }
-  async touchConversation(conversationId: string) { this.#sql("UPDATE conversations SET updated_at = ? WHERE id = ?", Date.now(), conversationId); }
 
-  async listConversations(actor: string, projectId: string) {
-    if (!this.#s.member(projectId, actor)) return NOT_FOUND;
-    return { ok: true as const, conversations: this.#sql("SELECT id, title, status, status_reason, updated_at FROM conversations WHERE project_id = ? AND user_id = ? AND status != 'deleted' ORDER BY updated_at DESC", projectId, actor) };
-  }
 
   /**
    * Basic lifecycle: open -> locked (revocation) -> deleted. Deletion removes the conversation from every product view and API at once.
    * The Think session content itself is retained by the platform until session purge exists (limitations: required before genuine
    * multi-user operational use); no product route can reach it.
    */
-  async deleteConversation(actor: string, conversationId: string) {
-    const c = this.#one<{ user_id: string; project_id: string; status: string }>("SELECT user_id, project_id, status FROM conversations WHERE id = ?", conversationId);
-    if (!c || c.user_id !== actor || c.status === "deleted") return NOT_FOUND;
-    this.#sql("UPDATE conversations SET status = 'deleted', status_reason = 'deleted by owner', updated_at = ? WHERE id = ?", Date.now(), conversationId);
-    this.#s.audit(actor, "conversation.delete", c.project_id, conversationId);
-    return { ok: true as const, caseId: this.#one<{ case_id: string }>("SELECT case_id FROM conversations WHERE id = ?", conversationId)!.case_id, projectId: c.project_id };
-  }
 
   // ---- drafts: publication of a Writer output into the registry, review, sharing ----------------------------------------------------
 
-  /** Idempotent by run. The draft starts personal to the conversation owner, inherits blinding, and is derived from the staged sources. */
-  async publishDraft(actor: string, conversationId: string, d: { runId: string; documentId: string; versionId: string; title: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: unknown; execGen?: number }) {
-    const existing = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", d.runId);
-    if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
-    const access = await this.conversationAccess(actor, conversationId);
-    if (!access.ok) return access;
-    const allowed = new Set(access.sources.map((s) => s.versionId));
-    if (!d.derivedFrom.length || d.derivedFrom.some((v) => !allowed.has(v))) return fail(400, "a draft derives only from its conversation's sources");
-    const org = await this.info();
-    if (!org || d.key !== `org/${org.id}/d/${d.documentId}/${d.versionId}/${d.name}`) return fail(400, "storage key does not match the registry identity");
-    const scopes = d.derivedFrom.map((v) => this.#s.scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v) as never));
-    const narrow = promotionScope(scopes);
-    const blinded = d.derivedFrom.some((v) => !!this.#one<{ blinded: number }>("SELECT d.blinded FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", v)?.blinded);
-    // PF-03: first publication is decided on the execution authorization the run was admitted under (synchronously, with the write below):
-    // a run whose approval was withdrawn after admission (exec_gen changed, even if later restored) is never published.
-    if (d.execGen === undefined || d.execGen !== Number(this.#one<{ exec_gen: number }>("SELECT exec_gen FROM conversations WHERE id = ?", conversationId)?.exec_gen)) {
-      return fail(409, "execution authorization was withdrawn after this run was approved");
-    }
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', ?, ?, 'project', 'draft', ?, ?, ?, ?)",
-        d.documentId, access.conversation.projectId, narrow?.kind === "site" ? narrow.siteId : null, actor, d.title.slice(0, 200), blinded ? 1 : 0, actor, Date.now());
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        d.versionId, d.documentId, d.name, d.sha256, d.size, d.key, actor, Date.now(), JSON.stringify(d.derivedFrom), d.runId, conversationId, JSON.stringify(d.meta));
-    });
-    this.#s.audit(actor, "draft.publish", access.conversation.projectId, d.documentId, { versionId: d.versionId, runId: d.runId, sha256: d.sha256 });
-    return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false };
-  }
+  async publishDraft(actor: string, conversationId: string, d: { runId: string; documentId: string; versionId: string; title: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: unknown; execGen?: number }) { return Drafts.publishDraft(this.#s, actor, conversationId, d); }
+  async draftOrigin(actor: string, versionId: string) { return Drafts.draftOrigin(this.#s, actor, versionId); }
+  async recordDocumentRun(actor: string, versionId: string, runId: string, role: "judge" | "revision", request: Record<string, unknown>) { return Drafts.recordDocumentRun(this.#s, actor, versionId, runId, role, request); }
+  async setSourceControl(actor: string, conversationId: string, versionId: string, x: { excluded?: boolean; required?: boolean; template?: boolean }) { return Drafts.setSourceControl(this.#s, actor, conversationId, versionId, x); }
+  async sourceControls(actor: string, conversationId: string) { return Drafts.sourceControls(this.#s, actor, conversationId); }
+  async canRegisterTask(actor: string, conversationId: string) { return Drafts.canRegisterTask(this.#s, actor, conversationId); }
+  async registerTaskDocument(actor: string, conversationId: string, documentId: string, versionId: string, kind: "source" | "template", v: { name: string; sha256: string; size: number; key: string }) { return Drafts.registerTaskDocument(this.#s, actor, conversationId, documentId, versionId, kind, v); }
+  async dropDocumentRun(actor: string, runId: string) { return Drafts.dropDocumentRun(this.#s, actor, runId); }
+  async documentLifecycle(actor: string, versionId: string) { return Drafts.documentLifecycle(this.#s, actor, versionId); }
+  async pendingRevisions(actor: string, documentId: string) { return Drafts.pendingRevisions(this.#s, actor, documentId); }
+  async publishRevision(actor: string, d: { runId: string; versionId: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: Record<string, unknown>; execGen?: number }) { return Drafts.publishRevision(this.#s, actor, d); }
+  async startUploadedDocument(actor: string, conversationId: string, d: { sourceVersionId: string; documentId: string; versionId: string; key: string; title: string }) { return Drafts.startUploadedDocument(this.#s, actor, conversationId, d); }
+  async setFinalVersion(actor: string, versionId: string, final: boolean) { return Drafts.setFinalVersion(this.#s, actor, versionId, final); }
+  async connectSource(actor: string, conversationId: string, versionId: string) { return Drafts.connectSource(this.#s, actor, conversationId, versionId); }
+  async draftForRun(actor: string, runId: string) { return Drafts.draftForRun(this.#s, actor, runId); }
+  async reviewDraft(actor: string, versionId: string, note: string) { return Drafts.reviewDraft(this.#s, actor, versionId, note); }
+  async reviewsOf(actor: string, versionId: string) { return Drafts.reviewsOf(this.#s, actor, versionId); }
+  async requestReview(actor: string, versionId: string, scope: string) { return Drafts.requestReview(this.#s, actor, versionId, scope); }
+  async decideReview(actor: string, requestId: string, decision: "approved" | "changes_requested", note: string) { return Drafts.decideReview(this.#s, actor, requestId, decision, note); }
+  async withdrawReview(actor: string, requestId: string) { return Drafts.withdrawReview(this.#s, actor, requestId); }
+  async reviewRequests(actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) { return Drafts.reviewRequests(this.#s, actor, filter); }
+  async shareDraft(actor: string, documentId: string) { return Drafts.shareDraft(this.#s, actor, documentId); }
   /**
    * The working document behind a draft version the actor can read: its generating run (null for an uploaded first version), conversation,
    * digest, name and, for an uploaded first version, the conversation source it copies (the case file a Judge or revision stages). Or null.
    */
-  async draftOrigin(actor: string, versionId: string) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r || r.doc.kind !== "draft" || !r.version.conversation_id) return null;
-    const meta = r.version.meta ? JSON.parse(String(r.version.meta)) as { origin?: string; uploadedFrom?: { versionId: string; name: string } } : {};
-    return { runId: (r.version.run_id as string | null) ?? null, conversationId: r.version.conversation_id as string, sha256: r.version.sha256 as string,
-      name: r.version.name as string, documentId: r.doc.id as string, ownerUserId: r.doc.owner_user_id as string | null,
-      uploadedFrom: meta.origin === "uploaded" ? meta.uploadedFrom ?? null : null };
-  }
 
-  /** Records, before dispatch, which version of which working document a Judge or revision run concerns (idempotent by run). */
-  async recordDocumentRun(actor: string, versionId: string, runId: string, role: "judge" | "revision", request: Record<string, unknown>) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r || r.doc.kind !== "draft" || r.doc.owner_user_id !== actor || !r.version.conversation_id) return NOT_FOUND;
-    this.#sql("INSERT INTO document_runs (run_id, document_id, version_id, conversation_id, role, request, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(run_id) DO NOTHING",
-      runId, r.doc.id as string, versionId, r.version.conversation_id as string, role, JSON.stringify(request ?? null).slice(0, 20000), actor, Date.now());
-    return { ok: true as const };
-  }
 
   /**
    * The user's control of one conversation source: exclude (or include again), required reading, and template selection (at most one per
    * conversation; selecting another replaces it). Excluding clears required and template. Applies to tasks started from now on; earlier
    * versions keep the sources they were made from. No approval step: the conversation owner decides.
    */
-  async setSourceControl(actor: string, conversationId: string, versionId: string, x: { excluded?: boolean; required?: boolean; template?: boolean }) {
-    const access = await this.conversationAccess(actor, conversationId);
-    if (!access.ok) return access;
-    const row = this.#one<{ version_id: string }>("SELECT version_id FROM conversation_sources WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
-    if (!row) return NOT_FOUND;
-    this.ctx.storage.transactionSync(() => {
-      if (x.excluded !== undefined) this.#sql(`UPDATE conversation_sources SET excluded = ?${x.excluded ? ", required = 0, task_role = NULL" : ""} WHERE conversation_id = ? AND version_id = ?`, x.excluded ? 1 : 0, conversationId, versionId);
-      if (x.required !== undefined) this.#sql("UPDATE conversation_sources SET required = ? WHERE conversation_id = ? AND version_id = ? AND excluded = 0", x.required ? 1 : 0, conversationId, versionId);
-      if (x.template === true) {
-        this.#sql("UPDATE conversation_sources SET task_role = NULL WHERE conversation_id = ? AND task_role = 'template'", conversationId);
-        this.#sql("UPDATE conversation_sources SET task_role = 'template', excluded = 0 WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
-      } else if (x.template === false) this.#sql("UPDATE conversation_sources SET task_role = NULL WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
-    });
-    this.#s.audit(actor, "conversation.source_control", access.conversation.projectId, conversationId, { versionId, ...x });
-    const after = await this.conversationAccess(actor, conversationId);
-    return after.ok ? { ok: true as const, sources: after.sources } : after;
-  }
 
-  /** The user's source controls of a conversation, for a Think turn's booking (owner-only, as every conversation operation). */
-  async sourceControls(actor: string, conversationId: string) {
-    const access = await this.conversationAccess(actor, conversationId);
-    return access.ok ? { ok: true as const, sources: access.sources.map((s) => ({ versionId: s.versionId, excluded: s.excluded, required: s.required, template: s.template, warnings: s.warnings })) }
-      : { ok: false as const };
-  }
 
   /**
    * A task-specific upload: a document for this conversation's task only (scope 'user', readable by its uploader alone, connected to this
    * conversation). It is not registered in the project or the company knowledge and is never indexed for search.
    */
-  async canRegisterTask(actor: string, conversationId: string) {
-    const access = await this.conversationAccess(actor, conversationId);
-    return access.ok ? { ok: true as const } : access;
-  }
-  async registerTaskDocument(actor: string, conversationId: string, documentId: string, versionId: string, kind: "source" | "template", v: { name: string; sha256: string; size: number; key: string }) {
-    const access = await this.conversationAccess(actor, conversationId);
-    if (!access.ok) return access;
-    const org = await this.info();
-    if (!org || v.key !== `org/${org.id}/d/${documentId}/${versionId}/${v.name}`) return fail(400, "storage key does not match the registry identity");
-    const projectId = access.conversation.projectId;
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', NULL, ?, 'project', ?, ?, 0, ?, ?)",
-        documentId, projectId, actor, kind, `${v.name} (this conversation only)`.slice(0, 200), actor, Date.now());
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)",
-        versionId, documentId, v.name, v.sha256, v.size, v.key, actor, Date.now());
-    });
-    this.#s.audit(actor, "document.task_upload", projectId, documentId, { versionId, conversationId, sha256: v.sha256, kind });
-    return { ok: true as const, documentId, versionId };
-  }
 
-  /** Removes a run binding the engine refused (nothing was admitted under it). */
-  async dropDocumentRun(actor: string, runId: string) {
-    this.#sql("DELETE FROM document_runs WHERE run_id = ? AND created_by = ?", runId, actor);
-  }
 
   /**
    * The Document Workspace view of one working document: every version the actor can read (number, parent, author or generating run,
    * time, request, the runs that concern it) and the final designation. Older versions stay readable; nothing is overwritten.
    */
-  async documentLifecycle(actor: string, versionId: string) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r || r.doc.kind !== "draft") return NOT_FOUND;
-    const documentId = r.doc.id as string;
-    const versions = this.#sql("SELECT * FROM versions WHERE document_id = ? ORDER BY seq", documentId).filter((v) => !!this.#s.canRead(actor, v.id as string)).map((v) => ({
-      id: v.id as string, seq: v.seq as number, name: v.name as string, sha256: v.sha256 as string, size: v.size as number, createdAt: v.created_at as number,
-      createdBy: v.created_by as string, parentVersionId: (v.parent_version_id as string | null) ?? null, runId: (v.run_id as string | null) ?? null,
-      metaJson: (v.meta as string | null) ?? null }));
-    const runs = this.#sql("SELECT run_id, version_id, role, request, created_at FROM document_runs WHERE document_id = ? ORDER BY created_at", documentId).map((x) => ({
-      runId: x.run_id as string, versionId: x.version_id as string, role: x.role as string, requestJson: (x.request as string | null) ?? null, createdAt: x.created_at as number }));
-    return { ok: true as const, document: { id: documentId, title: r.doc.title as string, ownerUserId: r.doc.owner_user_id as string | null, projectId: r.doc.project_id as string,
-      finalVersionId: (r.doc.final_version_id as string | null) ?? null }, conversationId: (r.version.conversation_id as string | null) ?? null, versions, runs };
-  }
 
-  /** Revision runs of a working document still awaiting publication (the Worker checks each run and publishes a succeeded one). */
-  async pendingRevisions(actor: string, documentId: string) {
-    return this.#sql("SELECT d.run_id, d.version_id, d.request FROM document_runs d LEFT JOIN versions v ON v.run_id = d.run_id WHERE d.document_id = ? AND d.role = 'revision' AND v.id IS NULL AND d.created_by = ?", documentId, actor)
-      .map((x) => ({ runId: x.run_id as string, parentVersionId: x.version_id as string, requestJson: (x.request as string | null) ?? null }));
-  }
 
   /**
    * Publishes a succeeded revision as the NEXT immutable version of the same working document, with its actual parent (idempotent by run).
    * As the first draft: personal, derived from the parent's sources and every source staged for the run (all of the conversation's), and
    * only under the execution authorization the run was admitted with (PF-03).
    */
-  async publishRevision(actor: string, d: { runId: string; versionId: string; name: string; sha256: string; size: number; key: string; derivedFrom: string[]; meta: Record<string, unknown>; execGen?: number }) {
-    const existing = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", d.runId);
-    if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
-    const run = this.#one<{ document_id: string; version_id: string; conversation_id: string; created_by: string }>("SELECT * FROM document_runs WHERE run_id = ? AND role = 'revision'", d.runId);
-    if (!run || run.created_by !== actor) return NOT_FOUND;
-    const parent = this.#s.canRead(actor, run.version_id);
-    if (!parent || parent.doc.owner_user_id !== actor) return NOT_FOUND;
-    const access = await this.conversationAccess(actor, run.conversation_id);
-    if (!access.ok) return access;
-    const allowed = new Set([...access.sources.map((s) => s.versionId), ...(JSON.parse(String(parent.version.derived_from)) as string[])]);
-    if (d.derivedFrom.some((v) => !allowed.has(v))) return fail(400, "a revision derives only from its parent's and its conversation's sources");
-    const org = await this.info();
-    if (!org || d.key !== `org/${org.id}/d/${run.document_id}/${d.versionId}/${d.name}`) return fail(400, "storage key does not match the registry identity");
-    if (d.execGen === undefined || d.execGen !== Number(this.#one<{ exec_gen: number }>("SELECT exec_gen FROM conversations WHERE id = ?", run.conversation_id)?.exec_gen)) {
-      return fail(409, "execution authorization was withdrawn after this run was approved");
-    }
-    const derived = [...new Set([...(JSON.parse(String(parent.version.derived_from)) as string[]), ...d.derivedFrom])];
-    this.ctx.storage.transactionSync(() => {
-      const seq = Number(this.#one<{ n: number }>("SELECT MAX(seq) AS n FROM versions WHERE document_id = ?", run.document_id)?.n ?? 0) + 1;
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta, parent_version_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        d.versionId, run.document_id, seq, d.name, d.sha256, d.size, d.key, actor, Date.now(), JSON.stringify(derived), d.runId, run.conversation_id, JSON.stringify(d.meta), run.version_id);
-    });
-    this.#s.audit(actor, "draft.revision_publish", access.conversation.projectId, run.document_id, { versionId: d.versionId, parentVersionId: run.version_id, runId: d.runId, sha256: d.sha256 });
-    return { ok: true as const, documentId: run.document_id, versionId: d.versionId, existing: false };
-  }
 
   /**
    * An uploaded document enters the same lifecycle: its working document's first version is a byte copy (own key) of a source connected to
    * the conversation; the registered original stays unchanged. Personal to the conversation owner, derived from that source.
    */
-  async startUploadedDocument(actor: string, conversationId: string, d: { sourceVersionId: string; documentId: string; versionId: string; key: string; title: string }) {
-    const access = await this.conversationAccess(actor, conversationId, "execution.approve");
-    if (!access.ok) return access;
-    const source = access.sources.find((s) => s.versionId === d.sourceVersionId);
-    const src = source ? this.#s.canRead(actor, d.sourceVersionId) : null;
-    if (!source || !src) return fail(404, "connect the document to this conversation first");
-    const existing = this.#one<{ id: string; document_id: string }>("SELECT v.id, v.document_id FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind = 'draft' AND d.owner_user_id = ? AND v.conversation_id = ? AND v.seq = 1 AND v.meta LIKE ?",
-      actor, conversationId, `%"uploadedFrom":{"versionId":"${d.sourceVersionId}"%`);
-    if (existing) return { ok: true as const, documentId: existing.document_id, versionId: existing.id, existing: true };
-    const org = await this.info();
-    const name = src.version.name as string;
-    if (!org || d.key !== `org/${org.id}/d/${d.documentId}/${d.versionId}/${name}`) return fail(400, "storage key does not match the registry identity");
-    const scope = this.#s.scopeOf(src.doc as never);
-    const meta = { origin: "uploaded", uploadedFrom: { versionId: d.sourceVersionId, name: source.name, sha256: src.version.sha256 }, notice: "Working copy of an uploaded document. The registered original is unchanged." };
-    this.ctx.storage.transactionSync(() => {
-      this.#sql("INSERT INTO documents (id, project_id, scope, site_id, owner_user_id, domain, kind, title, blinded, created_by, created_at) VALUES (?, ?, 'user', ?, ?, 'project', 'draft', ?, ?, ?, ?)",
-        d.documentId, access.conversation.projectId, scope.kind === "site" ? scope.siteId : null, actor, d.title.slice(0, 200), src.doc.blinded ? 1 : 0, actor, Date.now());
-      this.#sql("INSERT INTO versions (id, document_id, seq, name, sha256, size, r2_key, created_by, created_at, derived_from, run_id, conversation_id, meta) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)",
-        d.versionId, d.documentId, name, src.version.sha256 as string, src.version.size as number, d.key, actor, Date.now(), JSON.stringify([d.sourceVersionId]), conversationId, JSON.stringify(meta));
-    });
-    this.#s.audit(actor, "draft.upload_start", access.conversation.projectId, d.documentId, { versionId: d.versionId, sourceVersionId: d.sourceVersionId });
-    return { ok: true as const, documentId: d.documentId, versionId: d.versionId, existing: false, sourceKey: src.version.r2_key as string, sha256: src.version.sha256 as string, size: src.version.size as number };
-  }
 
-  /** The CRA's final-version designation: a selection of one version of their working document, audited; later revisions stay possible. */
-  async setFinalVersion(actor: string, versionId: string, final: boolean) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r || r.doc.kind !== "draft" || r.doc.owner_user_id !== actor) return NOT_FOUND;
-    this.#sql("UPDATE documents SET final_version_id = ? WHERE id = ?", final ? versionId : null, r.doc.id as string);
-    this.#s.audit(actor, final ? "draft.final_designated" : "draft.final_cleared", r.doc.project_id as string, r.doc.id as string, { versionId, seq: r.version.seq });
-    return { ok: true as const };
-  }
 
-  /** User control of a conversation's sources (Sources panel): connect a readable project or Company Knowledge version. */
-  async connectSource(actor: string, conversationId: string, versionId: string) {
-    const access = await this.conversationAccess(actor, conversationId);
-    if (!access.ok) return access;
-    // A user adding a document back includes it again (an exclusion is the user's own choice, reversed only by the user).
-    this.#sql("UPDATE conversation_sources SET excluded = 0, origin = 'user' WHERE conversation_id = ? AND version_id = ? AND excluded = 1", conversationId, versionId);
-    const r = await this.attachSource(actor, conversationId, versionId);
-    if (r.ok && r.attached) this.#sql("UPDATE conversation_sources SET origin = 'user' WHERE conversation_id = ? AND version_id = ?", conversationId, versionId);
-    return r.ok ? { ...r, source: { ...r.source, origin: "user" as const } } : r;
-  }
-  async draftForRun(actor: string, runId: string) {
-    const v = this.#one<{ id: string; document_id: string }>("SELECT id, document_id FROM versions WHERE run_id = ?", runId);
-    return v && this.#s.canRead(actor, v.id) ? { documentId: v.document_id, versionId: v.id } : null;
-  }
 
-  /** Content review: a person records that they reviewed the draft and its required-content ledger. Not formal approval. */
-  async reviewDraft(actor: string, versionId: string, note: string) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r || r.doc.kind !== "draft") return NOT_FOUND;
-    const a = this.#s.requireProject(actor, r.doc.project_id as string, "draft.review");
-    if (!a || a === "denied") return DENIED;
-    this.#sql("INSERT INTO reviews (version_id, user_id, at, note) VALUES (?, ?, ?, ?)", versionId, actor, Date.now(), note.slice(0, 2000));
-    this.#s.audit(actor, "draft.content_review", r.doc.project_id as string, versionId, { note: "content review; not formal approval" });
-    return { ok: true as const };
-  }
-  async reviewsOf(actor: string, versionId: string) {
-    if (!this.#s.canRead(actor, versionId)) return NOT_FOUND;
-    return { ok: true as const, reviews: this.#sql<{ user_id: string; at: number; note: string | null; email: string | null }>("SELECT r.user_id, r.at, r.note, m.email FROM reviews r LEFT JOIN members m ON m.user_id = r.user_id WHERE r.version_id = ? ORDER BY r.at", versionId) };
-  }
 
   // ---- formal review workflow (slice 2) -----------------------------------------------------------------------------------------------
   // A review request pins one shared draft version by id and digest. Only a Reviewer/QA (draft.approve) who can read that version now, and
@@ -1596,99 +1062,12 @@ export class OrganizationStore extends DurableObject<Env> {
   // or transmission) or changes requested (with a reason). The requester may withdraw an open request. One open request per version.
   // Nothing here needs the user to list reference documents or assign their purposes: a request carries the draft and an optional scope.
 
-  async requestReview(actor: string, versionId: string, scope: string) {
-    const r = this.#s.canRead(actor, versionId);
-    if (!r || r.doc.kind !== "draft") return NOT_FOUND;
-    const projectId = r.doc.project_id as string;
-    const a = this.#s.requireProject(actor, projectId, "draft.share");
-    if (!a) return NOT_FOUND;
-    if (a === "denied") return DENIED;
-    if (r.doc.scope === "user") return fail(409, "share the draft with the project before requesting a formal review");
-    if (this.#one("SELECT id FROM review_requests WHERE version_id = ? AND status = 'open'", versionId)) return fail(409, "this version already has an open review request");
-    // An approval binds this exact version: it is not reopened by an ordinary new request (a new version gets its own). Withdrawal or
-    // reopening of an approval is a later, explicit lifecycle decision (ADR-69 decision 2b).
-    if (this.#one("SELECT id FROM review_requests WHERE version_id = ? AND sha256 = ? AND status = 'approved'", versionId, String(r.version.sha256)))
-      return fail(409, "this version is formally approved; request the review of a new version instead");
-    const rid = id("r");
-    this.#sql("INSERT INTO review_requests (id, project_id, version_id, sha256, requested_by, scope, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
-      rid, projectId, versionId, String(r.version.sha256), actor, scope.trim().slice(0, 2000) || null, Date.now());
-    this.#s.audit(actor, "review.request", projectId, versionId, { requestId: rid, sha256: r.version.sha256 });
-    return { ok: true as const, requestId: rid };
-  }
-  #reviewView(actor: string, q: Row) {
-    const r = this.#s.canRead(actor, String(q.version_id));
-    if (!r) return null; // permission-filtered: a request on an unreadable version is not visible
-    const role = this.#s.member(String(q.project_id), actor)?.role;
-    const email = (u: unknown) => u ? this.#one<{ email: string }>("SELECT email FROM members WHERE user_id = ?", String(u))?.email ?? null : null;
-    return { id: String(q.id), projectId: String(q.project_id), versionId: String(q.version_id), sha256: String(q.sha256), title: String(r.doc.title), name: String(r.version.name),
-      status: String(q.status), scope: q.scope ?? null, requestedBy: email(q.requested_by), createdAt: Number(q.created_at),
-      decidedBy: email(q.decided_by), decidedAt: q.decided_at ?? null, decisionNote: q.decision_note ?? null,
-      canDecide: q.status === "open" && projectAllows(role, "draft.approve") && q.requested_by !== actor && r.version.created_by !== actor,
-      canWithdraw: q.status === "open" && q.requested_by === actor, mine: q.requested_by === actor };
-  }
-  async decideReview(actor: string, requestId: string, decision: "approved" | "changes_requested", note: string) {
-    const q = this.#one("SELECT * FROM review_requests WHERE id = ?", requestId);
-    const view = q ? this.#reviewView(actor, q) : null;
-    if (!q || !view) return NOT_FOUND;
-    const a = this.#s.requireProject(actor, String(q.project_id), "draft.approve");
-    if (!a || a === "denied") return DENIED;
-    if (q.status !== "open") return fail(409, "the review request is no longer open");
-    if (!view.canDecide) return fail(403, "the requester or the draft's author cannot decide its formal review");
-    if (decision === "changes_requested" && !note.trim()) return fail(400, "say what needs to change");
-    const current = this.#one<{ sha256: string }>("SELECT sha256 FROM versions WHERE id = ?", String(q.version_id));
-    if (current?.sha256 !== q.sha256) return fail(409, "the version changed after the review was requested");
-    this.#sql("UPDATE review_requests SET status = ?, decided_by = ?, decided_at = ?, decision_note = ? WHERE id = ? AND status = 'open'",
-      decision, actor, Date.now(), note.trim().slice(0, 2000) || null, requestId);
-    this.#s.audit(actor, decision === "approved" ? "review.approved" : "review.changes_requested", String(q.project_id), String(q.version_id),
-      { requestId, sha256: q.sha256, ...(decision === "approved" ? { note: "formal approval of this exact version; not release, issuance or transmission" } : {}) });
-    return { ok: true as const, status: decision };
-  }
-  async withdrawReview(actor: string, requestId: string) {
-    const q = this.#one("SELECT * FROM review_requests WHERE id = ?", requestId);
-    if (!q || q.requested_by !== actor || !this.#reviewView(actor, q)) return NOT_FOUND;
-    if (q.status !== "open") return fail(409, "the review request is no longer open");
-    this.#sql("UPDATE review_requests SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status = 'open'", Date.now(), requestId);
-    this.#s.audit(actor, "review.withdrawn", String(q.project_id), String(q.version_id), { requestId });
-    return { ok: true as const };
-  }
   /**
    * Review requests the actor may see: of one version (its full history, newest first), of one project (the PM queue), or the actor's own
    * queue across projects. A queue is a workspace, not a history list: open requests come first, and the display limit is applied only
    * after the read check and queue eligibility, so newer closed or unreadable requests can never hide actionable pending work.
    */
-  async reviewRequests(actor: string, filter: { versionId?: string; projectId?: string; mine?: boolean }) {
-    if (!this.#s.orgRole(actor)) return DENIED;
-    if (filter.projectId && !this.#s.member(filter.projectId, actor)) return NOT_FOUND;
-    const queueOrder = "ORDER BY (status = 'open') DESC, created_at DESC";
-    const rows = filter.versionId ? this.#sql("SELECT * FROM review_requests WHERE version_id = ? ORDER BY created_at DESC", filter.versionId)
-      : filter.projectId ? this.#sql(`SELECT * FROM review_requests WHERE project_id = ? ${queueOrder}`, filter.projectId)
-      : this.#sql(`SELECT * FROM review_requests WHERE status = 'open' OR requested_by = ? ${queueOrder}`, actor);
-    const requests = [];
-    for (const q of rows) {
-      const v = this.#reviewView(actor, q);
-      if (!v || (filter.mine && !v.canDecide && !v.mine)) continue;
-      requests.push(v);
-      if (!filter.versionId && requests.length >= REVIEW_QUEUE_LIMIT) break;
-    }
-    return { ok: true as const, requests };
-  }
 
-  /** Promotion of one's own draft into the shared project record: explicit, authorized, and never wider than its sources' scope. */
-  async shareDraft(actor: string, documentId: string) {
-    const d = this.#one<{ id: string; project_id: string; scope: string; owner_user_id: string | null; kind: string }>("SELECT * FROM documents WHERE id = ?", documentId);
-    if (!d || d.kind !== "draft" || d.scope !== "user" || d.owner_user_id !== actor) return NOT_FOUND;
-    const a = this.#s.requireProject(actor, d.project_id, "draft.share");
-    if (!a) return NOT_FOUND;
-    if (a === "denied") return DENIED;
-    const v = this.#one<{ id: string; derived_from: string }>("SELECT id, derived_from FROM versions WHERE document_id = ? ORDER BY seq DESC LIMIT 1", documentId)!;
-    if (!this.#s.canRead(actor, v.id)) return NOT_FOUND;
-    const scopes = (JSON.parse(v.derived_from) as string[]).map((p) => this.#s.scopeOf(this.#one("SELECT d.scope, d.site_id, d.owner_user_id FROM documents d JOIN versions v ON v.document_id = d.id WHERE v.id = ?", p) as never));
-    const target = promotionScope(scopes);
-    if (!target || target.kind === "user") return fail(409, "its sources span more than one site or include personal material; it stays personal");
-    this.#sql("UPDATE documents SET scope = ?, site_id = ?, owner_user_id = NULL, shared_at = ? WHERE id = ?", target.kind, target.kind === "site" ? target.siteId : null, Date.now(), documentId);
-    this.#s.audit(actor, "draft.share", d.project_id, documentId, { scope: target });
-    return { ok: true as const, scope: target };
-  }
 
   // ---- usage and audit ---------------------------------------------------------------------------------------------------------------
 
@@ -1698,22 +1077,10 @@ export class OrganizationStore extends DurableObject<Env> {
    * depends on a conversation being reopened, and deleted or locked conversations stay attributed. Organization usage needs org.usage;
    * project usage needs usage.read; any other project member sees only their own conversations, without user attribution.
    */
-  async usageScope(actor: string, projectId?: string) {
-    const rows = (where: string, ...args: SqlStorageValue[]) => this.#sql<{ id: string; case_id: string; project_id: string; user_id: string; status: string }>(
-      `SELECT id, case_id, project_id, user_id, status FROM conversations ${where}`, ...args);
-    if (projectId) {
-      const a = this.#s.requireProject(actor, projectId, "usage.read");
-      if (!a) return NOT_FOUND;
-      if (a === "denied") return { ok: true as const, attributed: false, conversations: rows("WHERE project_id = ? AND user_id = ?", projectId, actor) };
-      return { ok: true as const, attributed: true, conversations: rows("WHERE project_id = ?", projectId) };
-    }
-    if (!this.#s.orgAllows(actor, "org.usage")) return DENIED;
-    return { ok: true as const, attributed: true, conversations: rows("") };
-  }
-  /** Every conversation's case, for the platform's metadata-only activity inventory (PF-06): identifiers only, no titles or content. */
-  async activityCases() {
-    return this.#sql<{ case_id: string; status: string }>("SELECT case_id, status FROM conversations").map((r) => ({ caseId: r.case_id, conversationStatus: r.status }));
-  }
+  async usageScope(actor: string, projectId?: string) { return Activity.usageScope(this.#s, actor, projectId); }
+  async activityCases() { return Activity.activityCases(this.#s); }
+  async auditLog(actor: string, projectId?: string) { return Activity.auditLog(this.#s, actor, projectId); }
+  async exportRecords(actor: string) { return Activity.exportRecords(this.#s, actor); }
   /**
    * PF-01: one audit event as this actor may see it. Audit permission is permission to see that actions happened, not to inspect what
    * they touched: a referenced record (target or any id in the detail) is shown only when the actor could reach it through the ordinary
@@ -1722,50 +1089,7 @@ export class OrganizationStore extends DurableObject<Env> {
    * conversation, sources) are shown only when that conversation is the actor's own. Organization structure (users, projects, sites,
    * invitations) is visible to whoever may see the event.
    */
-  #eventView(actor: string, e: Row, withDetail: boolean) {
-    const ownConversation = (id: string) => this.#one<{ user_id: string }>("SELECT user_id FROM conversations WHERE id = ?", id)?.user_id === actor;
-    const visible = (id: string): boolean => {
-      if (/^c-[0-9a-f-]{36}$/.test(id)) return ownConversation(id);
-      if (/^v-[0-9a-f-]{36}$/.test(id)) return !!this.#s.canRead(actor, id);
-      if (/^d-[0-9a-f-]{36}$/.test(id)) return this.#sql<{ id: string }>("SELECT id FROM versions WHERE document_id = ?", id).some((v) => !!this.#s.canRead(actor, v.id));
-      return true;
-    };
-    const target = typeof e.target === "string" && !visible(e.target) ? null : e.target ?? null;
-    let detail: string | null = null;
-    if (withDetail && e.detail && target === (e.target ?? null) && e.action === "monitoring.rules") {
-      // Rule changes: the stored record is kept; its delivery is redacted like the rules themselves (closure F2).
-      return { target, detail: JSON.stringify(Monitoring.rulesView(this.#s, actor, JSON.parse(String(e.detail)) as MonitoringRules)) };
-    }
-    if (withDetail && e.detail && target === (e.target ?? null)) {
-      const parsed = JSON.parse(String(e.detail)) as unknown;
-      const ids: string[] = [];
-      const walk = (x: unknown) => { if (typeof x === "string") { if (/^[cvd]-[0-9a-f-]{36}$/.test(x)) ids.push(x); } else if (x && typeof x === "object") Object.values(x).forEach(walk); };
-      walk(parsed);
-      if (ids.every(visible)) {
-        const conversation = [e.target, (parsed as { conversationId?: unknown })?.conversationId].find((x): x is string => typeof x === "string" && /^c-/.test(x));
-        if (conversation && ownConversation(conversation)) detail = String(e.detail);
-        else if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          const { runId: _r, conversationId: _c, caseId: _k, sources: _s, ...rest } = parsed as Record<string, unknown>;
-          detail = JSON.stringify(rest);
-        } else detail = String(e.detail);
-      }
-    }
-    return { target, detail };
-  }
 
-  /** Project audit for permitted project roles; organization audit for organization admins is metadata (actions, ids), not content. */
-  async auditLog(actor: string, projectId?: string) {
-    if (projectId) {
-      const a = this.#s.requireProject(actor, projectId, "audit.read");
-      if (!a) return NOT_FOUND;
-      if (a === "denied") return DENIED;
-      return { ok: true as const, events: this.#sql("SELECT at, actor, action, target, detail FROM audit WHERE project_id = ? ORDER BY id DESC LIMIT 200", projectId)
-        .map((e) => ({ at: e.at, actor: e.actor, action: e.action, ...this.#eventView(actor, e, true) })) };
-    }
-    if (!this.#s.orgAllows(actor, "org.audit")) return DENIED;
-    return { ok: true as const, events: this.#sql("SELECT at, actor, action, project_id, target FROM audit ORDER BY id DESC LIMIT 200")
-      .map((e) => ({ at: e.at, actor: e.actor, action: e.action, project_id: e.project_id, target: this.#eventView(actor, e, false).target })) };
-  }
 
   /**
    * PF-01. Portability export for an organization owner, with an explicit boundary: organization ownership grants no access to project
@@ -1781,56 +1105,10 @@ export class OrganizationStore extends DurableObject<Env> {
    *   events only where the owner holds audit.read, of organization events only with org.members).
    * No R2 bytes are included. There is no privileged export of other members' material.
    */
-  async exportRecords(actor: string) {
-    if (this.#s.orgRole(actor) !== "owner") return DENIED;
-    const pick = (row: Row, fields: readonly string[]) => Object.fromEntries(fields.map((f) => [f, row[f] ?? null]));
-    const all = (table: string, fields: readonly string[]) => this.#sql(`SELECT * FROM ${table}`).map((r) => pick(r, fields));
-    const readable = this.#sql<{ id: string }>("SELECT id FROM versions").map((v) => this.#s.canRead(actor, v.id)).filter((r): r is { doc: Row; version: Row } => !!r);
-    const docIds = new Set(readable.map((r) => r.doc.id as string));
-    const own = this.#sql("SELECT * FROM conversations WHERE user_id = ? AND status != 'deleted'", actor);
-    const ownIds = new Set(own.map((c) => c.id as string));
-    const mayDetail = (projectId: unknown) => projectId === null ? this.#s.orgAllows(actor, "org.members")
-      : (() => { const a = this.#s.requireProject(actor, String(projectId), "audit.read"); return !!a && a !== "denied"; })();
-    const tables = {
-      org: all("org", ["id", "name", "created_at"]),
-      members: all("members", ["user_id", "email", "name", "org_role", "status", "joined_at"]),
-      invitations: all("invitations", ["id", "email", "org_role", "invited_by", "created_at", "expires_at", "accepted_by", "accepted_at", "revoked"]),
-      projects: all("projects", ["id", "name", "protocol", "blinded", "restrict_by_site", "created_by", "created_at"]),
-      project_members: all("project_members", ["project_id", "user_id", "role", "unblinded", "unblinding_authority", "added_by", "added_at"]),
-      sites: all("sites", ["id", "project_id", "institution_id", "institution_name", "site_number", "created_by", "created_at"]),
-      site_assignments: all("site_assignments", ["site_id", "user_id", "assigned_by", "at"]),
-      documents: this.#sql("SELECT * FROM documents").filter((d) => docIds.has(d.id as string))
-        .map((d) => pick(d, ["id", "project_id", "scope", "site_id", "owner_user_id", "domain", "kind", "title", "blinded", "created_by", "created_at", "shared_at", "applicability", "retired_at"])),
-      versions: readable.map(({ version: v }) => {
-        const linked = typeof v.conversation_id === "string" && ownIds.has(v.conversation_id);
-        return { ...pick(v, ["id", "document_id", "seq", "name", "sha256", "size", "r2_key", "created_by", "created_at", "derived_from", "effective_from", "change_note"]),
-          run_id: linked ? v.run_id ?? null : null, conversation_id: linked ? v.conversation_id : null, meta: this.#metaFor(actor, v) };
-      }),
-      conversations: own.map((c) => pick(c, ["id", "project_id", "user_id", "case_id", "title", "status", "status_reason", "created_at", "updated_at"])),
-      conversation_sources: this.#sql("SELECT * FROM conversation_sources").filter((s) => ownIds.has(s.conversation_id as string) && !!this.#s.canRead(actor, s.version_id as string))
-        .map((s) => pick(s, ["conversation_id", "version_id", "name", "role"])),
-      reviews: this.#sql("SELECT * FROM reviews").filter((r) => readable.some((x) => x.version.id === r.version_id)).map((r) => pick(r, ["version_id", "user_id", "at", "note"])),
-      review_requests: this.#sql("SELECT * FROM review_requests").filter((r) => readable.some((x) => x.version.id === r.version_id))
-        .map((r) => pick(r, ["id", "project_id", "version_id", "sha256", "requested_by", "scope", "status", "created_at", "decided_by", "decided_at", "decision_note"])),
-      audit: this.#sql("SELECT * FROM audit ORDER BY id").map((e) => ({ ...pick(e, ["id", "at", "actor", "action", "project_id"]), ...this.#eventView(actor, e, mayDetail(e.project_id)) }))
-    };
-    this.#s.audit(actor, "org.export", null, null, { boundary: "organization structure; content limited to what the exporting owner can read", documents: tables.documents.length, conversations: tables.conversations.length });
-    return { ok: true as const, schema: SCHEMA_VERSION, boundary: "content-bearing records and audit fields are limited to what the exporting owner can reach through the ordinary APIs now; usage is derived from the case ledgers (see usage)", tables };
-  }
   /** The schema version stored with this organization's data (PF-11 compatibility check; metadata only). */
   async storedSchema() { this.#sql("SELECT 1"); return Number(this.#one<{ v: string }>("SELECT v FROM meta WHERE k = 'schema'")?.v ?? 0); }
 }
 
-/** The most requests one queue response shows; applied after the read check and queue eligibility (open requests first). */
-const REVIEW_QUEUE_LIMIT = 200;
 
 const PROJECT_ACTIONS: ProjectAction[] = ["doc.read", "doc.register", "assistant.use", "execution.approve", "draft.review", "draft.export", "draft.share", "draft.approve", "record.approve", "project.members", "site.manage", "site.assign", "audit.read", "usage.read"];
 
-const KIND_LABEL: Record<string, string> = { sop: "Company SOP", working_file: "Company working file", template: "Company template" };
-/** What the agents are told about a Company Knowledge source: enough to understand and apply it, without interpretation rules. */
-function knowledgeLabel(doc: Row, version: Row) {
-  const parts = [`${KIND_LABEL[String(doc.kind)] ?? "Company document"}: ${String(doc.title)}`, `version ${String(version.seq)}`];
-  if (version.effective_from) parts.push(`effective ${String(version.effective_from)}`);
-  if (doc.applicability) parts.push(`applies to: ${String(doc.applicability)}`);
-  return parts.join("; ").slice(0, 600);
-}

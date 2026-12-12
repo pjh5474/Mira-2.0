@@ -6,3 +6,8 @@ export const NOT_FOUND = fail(404, "not found");
 export const id = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 export type Row = Record<string, SqlStorageValue>;
 export const seoulDate = (ms: number) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+/** ADR-70: the most distinct document versions one conversation can use (selected by the user and opened by Mira together). */
+export const CONVERSATION_SOURCES = 60;
+/** Company Knowledge kinds: a procedure (SOP), a working file (guidance, checklist, work instruction) or a blank company template. */
+export type KnowledgeKind = "sop" | "working_file" | "template";
+export const KNOWLEDGE_KINDS: readonly KnowledgeKind[] = ["sop", "working_file", "template"];
