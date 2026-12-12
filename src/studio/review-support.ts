@@ -6,6 +6,7 @@ import { digest } from "../utilities/timeline/think-workbook";
 import { WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "./document-production";
 import { json, ledger, agent } from "./http";
 import { type StartArgs, startRun } from "./run-start";
+import { judgeSkillLine } from "../tasks/clinical-documents";
 
 /** Findings the Judge wrote, schema-validated. Missing, oversize, malformed, duplicate-id or unknown-category files are reported, never partially accepted. */
 /**
@@ -102,7 +103,7 @@ export async function reviewRevision(env: Env, L: ReturnType<typeof ledger>, c: 
   if (!limit.ok) return json({ error: limit.error }, limit.status);
   const task = !ri || ri.mode === "run" ? ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", ""]
     : ["This document is a revision of a document the owner uploaded; it was not produced from task instructions. Its author is not stated.", ""];
-  const focus = scope ? ["Review focus requested by the owner, verbatim:", "", scope, ""] : [];
+  const focus = [...(scope ? ["Review focus requested by the owner, verbatim:", "", scope, ""] : []), ...(target.documentSkill ? [judgeSkillLine(target.documentSkill), ""] : [])];
   const instructions = (mode === "independent"
     ? [...task, ...focus, "Review the files listed as \"artifact under review\" against the source documents and the template, following the document-review Skill. This is an independent review: judge the document as it stands now."]
     : [...task, ...focus,

@@ -6,13 +6,16 @@ import documentReview from "../../skills/tasks/document-review/SKILL.md";
 import documentRevision from "../../skills/tasks/document-revision/SKILL.md";
 import documentEditSmoke from "../../skills/tasks/document-edit-smoke/SKILL.md";
 import protocolDeviationReport from "../../skills/tasks/protocol-deviation-report/SKILL.md";
+import { CLINICAL_DOCUMENT_SKILLS } from "./clinical-documents";
 
 export const TASK_SKILLS: Record<string, string> = {
   "document-edit-smoke": documentEditSmoke,
   "custom-document-task": customDocumentTask,
   "document-review": documentReview,
   "document-revision": documentRevision,
-  "protocol-deviation-report": protocolDeviationReport
+  "protocol-deviation-report": protocolDeviationReport,
+  // Shared clinical writing Skills (clinical-core and one per document type), named by the run brief when a document type is selected.
+  ...CLINICAL_DOCUMENT_SKILLS
 };
 
 /** Task Skills a user may pick as the WRITER task in the Studio. Review and revision are started by their own routes. */

@@ -5,7 +5,7 @@ description: Prepare or review monitoring visit reports, site follow-up letters 
 
 # Monitoring and follow-up
 
-Apply `clinical-core` for evidence, applicability and human decisions. Use `site-readiness` for startup or activation questions. Use `issue-deviation-capa` when a monitoring finding raises a deviation, escalation or CAPA question.
+Apply `clinical-core` for evidence, applicability and human decisions. Use `site-readiness` for startup or activation questions. Use `issue-deviation-capa` when a monitoring finding raises a deviation, escalation or CAPA question. For the content and review checks of the documents themselves, use `mvr-writing` and `follow-up-letter-writing`.
 
 1. **Confirm the visit and the audience.** Establish the study, site, visit or contact, reporting period and document purpose. Find the applicable approved monitoring SOP and project Monitoring Plan or equivalent, then the current Working File or controlled template. Check version, scope, date and approval evidence before applying a rule. Identify competing instructions or obsolete or sample-filled copies for the document owner to resolve.
 2. **Find the evidence behind each material finding.** Start with the visit notes and prior open items. Follow only the relevant pointers into verification records, logs, and authorized correspondence. Check study, site, visit and subject or action scope whenever mixing sources. For each finding, retain the source location, the observation period, what the evidence establishes and the uncertainty. Templates and logs can help locate facts. Use the underlying record to establish what happened.

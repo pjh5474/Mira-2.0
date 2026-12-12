@@ -4,6 +4,7 @@ import { WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../document-production";
 import { json, MAX_TEXT, ledger, agent } from "../http";
 import { priorDraftSizes, priorDraftInputs, productAdmission, productRun, startRun } from "../run-start";
 import { sourceAdjustment, reviewRevision } from "../review-support";
+import { judgeSkillLine } from "../../tasks/clinical-documents";
 import type { StudioRoute } from "./context";
 
 export async function judgeRoutes({ req, env, internal, caseId, sub, m, L, c, limits }: StudioRoute): Promise<Response | undefined> {
@@ -92,6 +93,7 @@ export async function judgeRoutes({ req, env, internal, caseId, sub, m, L, c, li
     const scope = typeof body?.scope === "string" ? body.scope.trim() : "";
     const instructions = ["The original task instructions given to the writer, verbatim:", "", target.instructions ?? "(not recorded)", "",
       ...(scope ? ["Review focus requested by the owner, verbatim:", "", scope, ""] : []),
+      ...(target.documentSkill ? [judgeSkillLine(target.documentSkill), ""] : []),
       "Review the files listed as \"artifact under review\" against these instructions, the source documents and the template, following the document-review Skill."].join("\n");
     const reviewInputs = { mode: "run" as const, targets: artifacts.map((a) => ({ name: a.name, sha256: a.sha256 })),
       sources: [...sourceNames.map((n) => { const f = c.files.find((x) => x.name === n)!; return { name: f.name, sha256: f.sha256, role: f.role }; }),

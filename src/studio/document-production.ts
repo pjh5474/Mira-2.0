@@ -6,6 +6,7 @@ import { ORIGINAL_FILE_BYTES } from "../runtime/document-reader";
 import { workspaceProfile } from "../runtime/think-accounting";
 import { BLOCKING_CONFLICTS, type OutputBinding, type ProposalFile } from "./output-binding";
 import { RequiredContent, REQUIRED_CONTENT_FILE } from "./required-content";
+import { DOCUMENT_TYPES } from "../tasks/clinical-documents";
 
 export const WRITER_ARTIFACT_BYTES = MAX_FILE_BYTES;
 export const WRITER_INPUT_BYTES = 100 * 1024 * 1024;
@@ -40,7 +41,10 @@ export const ProductionInput = z.strictObject({
    * PF-09: why an EMPTY requiredContent is justified (nothing specific is required of this document). Product conversations must declare
    * the contract: a list of items, or an empty list with this rationale. Optional field: absent, the proposal content and digest are unchanged.
    */
-  requiredContentRationale: z.string().trim().min(1).max(500).optional()
+  requiredContentRationale: z.string().trim().min(1).max(500).optional(),
+  /** Shared clinical writing Skill (owner, 2026-12-12). Optional field: absent, the proposal content and digest are unchanged. */
+  documentType: z.enum(DOCUMENT_TYPES).optional()
+    .describe("Set when this document is a monitoring visit report, a site follow-up letter, a protocol deviation report or a CAPA plan: the Writer and the Judge then apply that document type's clinical writing Skill. Omit for any other document.")
 });
 export type ProductionInput = z.infer<typeof ProductionInput>;
 /** Non-template sources the brief names or Think read in the proposing turn, but which the Writer will not receive. Shown to the owner and the Writer. */

@@ -35,6 +35,8 @@ export interface CaseRun {
   productionInputs?: { name: string; originalName: string; sha256: string; role?: string; parentRunId?: string }[];
   /** Version and SHA-256 of the effective Writer instructions (platform wrapper plus brief) used for this production attempt. */
   writerInstructions?: { version: string; sha256: string };
+  /** The shared clinical writing Skill a Writer run applied (name and SHA-256 of its text); revisions carry their base's. */
+  documentSkill?: import("../tasks/clinical-documents").DocumentSkill;
   archivedProduction?: { sha256: string; output: string };
   documentProduction?: boolean;
   /** Judge runs: the authoritative split of what was reviewed (targets) and what was supplied as reference (sources), with pinned digests. */
@@ -111,6 +113,7 @@ export type ReserveInput = {
   productionRetryFrom?: string;
   productionInputs?: CaseRun["productionInputs"];
   writerInstructions?: CaseRun["writerInstructions"];
+  documentSkill?: CaseRun["documentSkill"];
   documentProduction?: boolean;
   /** Exact limit for this run (0 = a run that spends no model money, e.g. a deterministic utility). Skips the per-run default and the minimum-start rule. */
   fixedLimitUsd?: number;

@@ -25,7 +25,7 @@ export interface ProductCaseContext { productCase: string; approver?: string; au
   /** PF-03: the conversation's execution-authorization generation observed by the last successful "admit" (carried to the Writer). */
   executionGeneration?: () => number | undefined }
 
-export interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string; origin?: Origin; size?: number }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"]; reviewInputs?: ReviewInputs; revisionInputs?: RevisionInputs;
+export interface StartArgs { role: Role; task: string; instructions: string; inputs: { name: string; key: string; role?: string; expectedSha256?: string; origin?: Origin; size?: number }[]; label: string; parentRunId?: string; confirmPaid: boolean; inputNames?: string[]; originalInstructions?: string; runId?: string; productionSha256?: string; productionProposalId?: string; productionRetryFrom?: string; productionInputs?: CaseRun["productionInputs"]; writerInstructions?: CaseRun["writerInstructions"]; documentSkill?: CaseRun["documentSkill"]; reviewInputs?: ReviewInputs; revisionInputs?: RevisionInputs;
   /** A revision's effective authorization: the digest of the selected-findings.json to be staged and its summary. A paid start must confirm this exact digest. */
   authorization?: { sha256: string; summary: unknown }; confirmedAuthorizationSha256?: string;
   /** F7: the run's output contract (exact bindings, a reported inference, or none). Absent: DocumentAgent infers from the staged templates. */
@@ -135,6 +135,7 @@ export async function startRun(env: Env, L: ReturnType<typeof ledger>, c: CaseSt
   const reservation = await L.reserve({ runId, role: a.role, label: a.label, audit, ...(a.parentRunId ? { parentRunId: a.parentRunId } : {}), ...(a.reviewInputs ? { reviewInputs: a.reviewInputs } : {}), ...(a.revisionInputs ? { revisionInputs: a.revisionInputs } : {}), task: a.task, instructions: a.originalInstructions ?? a.instructions, inputNames: a.inputNames ?? a.inputs.map((i) => i.name),
     ...(a.productionProposalId ? { productionSha256: a.productionSha256, productionProposalId: a.productionProposalId,
       productionRetryFrom: a.productionRetryFrom, productionInputs: a.productionInputs, ...(a.writerInstructions ? { writerInstructions: a.writerInstructions } : {}) } : {}),
+    ...(a.documentSkill ? { documentSkill: a.documentSkill } : {}),
     ...(a.expectLimitUsd !== undefined ? { expectLimitUsd: a.expectLimitUsd } : {}) }, limits);
   if (!reservation.ok && reservation.reason === "reservation_changed") {
     // PF-08: the available budget changed after the user confirmed: nothing is reserved; the user must confirm the new contract.

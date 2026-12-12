@@ -8,6 +8,7 @@ import { WRITER_INPUT_BYTES, WRITER_INPUT_FILES } from "../document-production";
 import { json, MAX_TEXT, agent } from "../http";
 import { priorDraftSizes, priorDraftInputs, productAdmission, startRun } from "../run-start";
 import { UPLOADED_NO_TASK, REVISION_RULES, extraEvidence, stagedSourceRole, approvedScope, prepareDecisions, readFindings, PRODUCT_REVISION_RULES } from "../review-support";
+import { revisionSkillLine } from "../../tasks/clinical-documents";
 import type { StudioRoute } from "./context";
 
 export async function productRevisionRoutes({ req, env, internal, caseId, sub, subId, m, L, c, limits }: StudioRoute): Promise<Response | undefined> {
@@ -87,6 +88,7 @@ export async function productRevisionRoutes({ req, env, internal, caseId, sub, s
     const instructions = [
       ...(baseRun ? ["The original task instructions given to the writer, verbatim:", "", baseRun.instructions ?? "(not recorded)", ""] : ["This document was uploaded by the owner. Its author is not stated.", ""]),
       ...(ownerInstructions ? ["The owner's revision instructions, verbatim (also in revision-request.json):", "", ownerInstructions, ""] : []),
+      ...(baseRun?.documentSkill ? [revisionSkillLine(baseRun.documentSkill), ""] : []),
       ...PRODUCT_REVISION_RULES].join("\n");
     const revisionInputs: RevisionInputs = { mode: baseRun ? "run" : "uploaded", schema: judgePart ? "decisions" : "request", judgeRunId: judgePart?.binding.judgeRunId ?? "", findingsSha256: judgePart?.binding.findingsSha256 ?? "",
       base: [{ name: previousName, sha256: baseSha, key: baseKey, origin: baseRun ? "run_artifact" : "case_file", ...(baseRun ? { runId: baseRun.runId } : {}) }],
@@ -94,7 +96,8 @@ export async function productRevisionRoutes({ req, env, internal, caseId, sub, s
       approved: judgePart ? approvedScope(judgePart.value) : [] };
     return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision ${body.runId.slice(4, 12)} of ${baseName}`,
       ...(baseRun ? { parentRunId: baseRun.runId } : judgePart ? { parentRunId: judgePart.binding.judgeRunId } : {}), confirmPaid: body.confirmPaid === true,
-      inputNames: inputs.map((i) => i.name), originalInstructions: baseRun?.instructions ?? UPLOADED_NO_TASK, revisionInputs, outputPlan: plan.plan, runId: body.runId, ...admission.args });
+      inputNames: inputs.map((i) => i.name), originalInstructions: baseRun?.instructions ?? UPLOADED_NO_TASK, revisionInputs, outputPlan: plan.plan, runId: body.runId,
+      ...(baseRun?.documentSkill ? { documentSkill: baseRun.documentSkill } : {}), ...admission.args });
   }
   return undefined;
 }
@@ -240,12 +243,14 @@ export async function revisionRoutes({ req, env, caseId, sub, m, L, c, limits }:
       { name: "selected-findings.json", key: selKey, expectedSha256: selSha, role: "owner-selected findings to apply" }
     ];
     const instructions = ["The original task instructions given to the writer, verbatim:", "", base.instructions ?? "(not recorded)", "",
+      ...(base.documentSkill ? [revisionSkillLine(base.documentSkill), ""] : []),
       ...(schema === "decisions" ? REVISION_RULES : ["Revise the files listed as \"previous version\" following the document-revision Skill, applying only the findings in selected-findings.json.", "",
         "Finding ids in selected-findings.json (JF-nn) are Judge finding ids. They are unrelated to the F-nn ids used in the CRA follow-up list of the documents."])].join("\n");
     const revisionInputs: RevisionInputs = { mode: "run", schema, judgeRunId: judge.runId, findingsSha256,
       base: previous.map((p, i) => ({ name: p.name, sha256: baseDeliverables[i].sha256, key: baseDeliverables[i].r2Key, origin: "run_artifact" as const, runId: base.runId })),
       sources: stagedSources.map((f) => ({ name: f.name, sha256: f.sha256, role: f.role })), decisions: { key: selKey, sha256: selSha }, approved };
-    return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions, revisionInputs, authorization: { sha256: selSha, summary }, confirmedAuthorizationSha256, outputPlan: runPlan.plan });
+    return startRun(env, L, c, limits, { role: "revision", task: "document-revision", instructions, inputs, label: `revision of ${base.runId.slice(0, 8)}`, parentRunId: base.runId, confirmPaid: body?.confirmPaid === true, inputNames: inputs.map((i) => i.name), originalInstructions: base.instructions, revisionInputs, authorization: { sha256: selSha, summary }, confirmedAuthorizationSha256, outputPlan: runPlan.plan,
+      ...(base.documentSkill ? { documentSkill: base.documentSkill } : {}) });
   }
   return undefined;
 }

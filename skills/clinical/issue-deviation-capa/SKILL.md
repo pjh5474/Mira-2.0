@@ -5,7 +5,7 @@ description: Triage monitoring findings and project issues, prepare evidence-lin
 
 # Issue, deviation and CAPA triage
 
-Apply `clinical-core`. Use `monitoring-follow-up` to carry confirmed findings and actions into internal visit reports or authorized site correspondence.
+Apply `clinical-core`. Use `monitoring-follow-up` to carry confirmed findings and actions into internal visit reports or authorized site correspondence. For the content and review checks of a deviation report or a CAPA plan, use `deviation-report-writing` or `capa-writing`.
 
 When available evidence suggests a potentially urgent participant-safety, rights, or serious compliance concern, promptly flag it for the appropriate authorized reviewer under the applicable escalation procedure. Do not delay that handoff solely because final classification, root cause, or complete documentation is pending.
 
