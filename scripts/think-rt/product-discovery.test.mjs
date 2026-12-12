@@ -143,6 +143,11 @@ test("Knowledge RAG: existing discovery yields only approved registry metadata a
   assert.equal(searches.length, 6);
   assert.match(searches[0].detail, /^hybrid \d+ms$/, "the Product view keeps the search state for the rejected-candidate distinction");
   assert.match(searches[1].detail, /^unavailable \d+ms$/);
+  // 2026-12-13: each query sent is a known-cost utility entry on the envelope ledger at the list price; the refused 7th sends none.
+  const envelope = await c.h.ledger(`experiment-${vars.MIRA_THINK_EXPERIMENT_ID ?? "rt"}`).catch(() => null);
+  const booked = (envelope?.runs ?? []).filter((r) => r.role === "utility" && r.label.startsWith("knowledge-search:"));
+  assert.equal(booked.length, 6, "six queries sent, six entries");
+  assert.ok(booked.every((r) => r.settled && !r.unreconciled && r.spentUsd === 0.00075), "settled at the hybrid query price, known");
 });
 
 test("Scenario A: a Follow-up Letter without selected documents: Mira finds, opens and reads the sources and proposes with only the files the letter needs", async (t) => {

@@ -1,5 +1,6 @@
 // Conversations started from an operational page: a note snapshot, a visit (preparation, post-visit, report), a document from a record
 // (e.g. a Protocol Deviation Report from an issue) and Mira's research for a Q&A thread. Repeated submissions are idempotent by request key.
+import { knowledgeSearchEnabled, syncOrganizationIndex } from "../knowledge-search";
 import { noteSnapshotText } from "../organization";
 import { sha256Hex } from "../../runtime/workspace";
 import { startConversation } from "../audio";
@@ -19,7 +20,7 @@ export async function proposeFromNote(env: Env, org: DurableObjectStub<import(".
   const started = await startConversation(env, org, orgId, userId, n.projectId, `노트: ${n.title}`.slice(0, 160), [versionId],
     request?.trim() || "이 노트를 바탕으로 필요한 연락 기록, Q&A, 이슈·조치·결정을 제안해 줘. 노트는 비공식 메모이니 확인되지 않은 내용은 그렇게 표시하고, 기록할 것이 없으면 그렇다고 말해 줘.");
   // The conversation could not start (e.g. access changed meanwhile): the snapshot and its bytes are removed, never left as usable evidence.
-  if (!started.ok) { const k = await org.discardNoteSnapshot(userId, versionId); if (k) await env.MIRA_FILES.delete(k); }
+  if (!started.ok) { const k = await org.discardNoteSnapshot(userId, versionId); if (k) { await env.MIRA_FILES.delete(k); if (knowledgeSearchEnabled(env)) await syncOrganizationIndex(env, orgId, { upload: false }).catch(() => undefined); } }
   return started.ok ? json({ conversationId: started.conversationId, versionId }, 201) : json({ error: started.error }, 409);
 }
 

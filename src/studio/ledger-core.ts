@@ -97,6 +97,14 @@ export const caseInputPrefix = (c: { id: string; tenant?: CaseTenant }) => c.ten
 
 export const round = (n: number) => Math.round(n * 1e6) / 1e6; // micro-dollar precision: sub-cent Think requests must not round to zero
 
+/**
+ * Unknown spend blocks new paid starts of related work (owner, 2026-12-13). An unresolved utility entry (automatic titles and summaries,
+ * transcription, knowledge search) blocks only further utility starts; any other unresolved entry blocks every start, as before. The
+ * entry stays unknown (budgetOf reports it unreconciled) and keeps its whole reservation counted against the cap.
+ */
+export const unknownBlocks = (c: CaseState, role: Role) =>
+  c.runs.some((r) => ((r.settled && r.unreconciled) || (!r.settled && r.uncertain)) && (r.role !== "utility" || role === "utility"));
+
 export function budgetOf(c: CaseState, perCaseUsd: number): BudgetView {
   const spent = c.runs.reduce((n, r) => n + (r.settled ? (r.spentUsd ?? 0) : 0), 0);
   const reserved = c.runs.reduce((n, r) => n + (r.settled ? 0 : r.reservedUsd), 0);
@@ -214,7 +222,7 @@ export function reserveRun(c: CaseState, input: ReserveInput, limits: Limits, no
       return { ok: false, reason: "booking_attempt_limit", remainingUsd: b.remainingUsd };
     }
   }
-  if (!free && b.unreconciled && !limits.unknownSpendAdmits) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
+  if (!free && unknownBlocks(c, run.role) && !limits.unknownSpendAdmits) return { ok: false, reason: "unreconciled_usage", remainingUsd: b.remainingUsd };
   if (c.runs.some((r) => !r.settled && r.role === run.role && r.label === run.label && (r.parentRunId ?? "") === (run.parentRunId ?? ""))) return { ok: false, reason: "duplicate_active", remainingUsd: b.remainingUsd };
   if (!free && fixedLimitUsd === undefined && b.remainingUsd < limits.minStartUsd) return { ok: false, reason: "budget_exhausted", remainingUsd: b.remainingUsd };
   let limitUsd = free ? 0 : round(Math.min(fixedLimitUsd ?? limits.perRunUsd, b.remainingUsd));

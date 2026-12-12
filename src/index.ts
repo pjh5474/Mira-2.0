@@ -20,8 +20,7 @@ import { OrganizationStore } from "./product/organization";
 import { handleProduct } from "./product/api";
 import { backfillKnowledge } from "./product/knowledge-search";
 import { serveProduct } from "./product/static";
-// ADR-84: the procedural specialist runs as a facet of ProjectAgent (runAgentTool) and must be exported from the main module; it has no binding of its own.
-export { ProcedureSpecialist } from "./agents/procedure-specialist";
+// Sub-agents run as facets of their parent (runAgentTool) and must be exported here. ADR-84's ProcedureSpecialist was removed on 2026-12-13.
 export { CaseLedger, Directory, DocumentAgent, OrganizationStore, ProjectAgent };
 
 const UUID = /^(judge-|rev-)?[0-9a-f-]{36}$/;

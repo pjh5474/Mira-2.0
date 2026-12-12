@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { evaluationFlagProblems, knowledgeStatusProblems, violations } from "./lib/mode-vars.mjs";
 import { classifyCalls, classifyTurn, replayMetadata } from "../runs/kr-sol-1/analyze.mjs";
 import { carriesContent, classifyPublic, classifyRest, exposureVerdict, issuedEndpoint, refusalShapes, searchBody, settingsProblems } from "../runs/kr-sol-1/index.mjs";
-import { knowledgeFolder, knowledgeKey, knowledgeSearchStatus } from "../src/product/knowledge-search.ts";
+import { knowledgeFolder, knowledgeKey, knowledgeSearchStatus, syncOrganizationIndex } from "../src/product/knowledge-search.ts";
 import { EXPERIMENT_CAPS_USD as RUNTIME_CAPS, envelopeCapReady, workspaceProfileReady } from "../src/runtime/think-accounting.ts";
 import { EXPERIMENT_CAPS_USD, evaluationCapProblems, modeVars, productConfigIssues } from "./lib/mode-vars.mjs";
 
@@ -228,3 +228,24 @@ test("analysis: calls are classified from the actual tool output", () => {
 });
 
 console.log(`\n${passed} passed`);
+
+test("index retention (2026-12-13): the organization's folder is synced to its indexable versions; stale items are deleted, missing ones uploaded, other folders untouched", async () => {
+  const org = `o-${randomUUID()}`, folder = await knowledgeFolder(org), sha = "b".repeat(64);
+  const keep = { versionId: `v-${randomUUID()}`, sha256: sha, name: "SOP_v2.docx", key: "org/x/keep" }, missing = { versionId: `v-${randomUUID()}`, sha256: sha, name: "Plan.pdf", key: "org/x/missing" };
+  const keepKey = await knowledgeKey(org, keep.versionId, sha, keep.name);
+  const retiredKey = `${folder}/v-${randomUUID()}-${sha}.pdf`, otherKey = `k${"0".repeat(16)}/v-${randomUUID()}-${sha}.pdf`;
+  const items = [{ id: "i-keep", key: keepKey, status: "completed" }, { id: "i-retired", key: retiredKey, status: "completed" }, { id: "i-other", key: otherKey, status: "completed" }];
+  const deleted = [], uploaded = [];
+  const env = { MIRA_ENV: "company-dev",
+    MIRA_KNOWLEDGE_INDEX: { get: () => ({ items: {
+      list: async ({ search }) => ({ result: items.filter((i) => i.key.includes(search)) }),
+      delete: async (id) => { deleted.push(id); }, upload: async (key) => { uploaded.push(key); return { id: "new", key }; } } }) },
+    MiraOrganization: { getByName: () => ({ indexableVersions: async () => [keep, missing] }) },
+    MIRA_FILES: { get: async () => ({ blob: async () => new Blob(["x"]) }) } };
+  const r = await syncOrganizationIndex(env, org);
+  assert.equal(r.ok, true);
+  assert.deepEqual(deleted, ["i-retired"], "only this folder's stale item; another organization's item is never touched");
+  assert.deepEqual(uploaded, [await knowledgeKey(org, missing.versionId, sha, missing.name)], "the missing version is uploaded; the present one is not re-sent");
+  assert.equal(r.expected, 2); assert.equal(r.deleted, 1); assert.equal(r.indexed, 1);
+  assert.equal((await syncOrganizationIndex({ ...env, MIRA_KNOWLEDGE_INDEX: undefined }, org)).ok, false, "no binding, nothing done");
+});

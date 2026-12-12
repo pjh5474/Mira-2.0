@@ -7,7 +7,7 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { CallRow } from "../runtime/think-accounting";
 import { openTextLimit, stageWorkspaceSource, workspaceCatalog, writeSourceCatalog, type WorkspaceSnapshot } from "../studio/think-sources";
-import { knowledgeSearchEnabled, MAX_KNOWLEDGE_SEARCHES, searchKnowledge, type KnowledgeCandidate } from "../product/knowledge-search";
+import { bookedSearch, knowledgeSearchEnabled, MAX_KNOWLEDGE_SEARCHES, type KnowledgeCandidate } from "../product/knowledge-search";
 
 type BookedRow = { run_id: string; config: string };
 type BookedConfig = { sources?: WorkspaceSnapshot };
@@ -123,10 +123,11 @@ export function discoveryTools(host: DiscoveryHost, row: BookedRow, tenant: { or
           if (host.env.MIRA_KNOWLEDGE_INDEX && used < MAX_KNOWLEDGE_SEARCHES) {
             const attempt = host.sql().exec<{ id: number }>("INSERT INTO think_activity (run_id, tool, detail, ok) VALUES (?, 'knowledgeSearch', 'started', 0) RETURNING id", row.run_id).one();
             const signal = AbortSignal.any([...(options.abortSignal ? [options.abortSignal] : []), AbortSignal.timeout(remaining)]);
-            const result = await searchKnowledge(host.env.MIRA_KNOWLEDGE_INDEX, tenant.orgId, query, signal);
+            // Booked on the pilot envelope as a known-cost utility entry (2026-12-13); a refused booking sends no query.
+            const result = await bookedSearch(host.env, tenant.orgId, query, signal, row.run_id);
             candidates = result.candidates;
             contentSearch = result.state;
-            host.sql().exec("UPDATE think_activity SET detail = ?, ok = ? WHERE id = ?", `${result.state} ${result.ms}ms`, result.state === "unavailable" ? 0 : 1, attempt.id);
+            host.sql().exec("UPDATE think_activity SET detail = ?, ok = ? WHERE id = ?", `${result.state} ${result.ms}ms${result.booking === "booked" ? "" : ` (${result.booking})`}`, result.state === "unavailable" ? 0 : 1, attempt.id);
             if (!admitted(signal)) throw new Error("document discovery is not admitted");
           }
         }

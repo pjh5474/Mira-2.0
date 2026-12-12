@@ -16,7 +16,7 @@ export type VersionPurpose = "view" | "meta" | "export" | "review";
 /** ADR-88 backfill: every registered version of shared, unblinded, non-draft documents (identities and storage keys only). */
 export async function indexableVersions(db: OrgCtx) {
   return db.sql<{ versionId: string; sha256: string; name: string; key: string }>(
-    "SELECT v.id AS versionId, v.sha256 AS sha256, v.name AS name, v.r2_key AS key FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind <> 'draft' AND d.blinded = 0 AND d.owner_user_id IS NULL");
+    "SELECT v.id AS versionId, v.sha256 AS sha256, v.name AS name, v.r2_key AS key FROM versions v JOIN documents d ON d.id = v.document_id WHERE d.kind <> 'draft' AND d.blinded = 0 AND d.owner_user_id IS NULL AND d.retired_at IS NULL");
 }
 
 /** Authorization for a new document before its bytes are written (the Worker writes them, then calls registerDocument, which re-checks). */

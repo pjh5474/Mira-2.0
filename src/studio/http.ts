@@ -1,6 +1,6 @@
 // Shared by the Studio API routes: JSON responses, identifiers and limits, the case ledger and agent stubs, and run views.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, specialistEnabled, largeDocumentsEnabled, specialistConfigured, recordsEnabled, audioEnabled } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, largeDocumentsEnabled, recordsEnabled, audioEnabled } from "../runtime/think-accounting";
 import { environmentIndicator } from "../runtime/environment";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -64,16 +64,11 @@ export const studioConfig = (env: Env) => ({
   // Booleans only: whether the OpenAI route has its gateway id and its billing configured: a BYOK alias, or Unified Billing without one (no key is visible here).
   thinkOpenAiRouteConfigured: !!env.AI_GATEWAY_ID && (thinkBilling(env as ThinkGateEnv) === "unified" ? !env.MIRA_THINK_BYOK_ALIAS : thinkBilling(env as ThinkGateEnv) === "byok" && !!env.MIRA_THINK_BYOK_ALIAS),
   thinkBilling: thinkBilling(env as ThinkGateEnv) ?? "invalid",
-  // F6: the procedural specialist. `thinkSpecialistEnabled` is the EFFECTIVE state (switch, trusted company-test identity, and a Think
-  // workspace with originals that can offer it); `thinkSpecialistConfigured` is the switch alone. Booleans only.
   // Released capabilities (2026-12-12): large-document reading and the record tools with automatic organization (company-test and
-  // Production); audio transcription (company-test only). Effective environment gates; booleans only.
+  // Production); audio (company-test only). Effective environment gates; booleans only.
   thinkLargeDocuments: largeDocumentsEnabled(env),
   thinkRecords: recordsEnabled(env),
   audioTranscription: audioEnabled(env),
-  thinkSpecialistEnabled: specialistEnabled(env) && originalsEnabled(env) && workspaceProfileReady(env)
-    && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL ?? "", "case-00000000-0000-0000-0000-000000000000") === null,
-  thinkSpecialistConfigured: specialistConfigured(env),
   thinkBudgetUsd: parseBudget(env.MIRA_BUDGET_THINK_USD, 0.1),
   thinkRequestUsd: thinkRequestUsd(env.MIRA_THINK_REQUEST_USD),
   budget: limitsOf(env),

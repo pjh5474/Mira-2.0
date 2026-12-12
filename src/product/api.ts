@@ -16,7 +16,7 @@ import { EVIDENCE_REFERENCE, textDigest } from "../agents/evidence-reference";
 import { readLines, sourceText } from "../runtime/text-lines";
 import type { RecordEvidence } from "./communication-record";
 import { environmentIndicator } from "../runtime/environment";
-import { indexVersion } from "./knowledge-search";
+import { indexVersion, knowledgeSearchEnabled, syncOrganizationIndex } from "./knowledge-search";
 import * as ws from "./workspace";
 import { correct, readTranscript, startConversation, transcribe } from "./audio";
 import { parseHolidayFeed } from "./monitoring";
@@ -200,7 +200,10 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     }
     if (ID.doc.test(a ?? "") && b === "retire" && p.length === 5 && m === "POST") {
       const x = await body<{ retired?: boolean }>();
-      return out(await org.retireKnowledge(userId, a!, x?.retired !== false));
+      const r = await org.retireKnowledge(userId, a!, x?.retired !== false);
+      // Index retention follows retire and restore (2026-12-13): best effort, never fails the action; the registry filters regardless.
+      if ((r as { ok?: boolean }).ok !== false && knowledgeSearchEnabled(env)) await syncOrganizationIndex(env, orgId).catch(() => undefined);
+      return out(r);
     }
   }
   if (section === "usage" && p.length === 3 && m === "GET") return usage(env, await org.usageScope(userId));

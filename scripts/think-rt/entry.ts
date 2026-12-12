@@ -358,17 +358,8 @@ export class ThinkTestAgent extends ProjectAgent {
     }
     return value;
   }
-  /** A scripted reading of a Product original (by file name and page or block) for the specialist tests. */
+  /** A scripted reading of a Product original (by file name and page or block). */
   testProductReading(name: string, selector: number, location: string, text: string) { this.#productReadings.set(`${name}:${selector}`, { location, text }); }
-  testSpecialist(runId: string) { return this.ctx.storage.sql.exec("SELECT grant_id, child_run_id, state, outcome, calls, reads, documents FROM think_specialist WHERE run_id = ?", runId).toArray()[0] ?? null; }
-  /** A child callback replayed from outside the consultation (late, forged or mismatched); returns the refusal or the result. */
-  async testSpecialistCallback(kind: "fetch" | "read", grant: string, childRunId: string) {
-    try {
-      const r = kind === "fetch" ? await this.specialistFetch(grant, childRunId, "https://gateway.ai.cloudflare.com/x", { method: "POST", headers: {}, body: "{}" })
-        : await this.specialistRead(grant, childRunId, { source: "document-01", page: 2 });
-      return { accepted: true, result: r instanceof Response ? r.status : r };
-    } catch (error) { return { accepted: false, refused: (error as Error).message }; }
-  }
   protected async stopBookedOriginal(runId: string) { this.#stoppedReaders.add(runId); /* The local test has no container; each run has its own reader. */ }
   #probe: "run" | "fetch" | undefined;
   #probeResult: string | undefined;
@@ -454,7 +445,6 @@ export class ThinkTestAgent extends ProjectAgent {
 // The SDK resolves a sub-agent's root by constructor name (ctx.exports[name]); production's class is ProjectAgent, bound under that name.
 Object.defineProperty(ThinkTestAgent, "name", { value: "ProjectAgent" });
 export { ThinkTestAgent as ProjectAgent };
-export { ProcedureSpecialist } from "../../src/agents/procedure-specialist";
 
 /** Responses-route options on text/tool steps: `cached` input tokens, `terminal` (completed|incomplete|failed|none = the stream just ends|dup = the terminal event twice), `reasoning` tokens, `total` (override), `usageRaw` (replace the usage object). `http` = the gateway answers with that status. */
 type Step = { kind: "text"; text: string; usage?: { p: number; c: number } | null; delayMs?: number; cached?: number; terminal?: string; reasoning?: number; total?: number; usageRaw?: unknown }

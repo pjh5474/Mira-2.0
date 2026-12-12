@@ -87,19 +87,13 @@ export function evaluationCapProblems(t, cmd, vars) {
 export function evaluationFlagProblems(t, cmd, flags) {
   const out = [];
   if (flags.includes("--continue-experiment") && !(cmd === "product-think" && t.env === "company-test")) out.push("--continue-experiment applies only to product-think on --env company-test");
-  const spec = ["--specialist", "--no-specialist"].filter((f) => flags.includes(f));
-  if (spec.length && !(RELEASE_ENVS.includes(t.env) && ["product-think", "product-live", "product-pilot"].includes(cmd))) out.push(`${spec.join(" and ")} ${spec.length > 1 ? "apply" : "applies"} only to product-think, product-live or product-pilot on --env company-test`);
+  // ADR-84's Procedure Specialist was removed (2026-12-13): its flags are refused rather than ignored.
+  for (const f of ["--specialist", "--no-specialist"]) if (flags.includes(f)) out.push(`${f}: the Procedure Specialist was removed (2026-12-13)`);
   return out;
 }
-/** The specialist state a company-test Think preset deploys: on by default there (owner, 2026-12-11), off elsewhere and for Echo. */
 /** Expected effective capability gates by target (2026-12-12): large documents and record tools on company-test and company-dev, audio on company-test only. */
 export const RELEASE_ENVS = ["company-test", "company-dev"];
-export const releasedExpect = (env) => ({ largeDocuments: RELEASE_ENVS.includes(env), records: RELEASE_ENVS.includes(env), audio: RELEASE_ENVS.includes(env) });
-/** The specialist state a Think preset deploys: on by default on company-test and, since 2026-12-13, Production (company-dev); off elsewhere and for Echo. */
-export function specialistDefault(t, cmd, flags) {
-  if (cmd === "product-echo" || !RELEASE_ENVS.includes(t.env)) return false;
-  return !flags.includes("--no-specialist");
-}
+export const releasedExpect = (env) => ({ largeDocuments: RELEASE_ENVS.includes(env), records: RELEASE_ENVS.includes(env), audio: env === "company-test" });
 
 /**
  * ADR-88 (owner, 2026-12-10): Knowledge RAG is on by default in company-test, through the checked-in namespace binding, and absent
@@ -115,10 +109,7 @@ export function knowledgeStatusProblems(s, expected) {
 export function modeVars(mode, opts = {}) {
   // The legacy modes leave MIRA_EXECUTION_POLICY unset (legacy) exactly as before; the product presets always name it.
   // PF-11: every product preset disables template (snapshot) seeding explicitly; the deployed status is checked for it after the deploy.
-  // The ADR-84 specialist (owner, 2026-12-11): available by default in the company-test Think presets (product-think, product-live,
-  // product-pilot; mode.mjs decides from the target, --no-specialist for a direct-Think arm); Echo always names it "false".
-  if (opts.specialist && mode === "product-echo") throw new Error("--specialist does not apply to product-echo");
-  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: "false" };
+  if (mode === "product-echo") return { ...modeVars("echo"), MIRA_EXECUTION_POLICY: "legacy", MIRA_SEED_SETUP: "false" };
   if (mode === "product-pilot") {
     if (!PILOT_ENVELOPE.test(opts.experimentId ?? "")) throw new Error("product-pilot needs --experiment pilot-YYYY-MM (the month's pilot envelope)");
     const primary = PRIMARY_MODELS[opts.model ?? LUNA_MODEL];
@@ -132,7 +123,7 @@ export function modeVars(mode, opts = {}) {
     // The Think preset of the product workflow: workspace with the original reader and the proposal tool, always together.
     const think = modeVars("think", { ...opts, workspace: true, originals: true, documentProduction: true, timeline: false });
     if (mode === "product-think") {
-      const vars = { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: String(opts.specialist === true) };
+      const vars = { ...think, MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false" };
       if (opts.writerCaseUsd === undefined) return vars;
       const caseUsd = Number(opts.writerCaseUsd);
       if (!(caseUsd > 0 && caseUsd <= 20)) throw new Error("product-think needs --writer-case-usd > 0 and at most 20 when specified");
@@ -143,10 +134,10 @@ export function modeVars(mode, opts = {}) {
     // --writer-max-turns: an owner-authorized turn cap for one experiment (e.g. DOCX quality V2-B: 60); default 30, an integer 1-60 otherwise.
     const turns = opts.writerMaxTurns === undefined ? 30 : Number(opts.writerMaxTurns);
     if (!(Number.isInteger(turns) && turns >= 1 && turns <= 60)) throw new Error("product-live --writer-max-turns must be an integer from 1 to 60");
-    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_THINK_SPECIALIST_ENABLED: String(opts.specialist === true), MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
+    return { ...think, MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_EXECUTION_POLICY: "per-role", MIRA_SEED_SETUP: "false", MIRA_MAX_TURNS: String(turns), MIRA_TOOL_PROFILE: "lean",
       MIRA_BUDGET_RUN_USD: String(runUsd), MIRA_BUDGET_TASK_USD: String(caseUsd) };
   }
-  if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_THINK_SPECIALIST_ENABLED: "false" };
+  if (mode === "echo") return { MIRA_RUNTIME: "echo", MIRA_PAID_EXECUTION: "false", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard" };
   if (mode === "live") return { MIRA_RUNTIME: "claude", MIRA_PAID_EXECUTION: "true", MIRA_THINK_ENABLED: "false", MIRA_THINK_TIMELINE_ENABLED: "false", MIRA_THINK_WORKSPACE_ENABLED: "false", MIRA_THINK_ORIGINALS_ENABLED: "false", MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED: "false", MIRA_THINK_WORKSPACE_PROFILE: "standard", MIRA_MAX_TURNS: "30", MIRA_TOOL_PROFILE: "lean" };
   if (mode === "think") {
     const { experimentId, capUsd } = opts;
@@ -200,8 +191,6 @@ export function productConfigIssues(mode, v) {
   const is = (k, want) => { if (v[k] !== want) out.push(`${k} is ${v[k] ?? "unset"}, expected ${want}`); };
   if (!PRODUCT_MODES.includes(mode)) return [`${mode} is not a product mode`];
   is("MIRA_SEED_SETUP", "false");
-  if (mode !== "product-echo") { if (!["true", "false"].includes(v.MIRA_THINK_SPECIALIST_ENABLED)) out.push(`MIRA_THINK_SPECIALIST_ENABLED is ${v.MIRA_THINK_SPECIALIST_ENABLED ?? "unset"}, expected true or false`); }
-  else is("MIRA_THINK_SPECIALIST_ENABLED", "false");
   if (mode === "product-echo") {
     is("MIRA_RUNTIME", "echo"); is("MIRA_PAID_EXECUTION", "false"); is("MIRA_THINK_ENABLED", "false"); is("MIRA_EXECUTION_POLICY", "legacy");
     for (const k of ["MIRA_THINK_WORKSPACE_ENABLED", "MIRA_THINK_ORIGINALS_ENABLED", "MIRA_THINK_DOCUMENT_PRODUCTION_ENABLED", "MIRA_THINK_TIMELINE_ENABLED"]) is(k, "false");
@@ -254,15 +243,13 @@ export function violations(mode, s, expect = {}) {
   }
   const want = { echo: { runtime: "echo", paid: false, think: false }, think: { runtime: "echo", paid: false, think: true }, live: { runtime: "claude", paid: true, think: false } }[mode];
   const out = [];
-  // F6: the EFFECTIVE specialist state, in every mode: on only where the deployment asked for the evaluation arm (product-think
-  // --specialist); off for the direct-Think control arm, Echo restoration, emergency shutdown and every other preset.
   // ADR-88: Knowledge RAG, in every mode: effective on company-test, off elsewhere.
   out.push(...knowledgeStatusProblems(s, expect.knowledgeSearch));
   if (expect.records !== undefined && s.thinkRecords !== expect.records) out.push(`record tools and automatic organization are ${s.thinkRecords === true ? "on" : "off"}, expected ${expect.records ? "on" : "off"}`);
   if (expect.audio !== undefined && s.audioTranscription !== expect.audio) out.push(`audio transcription is ${s.audioTranscription === true ? "on" : "off"}, expected ${expect.audio ? "on (company-test)" : "off"}`);
   if (expect.largeDocuments !== undefined && s.thinkLargeDocuments !== expect.largeDocuments) out.push(`large-document reading is ${s.thinkLargeDocuments === true ? "on" : "off"}, expected ${expect.largeDocuments ? "on" : "off"}`);
-  if (typeof s.thinkSpecialistEnabled !== "boolean") out.push("status does not report the effective specialist state (thinkSpecialistEnabled)");
-  else if (s.thinkSpecialistEnabled !== (expect.specialist === true)) out.push(`the specialist is ${s.thinkSpecialistEnabled ? "ENABLED" : "disabled"}, expected ${expect.specialist === true ? "enabled (evaluation arm)" : "disabled"}`);
+  // ADR-84's specialist was removed (2026-12-13): a deployment still reporting it enabled is older code.
+  if (s.thinkSpecialistEnabled === true) out.push("the removed Procedure Specialist is reported enabled (older code)");
   // PF-11: the rollback floor (expect.productFloor; scripts/mode.mjs sets it for every mode): code below the Product isolation floor
   // never answers as a verified deployment. A legacy mode never verifies while the per-role policy is in force (e.g. left in a vars file).
   if (expect.productFloor && !(Number(s.productIsolation) >= PRODUCT_ROLLBACK_FLOOR)) out.push(`Product isolation level is ${s.productIsolation ?? "unreported"}, below the rollback floor ${PRODUCT_ROLLBACK_FLOOR}`);

@@ -6,7 +6,7 @@ import { thinkBilling, type ThinkGateEnv } from "../runtime/think-gate";
 /**
  * The model Think is given for `id`. Workers AI ids are returned as strings: Think builds its provider on the agent's (metered)
  * `getAIBinding()`. A Responses model is sent through AI Gateway by `createAI` and can reach the provider only through `binding`, the
- * caller's metered binding (ProjectAgent's own, or the specialist's mediated one), never the raw one. No other model is ever returned.
+ * caller's metered binding (ProjectAgent's own, or a sub-agent's parent-mediated one), never the raw one. No other model is ever returned.
  */
 export function thinkModel(env: Env, id: string, binding: Ai) {
   const vendor = thinkVendorModel(id);

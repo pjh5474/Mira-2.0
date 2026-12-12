@@ -112,22 +112,76 @@ export async function searchKnowledge(binding: KnowledgeSearchBinding | AiSearch
   }
 }
 
+/** Every item in one organization's folder (key and item ID), listed in pages. */
+async function folderItems(env: Env, folder: string) {
+  const items = env.MIRA_KNOWLEDGE_INDEX!.get(KNOWLEDGE_INSTANCE).items;
+  const out: { id: string; key: string; status: string }[] = [];
+  for (let page = 1; page <= 100; page++) {
+    const r = await items.list({ search: `${folder}/`, per_page: 100, page });
+    for (const i of r.result) if (i.key.startsWith(`${folder}/`)) out.push({ id: i.id, key: i.key, status: i.status });
+    if (r.result.length < 100) break;
+  }
+  return out;
+}
+
 /**
- * ADR-88 backfill (operator, admin token): queue every indexable registered version of every organization. Uploads are upserts under the
- * same key, so a repeat is harmless. Concurrency is bounded; the service queues and recovers its own rate limits.
+ * Index retention follows the document lifecycle (2026-12-13): the folder holds exactly the organization's indexable versions
+ * (indexableVersions: registered, not a draft, not blinded, not personal, not retired). Superseded versions stay indexed: discovery with
+ * history may return them and the registry still decides currency. Missing versions are uploaded (upserts), and items whose version is no
+ * longer indexable (retired, discarded, or never meant to be there) are deleted. Best effort, like indexVersion; the registry re-checks
+ * every hit regardless. Ingestion is billed by AI Search per token and not itemized per item, so its cost is read from Billable Usage.
  */
+export async function syncOrganizationIndex(env: Env, orgId: string, opts: { upload?: boolean } = {}) {
+  if (!knowledgeSearchEnabled(env)) return { ok: false as const, error: "knowledge search is not enabled in this environment" };
+  const folder = await knowledgeFolder(orgId);
+  const versions = await env.MiraOrganization.getByName(orgId).indexableVersions();
+  const expected = new Map<string, (typeof versions)[number]>();
+  for (const v of versions) if (INDEXABLE.test(v.name)) expected.set(await knowledgeKey(orgId, v.versionId, v.sha256, v.name), v);
+  let present: { id: string; key: string; status: string }[];
+  try { present = await folderItems(env, folder); } catch (e) { return { ok: false as const, error: `index listing failed: ${String((e as Error)?.message ?? e).slice(0, 120)}` }; }
+  const have = new Set(present.map((i) => i.key));
+  let indexed = 0, failed = 0, deleted = 0, deleteFailed = 0;
+  const items = env.MIRA_KNOWLEDGE_INDEX!.get(KNOWLEDGE_INSTANCE).items;
+  for (const i of present) if (!expected.has(i.key)) {
+    try { await items.delete(i.id); deleted++; } catch { deleteFailed++; }
+  }
+  if (opts.upload !== false) {
+    const queue = [...expected.entries()].filter(([key]) => !have.has(key)).map(([, v]) => v);
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let v = queue.shift(); v; v = queue.shift()) { const r = await indexVersion(env, orgId, v); if (r.indexed) indexed++; else failed++; }
+    }));
+  }
+  const status: Record<string, number> = {};
+  for (const i of present) if (expected.has(i.key)) status[i.status] = (status[i.status] ?? 0) + 1;
+  return { ok: true as const, expected: expected.size, present: present.length - deleted, indexed, failed, deleted, deleteFailed, status };
+}
+
+/** ADR-88 backfill, now a sync (operator, admin token): syncOrganizationIndex for every organization. */
 export async function backfillKnowledge(env: Env) {
   if (!knowledgeSearchEnabled(env)) return { ok: false as const, error: "knowledge search is not enabled in this environment" };
   const orgs = await env.MiraDirectory.getByName("directory").organizationIds();
-  const work: { orgId: string; v: { versionId: string; sha256: string; name: string; key: string } }[] = [];
-  for (const { id } of orgs) for (const v of await env.MiraOrganization.getByName(id).indexableVersions()) work.push({ orgId: id, v });
-  let indexed = 0, skipped = 0, failed = 0;
-  const queue = [...work];
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const r = await indexVersion(env, next.orgId, next.v);
-      if (r.indexed) indexed++; else if (r.reason === "failed" || r.reason === "unavailable") failed++; else skipped++;
-    }
-  }));
-  return { ok: true as const, organizations: orgs.length, versions: work.length, indexed, skipped, failed };
+  const results = [];
+  for (const { id } of orgs) results.push({ folder: await knowledgeFolder(id), ...(await syncOrganizationIndex(env, id)) });
+  return { ok: results.every((r) => r.ok), organizations: orgs.length, results };
+}
+
+/** Hybrid query list price (AI Search, Workers Paid, 2026-12): $0.75 per 1,000 queries. Before the monthly included 1,000, so an upper bound. */
+export const SEARCH_QUERY_USD = 0.00075;
+/**
+ * One knowledge search booked on the pilot envelope ledger as a utility entry (owner, 2026-12-13): reserved at the query price, settled
+ * at that price once the query has been sent (a query that was sent counts, whatever came back). Without an envelope, or when the ledger
+ * refuses the booking, no query is sent and discovery falls back to metadata.
+ */
+export async function bookedSearch(env: Env, orgId: string, query: string, signal: AbortSignal, runId: string) {
+  const xid = (env as Env & { MIRA_THINK_EXPERIMENT_ID?: string }).MIRA_THINK_EXPERIMENT_ID;
+  if (!xid) return { state: "unavailable" as const, candidates: [] as KnowledgeCandidate[], ms: 0, booking: "no envelope" };
+  const ledgerName = `experiment-${xid}`, entry = `util-${crypto.randomUUID()}`;
+  const X = env.CaseLedger.getByName(ledgerName);
+  const booked = await X.reserve({ runId: entry, role: "utility", label: `knowledge-search:${runId}:${entry.slice(5, 13)}`, fixedLimitUsd: SEARCH_QUERY_USD },
+    { perRunUsd: SEARCH_QUERY_USD, perCaseUsd: Number((env as Env & { MIRA_THINK_EXPERIMENT_CAP_USD?: string }).MIRA_THINK_EXPERIMENT_CAP_USD) || 0, minStartUsd: SEARCH_QUERY_USD })
+    .catch(() => ({ ok: false as const, reason: "ledger_unavailable" }));
+  if (!booked.ok) return { state: "unavailable" as const, candidates: [] as KnowledgeCandidate[], ms: 0, booking: (booked as { reason?: string }).reason ?? "refused" };
+  const result = await searchKnowledge(env.MIRA_KNOWLEDGE_INDEX!, orgId, query, signal);
+  await X.settle(entry, { costUsd: SEARCH_QUERY_USD, started: true, outcome: result.state, note: "AI Search hybrid query, list price" }).catch(() => undefined);
+  return { ...result, booking: "booked" };
 }

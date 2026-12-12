@@ -17,28 +17,14 @@ export const WORKSPACE_TOOLS = ["ls", "find", "grep", "read", "activate_skill", 
 const SKILL_DRAFT_TOOLS = ["activate_skill", "read_skill_resource", "proposeSkill"] as const;
 /** ADR-82 / ADR-83: Think's native context tools, offered only in Product conversations (eligible conversation search and working memory). */
 export const PRODUCT_CONTEXT_TOOLS = ["search_context", "set_context"] as const;
-/** Slice 4 (ADR-84): the joined procedural specialist. The parent offers `consultProcedure`; the child's requests may name only `readProcedure`. */
-export const SPECIALIST_CHILD_TOOLS = ["readProcedure"] as const;
-/**
- * Local ceilings of one consultation inside the parent's own limits: child inference calls and original reads it may use, and the parent
- * calls kept free for Main Think's synthesis after it returns. At most one consultation per booked request.
- */
-export const SPECIALIST_LIMITS = { childCalls: 3, reads: 2, synthesisCalls: 2, questionChars: 2000, findingChars: 6000, documents: 4 } as const;
-/**
- * F6: the specialist is effective only when switched on AND the deployment's trusted identity is company-test (TEST) or, since 2026-12-13
- * (owner: all capabilities in Production), company-dev. MIRA_ENV and MIRA_ENV_INDICATOR come from the environment's own wrangler.jsonc
- * block, never from a request. Anywhere else (mira-dev, personal, local) the switch alone admits nothing.
- */
-export const SPECIALIST_ENVIRONMENT = "company-test";
-export const specialistConfigured = (env: Env) => (env as Env & { MIRA_THINK_SPECIALIST_ENABLED?: string }).MIRA_THINK_SPECIALIST_ENABLED === "true";
-export const specialistEnabled = (env: Env) => specialistConfigured(env) && releasedCapability(env);
+/** The trusted company TEST identity's MIRA_ENV value. */
+export const TEST_ENVIRONMENT = "company-test";
 /**
  * `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument).
- * `specialist` (ADR-84): a Product turn with originals may also consult the procedural specialist.
  */
-export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false, specialist = false, largeDocuments = false, records = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
+export const workspaceTools = (originals: boolean, skillDraft = false, production = false, product = false, largeDocuments = false, records = false) => skillDraft ? [...SKILL_DRAFT_TOOLS]
   : [...WORKSPACE_TOOLS, ...(product ? ["findDocuments", "openDocument", ...PRODUCT_CONTEXT_TOOLS] : []), ...(originals ? ["readDocument", ...(largeDocuments ? ["extractDocument"] : [])] : []), ...(production ? ["proposeDocument", "getDocumentProduction"] : []),
-    ...(product && originals && specialist ? ["consultProcedure"] : []), ...(product && records ? ["citeText", "proposeContactLog", "findRecords", "proposeIssue", "proposeAction", "proposeDecision", "proposeMilestone", "describeRecording", "findNotes", "findProjectQa"] : [])];
+    ...(product && records ? ["citeText", "proposeContactLog", "findRecords", "proposeIssue", "proposeAction", "proposeDecision", "proposeMilestone", "describeRecording", "findNotes", "findProjectQa"] : [])];
 export const originalsEnabled = (env: Env) => (env as Env & { MIRA_THINK_ORIGINALS_ENABLED?: string }).MIRA_THINK_ORIGINALS_ENABLED === "true";
 export const WORKSPACE_PROFILE = { ...TIMELINE_PROFILE, maxSteps: 16, maxOriginalReads: ORIGINAL_READS_PER_TURN,
   maxRequests: 2, maxBookings: 6, requestUsd: 0.10, caseUsd: 0.30, experimentUsd: 0.30 } as const;
@@ -76,7 +62,7 @@ export const EXPERIMENT_CAPS_USD: Readonly<Record<string, readonly number[]>> = 
 export const isPrimaryModel = (model: string | undefined): model is string => !!model && Object.hasOwn(PRIMARY_MODELS, model) &&
   hasThinkPrice(model) && thinkRoute(model) === "openai-responses";
 /** The trusted company TEST identity (MIRA_ENV and MIRA_ENV_INDICATOR come from that environment's own wrangler.jsonc block). */
-export const companyTest = (env: Env) => (env as Env & { MIRA_ENV?: string }).MIRA_ENV === SPECIALIST_ENVIRONMENT
+export const companyTest = (env: Env) => (env as Env & { MIRA_ENV?: string }).MIRA_ENV === TEST_ENVIRONMENT
   && (env as Env & { MIRA_ENV_INDICATOR?: string }).MIRA_ENV_INDICATOR === "TEST";
 /**
  * Released product capabilities (owner, 2026-12-12): validated on company-test and available in Production (company-dev) too. Named
@@ -91,8 +77,9 @@ export const releasedCapability = (env: Env) => companyTest(env) || (env as Env 
 export const largeDocumentsEnabled = releasedCapability;
 /** Slice 3 record tools in Think (Contact Log, issues, actions, decisions, milestones; text citations) and automatic organization (Workers AI). */
 export const recordsEnabled = releasedCapability;
-/** Audio recordings and transcription (ADR-86; Production by owner decision, 2026-12-13). */
-export const audioEnabled = releasedCapability;
+/** Audio recordings and transcription (ADR-86): company TEST only, synthetic recordings, until the company authorizes real recording
+ *  processing (external transcription and retention). Production refuses recording uploads before anything is stored (owner, 2026-12-13). */
+export const audioEnabled = companyTest;
 /** A failed turn's internal reason in its notice (owner, 2026-12-11): a company TEST diagnostic, never shown in Production. */
 export const turnDiagnostics = companyTest;
 export const LARGE_DOCUMENT_PROFILE = { maxSteps: 40, maxOriginalReads: 40, durationMs: 300_000, maxOutputTokens: 8192 } as const;
