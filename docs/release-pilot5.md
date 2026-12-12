@@ -79,6 +79,63 @@ Parallel run with one log per suite: think-rt, Product 91/91, browser check 315/
 
 `develop` was reconciled with `main` by an ordinary merge commit (`9188079`). The tree is identical to pre-merge `develop`, since both sides had removed the register draft. `main` is fast-forwarded to the release documentation commit and tagged `v2.0.0-pilot.5` (annotated). Earlier tags are untouched, and there was no force push.
 
-## Final result
+## Final result: Production deployment (2026-12-12)
 
-Filled in after deployment; see the [handoff](handoff.md).
+- **Deployment.** From a clean checkout at the tag (`a9e18d7`), with `app:build` at the tag, then:
+
+  ```
+  node scripts/mode.mjs product-pilot --confirm --experiment pilot-2026-12 --cap-usd 60 --model openai/gpt-6.2-sol --unified-billing --writer-run-usd 1.00 --writer-case-usd 6.00 --env company-dev --profile company
+  ```
+
+  `product-pilot` deploys with the container rollout, so the new image map was registered. The PITR anchor was **2026-12-12T14:20:08Z** (just before the upload).
+- **Production version:** **`8d4dfad9-9870-42a5-9b6b-7c4a2167154f`**, 100%, created 14:21:09Z. mode.mjs verified it twice: runtime claude, paid Writer on, Think on.
+- **Status equals the pre-deploy settings:**
+  - Think: Sol via Unified Billing, $2/$4, envelope `pilot-2026-12` at $60;
+  - Writer and Judge: Sonnet 5.5, Writer $1/$6, Judge on, turn cap 30, lean tools;
+  - per-role policy, isolation level 2; Knowledge RAG off (no binding).
+- **Schema 7 → 18.** The inventory reports `persistedSchema.organizationStore: 18` for the one organization; 4 cases, 0 active.
+- **Data preserved.** Post-migration owner export (saved beside the pre-migration one): 13/14 pre-existing tables are identical row for row on their pre-migration fields. Audit is 83 → 84: every earlier row is unchanged, and the only addition is the `org.export` entry of the pre-migration export (13:38:48Z).
+- **Images:** Writer `d2977077…`, Judge `84bb9e4a…`, Reader `0596fb35…`; Skills `b83421de…`/`5a260991…`.
+- **Execution readiness: one synthetic Studio Writer run** (operator case, SIM-KESTREL KS-07 Follow-up Letter, `documentType: follow-up-letter`; no Product data touched).
+  - Succeeded, $0.2857 settled (estimate), not unreconciled.
+  - The case ledger records `documentSkill` `follow-up-letter-writing` (`25fa2ed6…`).
+  - Startup `setupS: null`, so it ran on the prebuilt image, which the image check admitted.
+  - Think was not exercised on Production: an execution test there would need a new Product conversation. Its configuration and envelope are unchanged and verified by status.
+- **Product checks** (owner session, load-only, no model calls):
+  - three existing projects: overview, team and sites, documents, conversations, issues, timeline, monitoring, communications, recordings, usage and audit;
+  - Q&A and notes lists, My Work with `?focus=questions`;
+  - workbook XLSX and CSV (200 each).
+- **Existing pilot.1 drafts** open with metadata, the Document Workspace lifecycle (new since pilot.2), the extracted text and the rendered 3-page preview. No TEST badge, which is correct for Production.
+- **Errors after deploy.** Workers Observability from 14:20Z: no 5xx, and one error-level event. That event is the Writer container's Claude Code CLI sending a `HEAD …/anthropic/api/hello` connectivity probe to the AI Gateway (404) during the smoke run. It is harmless, and the run succeeded. The `wrangler tail` session itself failed to start (Wrangler internal error); the Observability query replaced it.
+- **After the checks:** 0 active runs, both container applications at 0 instances.
+
+### Capabilities now in Production
+
+- **Live:**
+  - Think with Workspace, the original Reader and document proposals, plus the Planner's clinical Skill selection;
+  - the paid Writer with the four shared clinical writing Skills;
+  - the Judge with Skill-specific criteria;
+  - revision of any version;
+  - the Document Workspace (versions, comparison, final selection, source and template controls);
+  - the required-content review panel; DOCX export;
+  - the Project and Site Timeline;
+  - project pages for records, monitoring, communications, Q&A (direct questions), notes, the workbook and CSV exports with scope filters;
+  - My Work with Q&A; Company Knowledge; review requests; team and sites.
+- **Test-only, unchanged by policy** (company-test identity checks in code):
+  - Think's operational-record tools (proposing Contact Logs, Issues, Actions and Decisions from conversations);
+  - audio transcription;
+  - AI titles, summaries and organization of notes and Q&A;
+  - the procedure specialist; large-document reading; Knowledge RAG;
+  - removed conversation limits; unknown-spend admission.
+
+  In Production, records and visits can exist only through paths that need no model call, so those pages are mostly empty.
+
+### Remaining limitations and operational notes
+
+- **Review-panel noise:** an exact value the Writer reports with a label is flagged 승인된 값과 다름. pilot.1 drafts also show this against their older contracts. Deferred, as a product decision.
+- **Recovery is roll-forward.** pilot.1 code cannot read schema 18, and mode.mjs refuses it. A data restore would need an operator PITR hotfix (no restore route exists; anchor above, 30-day window).
+- **Writer spend:** the 2026-12-12 Production smoke run is $0.2857 (estimate). The provider charge is visible only to the owner.
+- **Envelope rotation:** month change to `pilot-2027-01` is a manual `product-pilot` deploy (ADR-77).
+- **Real clinical data:** not authorized by this release.
+- **Not exercised in Production:** a Think turn, a Judge or revision run, and multi-user collaboration (they were exercised on company-test).
+- **IRB Watch** is the next step. It still needs repository, Supabase and test-institution access (ADR-59 §6).

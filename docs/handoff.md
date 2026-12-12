@@ -2,9 +2,19 @@
 
 <a id="start-here-integrated-baseline-2026-12-07-integrationproduct-ui-awaiting-owner-acceptance"></a>
 
-## Resume here (2026-12-12, release): v2.0.0-pilot.5 released; Production deployment
+## Resume here (2026-12-12, release): v2.0.0-pilot.5 released and live in Production
 
-[Release record](release-pilot5.md).
+- **Production (`mira-company-dev`):** **`8d4dfad9`**, `product-pilot` with unchanged settings (Sol, `pilot-2026-12` at $60, Writer $1/$6). Tag `v2.0.0-pilot.5` = `main` = `a9e18d7`.
+- **Schema:** 7 → 18. Data preserved: the post-migration export equals the pre-migration one, plus the export's own audit row.
+- **Images:** Writer `d2977077`, Judge `84bb9e4a`.
+- **Smoke:** one synthetic Studio Writer run succeeded on the prebuilt image ($0.29, `documentSkill` recorded).
+- **Product pages** load on existing pilot.1 data, and there are no 5xx since the deploy.
+- **Recovery** is roll-forward. The PITR anchor is 2026-12-12T14:20:08Z. The pre- and post-migration exports are in `%USERPROFILE%\.mira\company-dev\`.
+- **Next: IRB Watch** (needs repository, Supabase and test-institution access).
+
+[Release record and deployment results](release-pilot5.md#final-result-production-deployment-2026-12-12).
+
+**Before the deployment (same day):**
 - **Walkthrough** on company-test `5c0c3b03`, owner signed in. One Product Follow-up Letter from a visit: the Planner set `documentType: "follow-up-letter"`, then the Writer, Judge and revision ran.
 - **Export, review panel and collaboration checks** passed.
 - **One deferred item:** review-panel 승인된 값과 다름 noise on an exact value the Writer reported with its label. Product decision.
