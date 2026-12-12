@@ -4015,6 +4015,7 @@ await test("Project Workbook: a deterministic XLSX of approved records, visits a
     assert.match(contactsXml, /<\/sheetData><autoFilter ref="A4:K\d+"\/>/, "AutoFilter on the header row of a data sheet");
     assert.doesNotMatch(strFromU8(files["xl/worksheets/sheet1.xml"]), /autoFilter/, "no filter on the cover");
     assert.match(strFromU8(files["xl/workbook.xml"]), /_xlnm\._FilterDatabase" localSheetId="1" hidden="1">'연락 기록'!\$A\$4:\$K\$\d+</);
+    assert.equal(strFromU8(files["xl/workbook.xml"]).match(/<definedNames[ />]/g)?.length, 1, "exactly one definedNames element (Excel refuses two)");
     assert.match(contactsXml, /<c r="A5"[^>]*><v>\d{5}<\/v><\/c>/, "the contact date is a numeric (date) cell, not text");
     assert.match(pmLogs, /\r\n\d{4}-\d{2}-\d{2},/, "CSV dates as YYYY-MM-DD");
     // A refused export is not audited; a site filter narrows the CSV.

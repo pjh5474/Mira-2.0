@@ -128,6 +128,8 @@ function withAutoFilters(bytes: Uint8Array<ArrayBuffer>, filters: { index: numbe
   const wb = strFromU8(files["xl/workbook.xml"]!);
   const names = filters.map((f) => { const [a, b] = f.ref.split(":"); const abs = (c: string) => c.replace(/^([A-Z]+)(\d+)$/, "$$$1$$$2");
     return `<definedName name="_xlnm._FilterDatabase" localSheetId="${f.index}" hidden="1">'${xmlEscape(f.name.replace(/'/g, "''"))}'!${abs(a!)}:${abs(b!)}</definedName>`; }).join("");
-  files["xl/workbook.xml"] = strToU8(wb.includes("<definedNames>") ? wb.replace("<definedNames>", `<definedNames>${names}`) : wb.replace("</sheets>", `</sheets><definedNames>${names}</definedNames>`));
+  // One <definedNames> only (the library writes an empty <definedNames/>; a second element makes Excel refuse the file).
+  files["xl/workbook.xml"] = strToU8(wb.includes("<definedNames/>") ? wb.replace("<definedNames/>", `<definedNames>${names}</definedNames>`)
+    : wb.includes("<definedNames>") ? wb.replace("<definedNames>", `<definedNames>${names}`) : wb.replace("</sheets>", `</sheets><definedNames>${names}</definedNames>`));
   return zipSync(files, { level: 6 }) as Uint8Array<ArrayBuffer>;
 }
