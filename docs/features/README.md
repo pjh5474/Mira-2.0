@@ -82,7 +82,7 @@ Branch context: Slice 1 is on `main` (independently verified at `1406664`, not d
 | Voice Instructions (push-to-talk in Conversations) | [ADR-86](../decisions/adr-086-audio-as-a-communication-source.md#future-extensions-recorded-2026-12-11) | Planned | — |
 | Clinical Toolkit: Document Timeline | [Clinical Toolkit](clinical-toolkit.md) | Core only (Studio, echo extraction) | Core: echo Cloudflare runtime verified; Think Timeline demonstration PASS |
 | Clinical Toolkit: other utilities (backlog) | [Clinical Toolkit](clinical-toolkit.md) | Planned | — |
-| Clinical and document Skills; agent-authored Skills | [Clinical Toolkit](clinical-toolkit.md#as-built-core) | Core only (Skills are used by Think, Writer and Judge; authoring is Studio only) | Core: live owner PASS for agent-authored Skills |
+| Clinical and document Skills; agent-authored Skills | [Clinical Toolkit](clinical-toolkit.md#as-built-core) | Core only (Skills are used by Think, Writer and Judge; authoring is Studio only). Shared clinical writing Skills (MVR, Follow-up Letter, Deviation Report, CAPA) on company-test | Core: live owner PASS for agent-authored Skills; writing Skills compared live 8/8 ([results](../experiments/clinical-skills-compare-results.md)) |
 | IRB Watch integration, My IRB, Institution Knowledge | [IRB Watch and connectivity](irb-watch-and-connectivity.md) | Planned (ADR-59) | — |
 | Enterprise connectivity (NAS, email, EDC) | [IRB Watch and connectivity](irb-watch-and-connectivity.md#enterprise-connectivity-planned) | Planned | — |
 | Studio (developer and evaluation environment) | [Studio and platform](studio-and-platform.md) | Restricted (never a product route) | Core: Cloudflare runtime verified |
