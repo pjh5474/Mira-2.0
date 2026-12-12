@@ -159,6 +159,14 @@ await test("access: a valid token verifies; tampered, expired, wrong audience/is
   const other = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
   assert.equal(await verifyAccessToken(jwt({ iss: `https://${TEAM}`, aud: [AUD], sub: "s", exp: now() + 60 }, { key: other }), cfg, keys), null);
   assert.ok(hh);
+  // Review 2026-12-12 L4: a token signed with a key the cache does not have yet (rotation) forces one refresh, and verifies against it.
+  const rotated = { ...jwk, kid: "k2" }, calls = [];
+  const rotating = async (_t, o) => { calls.push(!!o?.fresh); return o?.fresh ? [jwk, rotated] : [jwk]; };
+  assert.equal((await verifyAccessToken(jwt({ iss: `https://${TEAM}`, aud: [AUD], sub: "s", email: "r@x.test", exp: now() + 60 }, { kid: "k2" }), cfg, rotating))?.email, "r@x.test");
+  assert.deepEqual(calls, [false, true]);
+  calls.length = 0;
+  assert.equal(await verifyAccessToken(tokenFor("a@x.test"), cfg, rotating).then((x) => x?.email), "a@x.test");
+  assert.deepEqual(calls, [false], "a known key needs no refresh");
 });
 
 await test("permissions: personal drafts are owner-only; site limits; blinding; promotion never widens scope", async () => {

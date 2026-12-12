@@ -5,14 +5,16 @@
 export interface AccessConfig { teamDomain: string; aud: string }
 export interface AccessIdentity { issuer: string; subject: string; email: string | null }
 type Jwk = JsonWebKey & { kid?: string };
-export type KeyFetcher = (teamDomain: string) => Promise<Jwk[]>;
+export type KeyFetcher = (teamDomain: string, opts?: { fresh?: boolean }) => Promise<Jwk[]>;
 
 const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const cache = new Map<string, { at: number; keys: Jwk[] }>();
 
-export const fetchAccessKeys: KeyFetcher = async (teamDomain) => {
+// Keys are cached for 10 minutes; a token signed with a key not in the cache (Access rotated its keys) forces one refetch, at most every
+// 30 seconds per team, so tokens with made-up key ids cannot turn into a stream of fetches.
+export const fetchAccessKeys: KeyFetcher = async (teamDomain, opts) => {
   const hit = cache.get(teamDomain);
-  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.keys;
+  if (hit && (opts?.fresh ? Date.now() - hit.at < 30_000 : Date.now() - hit.at < 10 * 60_000)) return hit.keys;
   const res = await fetch(`https://${teamDomain}/cdn-cgi/access/certs`);
   if (!res.ok) throw new Error("access keys unavailable");
   const keys = ((await res.json()) as { keys?: Jwk[] }).keys ?? [];
@@ -32,7 +34,7 @@ export async function verifyAccessToken(token: string | null, cfg: AccessConfig,
   try {
     const header = JSON.parse(new TextDecoder().decode(b64url(parts[0]!))) as { alg?: string; kid?: string };
     if (header.alg !== "RS256" || !header.kid) return null;
-    const jwk = (await keys(cfg.teamDomain)).find((k) => k.kid === header.kid);
+    const jwk = (await keys(cfg.teamDomain)).find((k) => k.kid === header.kid) ?? (await keys(cfg.teamDomain, { fresh: true })).find((k) => k.kid === header.kid);
     if (!jwk) return null;
     const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(parts[2]!), new TextEncoder().encode(`${parts[0]}.${parts[1]}`));
