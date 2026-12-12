@@ -1,0 +1,7 @@
+﻿기관,방문,유형,원계획일,변경 계획일,실제 방문일,MVR 초안 기한,MVR 초안,최종 MVR 기한,최종 MVR,후속 서신 기한,후속 서신,담당,기록 ID
+02 Gaon Medical Center,Site 02 MV0 모니터링 방문,MV,,,2026-11-24,2026-12-08,2026-12-08,2026-12-15,임박,2026-12-15,2026-12-10,,rec-d45871ea-4751-4969-98c1-5549f1b82bb8
+01 Hanbit University Hospital,Site 01 기관 개시 방문,SIV,2026-12-22,,2026-12-22,2027-01-07,예정,2027-01-14,예정,2027-01-14,예정,,rec-af7bd5fa-ab8d-49f4-a42c-d1d218549eb0
+02 Gaon Medical Center,Site 02 기관 개시 방문,SIV,2027-01-06,,,,,,,,,,rec-a5470030-0b06-4f04-9fa7-7cc7d2442e0c
+01 Hanbit University Hospital,Site 01 1차 모니터링 방문,MV,2027-01-12,2027-01-19,,,,,,,,,rec-c987e848-09dd-47e2-a5da-512fa53d7f5d
+02 Gaon Medical Center,Site 02 1차 모니터링 방문,MV,2027-02-02,,,,,,,,,,rec-22eb6828-fed7-42fe-b4b5-374a0c9966cf
+01 Hanbit University Hospital,Site 01 2차 모니터링 방문,MV,2027-02-16,,,,,,,,,,rec-ab4c4a9a-089f-49fe-b201-826eeae2985f
