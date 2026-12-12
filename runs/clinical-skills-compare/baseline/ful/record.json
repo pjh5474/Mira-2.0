@@ -1,0 +1,53 @@
+{
+  "arm": "baseline",
+  "document": "ful",
+  "base": "https://mira-company-test.miraculuscs.workers.dev",
+  "startedAt": "2026-12-12T03:36:46.665Z",
+  "caseId": "case-6a7540b6-9617-4ef8-ad78-798bd7d61115",
+  "runId": "6a8a74a9-4829-4d55-8e01-4946c55d2f2a",
+  "documentType": null,
+  "outcome": "succeeded",
+  "elapsedMs": 72831,
+  "usage": {
+    "cliCostUsd": 0.1858602,
+    "estimatedCostUsd": 0.20445660000000002,
+    "tokens": {
+      "inputTokens": 20,
+      "outputTokens": 6821,
+      "cacheReadTokens": 236226,
+      "cacheCreationTokens": 28146,
+      "messages": 10
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.204457,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "limited",
+    "ok": true
+  },
+  "artifacts": [
+    {
+      "name": "KS07_RMV-04_Follow-up_Letter.docx",
+      "size": 6189,
+      "sha256": "2d883f640d57def8a79c49ea40f3efb41064aefc4f2059a557547b9fb676bc9f",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 1439,
+      "sha256": "a9198bc259fe82d4eec8de3d63d899dd3346d08602c4f2c6759802abf2308780",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:38:28.604Z"
+}

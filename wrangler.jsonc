@@ -227,13 +227,14 @@
       "containers": [{
         "class_name": "DocumentAgent",
         "scheduling_policy": "durable_object",
-        // Writer/Judge: the DOCX quality candidate (Carlito; built from 5dbaa8f, pushed 2026-12-08), bound to company-test ONLY (owner V2-A
-        // approval); company-dev keeps 63ebfba7…/b9d1a187… until a release decision. Recovery: restore those two digests here and roll out.
+        // Writer/Judge: built from e093be0 (2026-12-12): the 5dbaa8f DOCX quality image plus the shared clinical writing Skills (clinical-core,
+        // mvr-, follow-up-letter-, deviation-report-, capa-writing), bound to company-test ONLY; company-dev keeps 63ebfba7…/b9d1a187… until a
+        // release decision. Recovery: restore df06b72b…/b01fc691… (5dbaa8f) here with their MIRA_AGENT_IMAGE_SKILLS (7b9f1cfc…/81a22b51…) and roll out.
         // Reader: the env.company-dev digest (pushed 2026-12-07 from 0b59f2a).
         "images": {
           "reader": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-original-reader@sha256:0596fb35093ec046aad4ffa197375036c91bb25227eed7a7073c6c4e939eeaee" },
-          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:df06b72b46fa97aba573ab25d8360c71708c025d3d341897c3106f46468dd3c4" },
-          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:b01fc6919aa34cbb098619255184f49ed960eb8d10188cdef0c0087e39de5ed6" }
+          "writer": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer@sha256:d2977077dc1d43aac6d68beb82279cac23cbc59c26e3cff4293f2adccc77cca5" },
+          "judge": { "image": "registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-judge@sha256:84bb9e4ac2695f699839c81445609afb9cde201776acfdba0a430dfc51eaff19" }
         }
       }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-test" }],
@@ -269,7 +270,7 @@
         "MIRA_BUDGET_MIN_START_USD": "0.25",
         "MIRA_RUN_DEADLINE_MIN": "30",
         "MIRA_AGENT_IMAGES": "prebuilt",
-        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"7b9f1cfc926830a751f69bae6c49b0376973100f5c96df36c9197b2607c21806\",\"judge\":\"81a22b517b41e51b46a434cbb1ae90d66927886d5453630dd96f76b8b17c527f\"}"
+        "MIRA_AGENT_IMAGE_SKILLS": "{\"writer\":\"b83421de7f7c9502a5cdf50bf0f703f95844f5d25e9318f8f26bfbe481a5d6b4\",\"judge\":\"5a260991e784077745d6362c1710713beffca37cf1373c83ce1f09a7155ef256\"}"
       },
       "secrets": { "required": ["MIRA_API_TOKEN", "MIRA_STUDIO_TOKEN"] },
       "observability": { "enabled": true, "traces": { "enabled": true } }

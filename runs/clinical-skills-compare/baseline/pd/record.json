@@ -1,0 +1,53 @@
+{
+  "arm": "baseline",
+  "document": "pd",
+  "base": "https://mira-company-test.miraculuscs.workers.dev",
+  "startedAt": "2026-12-12T03:36:46.682Z",
+  "caseId": "case-b26fbc59-8e76-4c9c-9d1e-b55a29657799",
+  "runId": "a71978cc-2a88-4533-8b9d-0034c8eb04b6",
+  "documentType": null,
+  "outcome": "succeeded",
+  "elapsedMs": 102424,
+  "usage": {
+    "cliCostUsd": 0.2017423,
+    "estimatedCostUsd": 0.2234599,
+    "tokens": {
+      "inputTokens": 18,
+      "outputTokens": 10526,
+      "cacheReadTokens": 164319,
+      "cacheCreationTokens": 25433,
+      "messages": 8
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.22346,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "not_performed",
+    "ok": false
+  },
+  "artifacts": [
+    {
+      "name": "KS07_Protocol_Deviation_Report_Draft.docx",
+      "size": 14432,
+      "sha256": "d7218244824a5454ded367683d406a495ab8e01f29d1153626260ddc0d1ea752",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 910,
+      "sha256": "142ec4aff995cb0ef6d715d77c04bc346106f1361900b56c27a8e710631ae705",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:38:47.635Z"
+}

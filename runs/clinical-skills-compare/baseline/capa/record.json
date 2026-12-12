@@ -1,0 +1,53 @@
+{
+  "arm": "baseline",
+  "document": "capa",
+  "base": "https://mira-company-test.miraculuscs.workers.dev",
+  "startedAt": "2026-12-12T03:36:46.683Z",
+  "caseId": "case-ee4fff5b-24b9-4ad0-985b-2995e08834f6",
+  "runId": "59ed64d8-f379-43c2-b791-862ba508f430",
+  "documentType": null,
+  "outcome": "succeeded",
+  "elapsedMs": 85734,
+  "usage": {
+    "cliCostUsd": 0.17424239999999996,
+    "estimatedCostUsd": 0.19420620000000002,
+    "tokens": {
+      "inputTokens": 20,
+      "outputTokens": 7267,
+      "cacheReadTokens": 186162,
+      "cacheCreationTokens": 25720,
+      "messages": 9
+    },
+    "note": "estimate, not provider billing"
+  },
+  "ledger": {
+    "reservedUsd": 1,
+    "spentUsd": 0.194206,
+    "settled": true,
+    "unreconciled": false,
+    "uncertain": false,
+    "reconciled": false,
+    "outcome": "collected"
+  },
+  "verification": {
+    "level": "limited",
+    "ok": true
+  },
+  "artifacts": [
+    {
+      "name": "KS07_Delegation_CAPA_Plan.docx",
+      "size": 7183,
+      "sha256": "a85731212698e3953c6709dcdd9d7592838c20ffdfc4b90119037801494aa3ba",
+      "previewable": true,
+      "kind": "office"
+    },
+    {
+      "name": "notes.md",
+      "size": 1430,
+      "sha256": "881e284fabfc4b745ed1b320110480956fa9d26c1a67702130940447e5416124",
+      "previewable": false,
+      "kind": "text"
+    }
+  ],
+  "finishedAt": "2026-12-12T03:38:48.003Z"
+}

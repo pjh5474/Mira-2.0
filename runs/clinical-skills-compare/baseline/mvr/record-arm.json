@@ -1,0 +1,80 @@
+{
+  "arm": "baseline",
+  "caseId": "case-a4eae5ec-98e3-4996-b55c-2ab29fb4d5ce",
+  "base": "https://mira-company-test.miraculuscs.workers.dev",
+  "startedAt": "2026-12-12T03:34:35.133Z",
+  "runs": {
+    "ful": {
+      "error": 409,
+      "data": {
+        "error": "budget",
+        "reason": "duplicate_active",
+        "remainingUsd": null
+      }
+    },
+    "pd": {
+      "error": 409,
+      "data": {
+        "error": "budget",
+        "reason": "duplicate_active",
+        "remainingUsd": null
+      }
+    },
+    "capa": {
+      "error": 409,
+      "data": {
+        "error": "budget",
+        "reason": "duplicate_active",
+        "remainingUsd": null
+      }
+    },
+    "mvr": {
+      "runId": "d7775203-2583-457f-a2c3-36d9c4611534",
+      "documentType": null,
+      "outcome": "succeeded",
+      "elapsedMs": 136884,
+      "usage": {
+        "cliCostUsd": 0.3973679,
+        "estimatedCostUsd": 0.42940470000000003,
+        "tokens": {
+          "inputTokens": 32,
+          "outputTokens": 15335,
+          "cacheReadTokens": 519707,
+          "cacheCreationTokens": 56005,
+          "messages": 15
+        },
+        "note": "estimate, not provider billing"
+      },
+      "ledger": {
+        "reservedUsd": 1,
+        "spentUsd": 0.429405,
+        "settled": true,
+        "unreconciled": false,
+        "uncertain": false,
+        "reconciled": false,
+        "outcome": "collected"
+      },
+      "verification": {
+        "level": "failed",
+        "ok": false
+      },
+      "artifacts": [
+        {
+          "name": "KS07_RMV-04_Monitoring_Visit_Report.docx",
+          "size": 11395,
+          "sha256": "57d07de5c0d6ff6438d515eeaf4bfcd39e678257d1e2972254c5080d783882cd",
+          "previewable": true,
+          "kind": "office"
+        },
+        {
+          "name": "notes.md",
+          "size": 2282,
+          "sha256": "d9351b2464d006b54904576970b0b0c0c9f7380bf8cc09918eba97de9a603a8d",
+          "previewable": false,
+          "kind": "text"
+        }
+      ]
+    }
+  },
+  "finishedAt": "2026-12-12T03:37:06.201Z"
+}

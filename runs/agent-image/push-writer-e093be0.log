@@ -1,0 +1,37 @@
+npm notice run npx
+npm notice run wrangler containers push mira-agent-writer:e093be0 --profile company --env company-test
+
+ ⛅️ wrangler 4.168.0 (update available 4.173.1)
+───────────────────────────────────────────────
+Active profile: company
+Login Succeeded
+The push refers to repository [registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer]
+9d1bd03e61e6: Preparing
+1e8c037f1337: Preparing
+186911d2f727: Preparing
+6ee3ba53e6d9: Preparing
+bdc589166e29: Preparing
+10032c6bdc83: Preparing
+f59bdf0c0f30: Preparing
+ee7602268cd5: Preparing
+0317ac23d2df: Preparing
+cb76d59a17cf: Preparing
+54ae9782e24f: Preparing
+f59bdf0c0f30: Waiting
+10032c6bdc83: Waiting
+ee7602268cd5: Waiting
+54ae9782e24f: Waiting
+0317ac23d2df: Waiting
+1e8c037f1337: Pushed
+186911d2f727: Pushed
+bdc589166e29: Pushed
+6ee3ba53e6d9: Pushed
+9d1bd03e61e6: Pushed
+10032c6bdc83: Pushed
+54ae9782e24f: Layer already exists
+cb76d59a17cf: Pushed
+ee7602268cd5: Pushed
+f59bdf0c0f30: Pushed
+0317ac23d2df: Pushed
+e093be0: digest: sha256:d2977077dc1d43aac6d68beb82279cac23cbc59c26e3cff4293f2adccc77cca5 size: 2623
+Pushed image: registry.cloudflare.com/3f56ec3309aa3e1dc475e4d21acd334a/mira-agent-writer:e093be0
