@@ -3,6 +3,7 @@
 // Safety: string cells are always written as TEXT (never evaluated); a formula exists only when a caller passes `formula` explicitly.
 import writeXlsxFile from "write-excel-file/universal";
 import type { SheetData } from "write-excel-file/universal";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -29,7 +30,12 @@ export interface SheetSpec {
   rows: CellValue[][];
   /** Freeze the title/note/header rows (default true). */
   freezeHeader?: boolean;
+  /** Excel AutoFilter on the header row over the data rows (write-excel-file has none: added to the sheet XML after writing). */
+  autoFilter?: boolean;
 }
+
+/** A workbook too large to build within the Worker's ceilings: the caller should ask for a narrower export (never a partial file). */
+export class XlsxLimitError extends Error {}
 
 const MAX_SHEETS = 20, MAX_ROWS = 20000, MAX_CELL_CHARS = 32000;
 /** Aggregate ceilings checked BEFORE anything is allocated (Workers memory is 128 MB; the workbook is materialized, compressed and read back). */
@@ -74,14 +80,14 @@ export async function buildXlsx(sheets: SheetSpec[]): Promise<Uint8Array<ArrayBu
   if (sheets.length === 0 || sheets.length > MAX_SHEETS) throw new Error(`workbook needs 1-${MAX_SHEETS} sheets`);
   let cells = 0, chars = 0;
   for (const s of sheets) {
-    if (s.columns.length > MAX_COLUMNS) throw new Error(`sheet "${s.name}" exceeds ${MAX_COLUMNS} columns`);
+    if (s.columns.length > MAX_COLUMNS) throw new XlsxLimitError(`sheet "${s.name}" exceeds ${MAX_COLUMNS} columns`);
     cells += Math.max(s.columns.length, 1) * (s.rows.length + 4);
     for (const r of s.rows) for (const v of r) { const x = typeof v === "object" && v !== null && !(v instanceof Date) ? v.value : v; if (typeof x === "string") chars += Math.min(x.length, MAX_CELL_CHARS); }
-    if (cells > MAX_TOTAL_CELLS || chars > MAX_TOTAL_CHARS) throw new Error(`workbook exceeds the aggregate limit (${MAX_TOTAL_CELLS} cells, ${MAX_TOTAL_CHARS} characters)`);
+    if (cells > MAX_TOTAL_CELLS || chars > MAX_TOTAL_CHARS) throw new XlsxLimitError(`workbook exceeds the aggregate limit (${MAX_TOTAL_CELLS} cells, ${MAX_TOTAL_CHARS} characters)`);
   }
   const used = new Set<string>();
   const out = sheets.map((s) => {
-    if (s.rows.length > MAX_ROWS) throw new Error(`sheet "${s.name}" exceeds ${MAX_ROWS} rows`);
+    if (s.rows.length > MAX_ROWS) throw new XlsxLimitError(`sheet "${s.name}" exceeds ${MAX_ROWS} rows`);
     const width = s.columns.length;
     const pad = (r: unknown[]) => (r.length >= width ? r : [...r, ...Array(width - r.length).fill(null)]);
     const data: unknown[][] = [];
@@ -101,5 +107,27 @@ export async function buildXlsx(sheets: SheetSpec[]): Promise<Uint8Array<ArrayBu
     };
   });
   const blob = await writeXlsxFile(out).toBlob();
-  return new Uint8Array(await blob.arrayBuffer());
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const filters = sheets.map((s, i) => (s.autoFilter && s.rows.length ? { index: i, name: out[i]!.sheet, ref: filterRef(headerRowOf(s), s.rows.length, s.columns.length) } : null)).filter((x) => !!x);
+  return filters.length ? withAutoFilters(bytes, filters) : bytes;
+}
+
+const headerRowOf = (s: SheetSpec) => (s.title ? 1 : 0) + (s.note ? 1 : 0) + (s.title || s.note ? 1 : 0) + 1;
+const colName = (n: number) => { let x = ""; for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) x = String.fromCharCode(65 + ((k - 1) % 26)) + x; return x; };
+const filterRef = (header: number, rows: number, cols: number) => `A${header}:${colName(cols)}${header + rows}`;
+const xmlEscape = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+
+/** Adds <autoFilter> to each sheet (right after </sheetData>, where the schema puts it) and Excel's hidden _FilterDatabase names. */
+function withAutoFilters(bytes: Uint8Array<ArrayBuffer>, filters: { index: number; name: string; ref: string }[]): Uint8Array<ArrayBuffer> {
+  const files = unzipSync(bytes);
+  for (const f of filters) {
+    const path = `xl/worksheets/sheet${f.index + 1}.xml`, xml = files[path] && strFromU8(files[path]);
+    if (!xml || !xml.includes("</sheetData>")) throw new Error(`autoFilter: ${path} not found`);
+    files[path] = strToU8(xml.replace("</sheetData>", `</sheetData><autoFilter ref="${f.ref}"/>`));
+  }
+  const wb = strFromU8(files["xl/workbook.xml"]!);
+  const names = filters.map((f) => { const [a, b] = f.ref.split(":"); const abs = (c: string) => c.replace(/^([A-Z]+)(\d+)$/, "$$$1$$$2");
+    return `<definedName name="_xlnm._FilterDatabase" localSheetId="${f.index}" hidden="1">'${xmlEscape(f.name.replace(/'/g, "''"))}'!${abs(a!)}:${abs(b!)}</definedName>`; }).join("");
+  files["xl/workbook.xml"] = strToU8(wb.includes("<definedNames>") ? wb.replace("<definedNames>", `<definedNames>${names}`) : wb.replace("</sheets>", `</sheets><definedNames>${names}</definedNames>`));
+  return zipSync(files, { level: 6 }) as Uint8Array<ArrayBuffer>;
 }

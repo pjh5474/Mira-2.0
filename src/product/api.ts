@@ -20,8 +20,8 @@ import { indexVersion } from "./knowledge-search";
 import * as ws from "./workspace";
 import { correct, readTranscript, startConversation, transcribe } from "./audio";
 import { parseHolidayFeed } from "./monitoring";
-import { sheetCsv, workbookSheets, WORKBOOK_SHEETS, type WorkbookData } from "./workbook";
-import { buildXlsx, XLSX_MIME } from "../export/xlsx";
+import { ALL_DATASETS, sheetCsv, SHEET_DATASETS, workbookSheets, WORKBOOK_SHEETS, type WorkbookData } from "./workbook";
+import { buildXlsx, XLSX_MIME, XlsxLimitError } from "../export/xlsx";
 import { AUDIO_NAME, AUDIO_TYPES, TRANSCRIPT_NAME, transcriptLocation } from "../runtime/transcript";
 
 export interface ProductDeps { identify?: (req: Request) => Promise<AccessIdentity | null> }
@@ -279,16 +279,27 @@ export async function handleProduct(req: Request, env: Env, url: URL, deps: Prod
     }
     if (b === "documents" && p.length === 5 && m === "PUT") return upload(req, env, url, org, orgId, userId, projectId);
     // Project Workbook: a deterministic XLSX of every approved record, visit and Q&A the user may read, or one sheet as CSV (?format=csv&sheet=).
+    // Optional ?site=<id> (repeatable) and ?from=/&to= (YYYY-MM-DD) narrow it. Complete or refused: a dataset or workbook beyond its bound gets
+    // 413 with how to narrow it, never a partial file. The export is audited only once the file is built.
     if (b === "workbook" && p.length === 5 && m === "GET") {
-      const format = url.searchParams.get("format") === "csv" ? "csv" : "xlsx", sheetKey = url.searchParams.get("sheet") ?? "";
+      const q = url.searchParams, format = q.get("format") === "csv" ? "csv" : "xlsx", sheetKey = q.get("sheet") ?? "";
       if (format === "csv" && !WORKBOOK_SHEETS[sheetKey]) return json({ error: `sheet must be one of ${Object.keys(WORKBOOK_SHEETS).join(", ")}` }, 400);
-      const r = await org.projectExportData(userId, projectId, format === "csv" ? `csv:${sheetKey}` : "xlsx");
+      const filters = { siteIds: q.getAll("site").filter((x) => ID.site.test(x)), from: effectiveDate(q.get("from")) ?? null, to: effectiveDate(q.get("to")) ?? null };
+      const r = await org.projectExportData(userId, projectId, { datasets: format === "csv" ? SHEET_DATASETS[sheetKey]! : ALL_DATASETS, ...filters });
       if (!r.ok || !("data" in r)) return out(r as never);
       const d = r.data as unknown as WorkbookData, sheets = workbookSheets(d);
       const base = `${d.project.protocol ?? d.project.name}_${d.asOf}`.replace(/[\\/:*?"<>|]+/g, "_");
-      const [bytes, type, name] = format === "csv"
-        ? [new TextEncoder().encode(sheetCsv(sheets.find((x) => x.name === WORKBOOK_SHEETS[sheetKey])!)), "text/csv; charset=utf-8", `${base}_${WORKBOOK_SHEETS[sheetKey]}.csv`]
-        : [await buildXlsx(sheets), XLSX_MIME, `${base}_프로젝트 워크북.xlsx`];
+      let bytes: Uint8Array<ArrayBuffer>, type: string, name: string;
+      if (format === "csv") [bytes, type, name] = [new TextEncoder().encode(sheetCsv(sheets.find((x) => x.name === WORKBOOK_SHEETS[sheetKey])!)), "text/csv; charset=utf-8", `${base}_${WORKBOOK_SHEETS[sheetKey]}.csv`];
+      else {
+        try { bytes = await buildXlsx(sheets); } catch (e) {
+          if (e instanceof XlsxLimitError) return json({ error: "워크북이 너무 커서 한 파일로 만들 수 없습니다. 기간이나 기관을 나눠 내보내거나 목록별 CSV를 받으세요.", reason: "export_too_large" }, 413);
+          throw e;
+        }
+        [type, name] = [XLSX_MIME, `${base}_프로젝트 워크북.xlsx`];
+      }
+      await org.recordExport(userId, projectId, { format: format === "csv" ? `csv:${sheetKey}` : "xlsx", records: d.records.length, visits: d.visits.length, qa: d.qa.length,
+        ...(filters.siteIds.length ? { sites: filters.siteIds } : {}), ...(filters.from || filters.to ? { from: filters.from, to: filters.to } : {}), bytes: bytes.byteLength });
       return new Response(bytes, { headers: { "content-type": type, "content-length": String(bytes.byteLength), "cache-control": "no-store",
         "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } });
     }

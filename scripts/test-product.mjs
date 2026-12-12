@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { zip, syntheticDocx } from "./lib/synthetic-docx.mjs";
 import { createHash, generateKeyPairSync, createSign } from "node:crypto";
 import assert from "node:assert/strict";
+import { strFromU8, unzipSync } from "fflate";
 
 // ---- Workers runtime stand-ins ---------------------------------------------------------------------------------------------------------
 globalThis.FixedLengthStream ??= class extends TransformStream { constructor() { super(); } };
@@ -3984,6 +3985,35 @@ await test("Project Workbook: a deterministic XLSX of approved records, visits a
     assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook`), { as: U.other })).status, 404, "not a project member");
     const audit = sql("SELECT actor, detail FROM audit WHERE action = 'project.export' ORDER BY id DESC LIMIT 1")[0];
     assert.ok(audit && JSON.parse(audit.detail).format === "csv:qa");
+    // Review 2026-12-12: native date cells and AutoFilter in the XLSX; YYYY-MM-DD in CSV.
+    const files = unzipSync(new Uint8Array(wb.data));
+    const contactsXml = strFromU8(files["xl/worksheets/sheet2.xml"]);
+    assert.match(contactsXml, /<\/sheetData><autoFilter ref="A4:K\d+"\/>/, "AutoFilter on the header row of a data sheet");
+    assert.doesNotMatch(strFromU8(files["xl/worksheets/sheet1.xml"]), /autoFilter/, "no filter on the cover");
+    assert.match(strFromU8(files["xl/workbook.xml"]), /_xlnm\._FilterDatabase" localSheetId="1" hidden="1">'연락 기록'!\$A\$4:\$K\$\d+</);
+    assert.match(contactsXml, /<c r="A5"[^>]*><v>\d{5}<\/v><\/c>/, "the contact date is a numeric (date) cell, not text");
+    assert.match(pmLogs, /\r\n\d{4}-\d{2}-\d{2},/, "CSV dates as YYYY-MM-DD");
+    // A refused export is not audited; a site filter narrows the CSV.
+    const audits = () => sql("SELECT COUNT(*) n FROM audit WHERE action = 'project.export'")[0].n;
+    const n0 = audits();
+    assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook`), { as: U.other })).status, 404);
+    assert.equal(audits(), n0, "no export audit without a delivered file");
+    const sB = sql("SELECT id FROM sites WHERE project_id = ? AND id != ? LIMIT 1", P1, sA)[0]?.id;
+    if (sB) assert.doesNotMatch(await csv(U.pm, `contacts&site=${sB}`), /01 Synthetic Hospital One/, "?site= narrows the export");
+    // Beyond the record bound: complete or refused (413 with how to narrow), never a partial file; other datasets export independently.
+    const src = sql("SELECT id FROM records WHERE project_id = ? AND kind = 'decision' AND status = 'approved' AND target_id IS NULL LIMIT 1", P1)[0]?.id
+      ?? sql("SELECT id FROM records WHERE project_id = ? AND kind = 'issue' AND status = 'approved' AND target_id IS NULL LIMIT 1", P1)[0].id;
+    const kind = sql("SELECT kind FROM records WHERE id = ?", src)[0].kind;
+    const cols = sql("PRAGMA table_info(records)").map((c) => c.name).filter((c) => c !== "id");
+    sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5001) INSERT INTO records (id, ${cols.join(", ")}) SELECT 'rec-bulk-' || i, ${cols.join(", ")} FROM n, records WHERE records.id = ?`, src);
+    sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5001) INSERT INTO record_sites (record_id, site_id) SELECT 'rec-bulk-' || i, site_id FROM n, record_sites WHERE record_id = ?", src);
+    try {
+      const big = await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook`), { as: U.pm });
+      assert.equal(big.status, 413); assert.equal(big.data.reason, "export_too_large"); assert.match(big.data.error, /기간이나 기관을 나눠/);
+      assert.equal((await call("GET", app(`orgs/${orgA}/projects/${P1}/workbook?format=csv&sheet=${kind === "decision" ? "decisions" : "issues"}`), { as: U.pm })).status, 413);
+      assert.match(await csv(U.pm, "contacts"), /01 Synthetic Hospital One/, "another sheet's CSV reads only its own dataset");
+      assert.equal(audits(), n0 + (sB ? 2 : 1), "only the delivered CSVs were audited");
+    } finally { sql("DELETE FROM record_sites WHERE record_id LIKE 'rec-bulk-%'"); sql("DELETE FROM records WHERE id LIKE 'rec-bulk-%'"); }
   } finally { sql("UPDATE projects SET restrict_by_site = ? WHERE id = ?", restrict, P1); }
 });
 

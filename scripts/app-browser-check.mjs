@@ -1326,12 +1326,12 @@ try {
     check("operations: the 내 업무 badge counts the PM's pending question", await until(`!!document.querySelector('[aria-label="내 차례·새 답변·기한 지남 1건"]')`));
     await shot("OPS01-overview-pm");
     check("exports: the overview's workbook link downloads an XLSX and Communications offers its CSV", await js_(`(async () => {
-      const a = [...document.querySelectorAll("a[download]")].find((x) => x.textContent.includes("프로젝트 워크북"));
-      const r = a ? await fetch(a.href) : null; const b = r ? new Uint8Array(await r.arrayBuffer()) : null;
+      const a = [...document.querySelectorAll("button[data-export-href]")].find((x) => x.textContent.includes("프로젝트 워크북"));
+      const r = a ? await fetch(a.dataset.exportHref) : null; const b = r ? new Uint8Array(await r.arrayBuffer()) : null;
       return !!r && r.status === 200 && (r.headers.get("content-type") ?? "").includes("spreadsheetml") && b[0] === 0x50 && b[1] === 0x4b; })()`)
       && await (async () => { await go(`${BASE}/app/p/${P}/communications`, 1500);
-        return js_(`(async () => { const a = [...document.querySelectorAll("a[download]")].find((x) => x.textContent.trim() === "CSV"); if (!a) return false;
-          const t = await (await fetch(a.href)).text(); return t.includes("연락일") && t.includes("Out-of-window draw and pharmacy log"); })()`); })());
+        return js_(`(async () => { const a = [...document.querySelectorAll("button[data-export-href]")].find((x) => x.textContent.trim() === "CSV"); if (!a) return false;
+          const t = await (await fetch(a.dataset.exportHref)).text(); return t.includes("연락일") && t.includes("Out-of-window draw and pharmacy log"); })()`); })());
     await go(`${BASE}/app/p/${P}/overview`, 1500);
     await js_(`document.querySelector('section[aria-labelledby="ov-operations"] a[href*="/visits/"]').click()`);
     check("operations: a completed visit opens with the post-visit record as its main step and linked panels",

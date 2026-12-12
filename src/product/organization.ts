@@ -187,6 +187,10 @@ const MIGRATIONS: string[][] = [[
 ]];
 
 export type Fail = { ok: false; status: 400 | 403 | 404 | 409; error: string };
+/** Project Workbook datasets (record kinds plus visits and Q&A) and their bounds: beyond a bound an export is refused, never truncated. */
+export type ExportDataset = "contact_log" | "issue" | "action" | "decision" | "milestone" | "visits" | "qa";
+export const EXPORT_RECORD_LIMIT = 5000, EXPORT_QA_LIMIT = 2000;
+const inRange = (d: string, from?: string | null, to?: string | null) => (!from || d >= from) && (!to || d <= to);
 const fail = (status: Fail["status"], error: string): Fail => ({ ok: false, status, error });
 const DENIED = fail(403, "not permitted");
 const NOT_FOUND = fail(404, "not found");
@@ -2853,51 +2857,69 @@ export class OrganizationStore extends DurableObject<Env> {
     return { ok: true as const, records: q.rows.map((r) => this.#recordView(r, false, actor)), next: q.next };
   }
   /**
-   * The Project Workbook's data (deterministic export, 2026-12-11): every approved record, visit and Q&A thread the exporting user may read,
-   * through the same readers as the screens (#queryRecords, monitoringOverview, listQa), so site access and blinding apply unchanged.
-   * Bounded (records 5000, Q&A 2000); `truncated` says when a bound was reached. Audited as project.export.
+   * The Project Workbook's data (deterministic export, 2026-12-11; complete-or-refused since the 2026-12-12 review): the approved records,
+   * visits and Q&A threads the exporting user may read, through the same readers as the screens (#queryRecords, monitoringOverview, listQa),
+   * so site access and blinding apply unchanged. Only the requested datasets are read (one CSV sheet reads only its own); optional site and
+   * date filters narrow it. An export is never truncated: when a dataset exceeds its bound (records 5000, Q&A 2000) the request is refused
+   * with 413 and how to narrow it. The caller records the export (recordExport) only after the file is built.
    */
-  async projectExportData(actor: string, projectId: string, format: string) {
+  async projectExportData(actor: string, projectId: string, f: { datasets: ExportDataset[]; siteIds?: string[]; from?: string | null; to?: string | null }) {
     const project = this.#project(projectId);
     const me = this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", actor);
     if (!project || !me) return NOT_FOUND;
+    const want = new Set(f.datasets);
+    const tooLarge = (what: string, limit: number) => ({ ok: false as const, status: 413 as const,
+      error: `${what}이(가) ${limit.toLocaleString("en-US")}건을 넘어 한 번에 내보낼 수 없습니다. 기간이나 기관을 나눠 내보내세요.`, reason: "export_too_large" });
     const rows: Row[] = [];
-    let truncated = false;
-    for (const kind of ["contact_log", "issue", "action", "decision", "milestone"]) {
+    for (const kind of ["contact_log", "issue", "action", "decision", "milestone"] as const) {
+      if (!want.has(kind)) continue;
       let cursor: { date: string; id: string } | undefined;
       do {
-        const q = this.#queryRecords(actor, projectId, { kinds: [kind], status: "approved", limit: 100, cursor });
+        const q = this.#queryRecords(actor, projectId, { kinds: [kind], status: "approved", limit: 100, cursor, siteIds: f.siteIds?.length ? f.siteIds : undefined,
+          includeStudy: !!f.siteIds?.length, from: f.from ?? undefined, to: f.to ?? undefined });
         if (!q) return NOT_FOUND;
         rows.push(...q.rows);
+        if (rows.length > EXPORT_RECORD_LIMIT) return tooLarge("승인된 기록", EXPORT_RECORD_LIMIT);
         cursor = q.next ?? undefined;
-        if (rows.length >= 5000) { truncated = !!cursor; cursor = undefined; }
       } while (cursor);
     }
     const records = rows.map((r) => this.#exportRecord(r));
-    const mon = await this.monitoringOverview(actor, projectId);
-    if (!mon.ok) return mon;
-    truncated ||= !!mon.truncated;
-    const name = (u: unknown) => (u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(u)) : null);
-    const who = (u: unknown) => { const m = name(u); return m ? m.name ?? m.email : null; };
+    let visits: Extract<Awaited<ReturnType<OrganizationStore["monitoringOverview"]>>, { ok: true }>["visits"] = [];
+    if (want.has("visits")) {
+      const mon = await this.monitoringOverview(actor, projectId, { siteIds: f.siteIds, from: f.from ?? null, to: f.to ?? null });
+      if (!mon.ok) return mon;
+      if (mon.truncated) return tooLarge("방문", mon.visits.length);
+      visits = mon.visits;
+    }
+    const who = (u: unknown) => { const m = u ? this.#one<{ name: string | null; email: string }>("SELECT name, email FROM members WHERE user_id = ?", String(u)) : null; return m ? m.name ?? m.email : null; };
     const qa = [];
-    let qaCursor: { at: number; id: string } | null = null;
-    do {
-      const r = await this.listQa(actor, projectId, { view: "all", limit: 100, cursor: qaCursor });
-      if (!r.ok) return r;
-      for (const t of r.threads) {
-        const row = this.#one("SELECT * FROM qa_threads WHERE id = ?", t.id)!;
-        const post = row.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(row.confirmed_post_id)) : undefined;
-        qa.push({ id: t.id, title: t.title, question: String(row.question), status: t.status, sites: t.sites, category: t.category, createdAt: t.createdAt, questionDate: (row.question_date as string | null) ?? null,
-          questioner: (row.questioner as string | null) ?? who(row.created_by), answer: post ? String(post.body) : null,
-          answerer: post ? ((post.on_behalf as string | null) ?? who(post.author_id)) : null, answeredAt: post ? Number(post.created_at) : null,
-          confirmation: t.confirmation, authority: t.authority, visibility: t.visibility, applicability: t.applicability });
-      }
-      qaCursor = r.next;
-      if (qa.length >= 2000) { truncated ||= !!qaCursor; qaCursor = null; }
-    } while (qaCursor);
-    this.#audit(actor, "project.export", projectId, null, { format, records: records.length, visits: mon.visits.length, qa: qa.length, truncated });
+    if (want.has("qa")) {
+      let qaCursor: { at: number; id: string } | null = null;
+      do {
+        const r = await this.listQa(actor, projectId, { view: "all", limit: 100, cursor: qaCursor, siteIds: f.siteIds?.length ? f.siteIds : undefined });
+        if (!r.ok) return r;
+        for (const t of r.threads) {
+          const row = this.#one("SELECT * FROM qa_threads WHERE id = ?", t.id)!;
+          const day = (row.question_date as string | null) ?? null;
+          if ((f.from || f.to) && !inRange(day ?? seoulDate(t.createdAt), f.from, f.to)) continue;
+          const post = row.confirmed_post_id ? this.#one("SELECT * FROM qa_posts WHERE id = ?", String(row.confirmed_post_id)) : undefined;
+          qa.push({ id: t.id, title: t.title, question: String(row.question), status: t.status, sites: t.sites, category: t.category, createdAt: t.createdAt, questionDate: day,
+            questioner: (row.questioner as string | null) ?? who(row.created_by), answer: post ? String(post.body) : null,
+            answerer: post ? ((post.on_behalf as string | null) ?? who(post.author_id)) : null, answeredAt: post ? Number(post.created_at) : null,
+            confirmation: t.confirmation, authority: t.authority, visibility: t.visibility, applicability: t.applicability });
+        }
+        if (qa.length > EXPORT_QA_LIMIT) return tooLarge("Q&A", EXPORT_QA_LIMIT);
+        qaCursor = r.next;
+      } while (qaCursor);
+    }
     return { ok: true as const, data: { project: { name: project.name, protocol: project.protocol }, asOf: this.#asOf(), exportedBy: me.name ?? me.email, exportedAt: Date.now(),
-      records, visits: mon.visits, qa, truncated } };
+      records, visits, qa, filters: { siteIds: f.siteIds ?? [], sites: (f.siteIds ?? []).map((id) => this.#siteLabel(id)), from: f.from ?? null, to: f.to ?? null } } };
+  }
+  /** The audit of a delivered export (project.export), recorded by the route after the file was built. */
+  async recordExport(actor: string, projectId: string, detail: Record<string, unknown>) {
+    if (!this.#member(projectId, actor)) return NOT_FOUND;
+    this.#audit(actor, "project.export", projectId, null, detail);
+    return { ok: true as const };
   }
   /** The fields of an approved record the workbook uses (no evidence, sources or links: the export is a log, not a proof). */
   #exportRecord(r: Row) {
