@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createAITools } from "@cloudflare/computer/tools/ai-sdk";
 import { parseBudget } from "../runtime/budget-config";
 import { compactToolResults } from "../runtime/context-compaction";
-import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, recordsEnabled, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, MAX_INPUT_TOKENS_PER_CALL, SseUsage, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, admitInvocation, workspaceProfile, finalCost, originalsEnabled, resultFinish, resultUsage, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, isPrimaryModel, LUNA_MODEL, PRODUCT_REQUEST_LIMITS, SPECIALIST_LIMITS, specialistEnabled, largeDocumentsEnabled, recordsEnabled, turnDiagnostics, pilotEnvelope, type CallRow, type Final } from "../runtime/think-accounting";
 import { thinkRoute, thinkVendorModel } from "../runtime/pricing";
 import { ResponsesSse, checkResponsesRequest, parseResponsesBody, responseIdentifier, type Finished } from "../runtime/think-responses";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -1842,7 +1842,7 @@ export class ProjectAgent extends Think<Env> {
     else if (proposals.length) { state = "pending_approval"; notice = "실행 제안이 승인 대기 중입니다. 승인 전에는 아무것도 실행되지 않습니다."; }
     else if (row.outcome === "step_limit") { state = "failed"; notice = `Think 실행 단계 한도(${JSON.parse(row.config).maxSteps}단계)에 도달하여 최종 답변을 완료하지 못했습니다.`; }
     else if (row.outcome === "empty") { state = "empty"; notice = "모델 실행이 끝났지만 최종 답변이 없습니다."; }
-    else if (row.outcome !== "answered") { state = row.cost_known ? "failed" : "uncertain_usage"; notice = row.cost_known ? `요청 처리가 실패했습니다.${largeDocumentsEnabled(this.env) && row.why ? ` (${String(row.why).slice(0, 200)})` : ""}` : "요청이 중단되었고 사용량을 확인할 수 없습니다. 운영자 확인이 필요합니다."; }
+    else if (row.outcome !== "answered") { state = row.cost_known ? "failed" : "uncertain_usage"; notice = row.cost_known ? `요청 처리가 실패했습니다.${turnDiagnostics(this.env) && row.why ? ` (${String(row.why).slice(0, 200)})` : ""}` : "요청이 중단되었고 사용량을 확인할 수 없습니다. 운영자 확인이 필요합니다."; }
     else if (!hasText) { state = "empty"; notice = "에이전트가 답변을 만들지 못했습니다. 다시 시도하거나 직접 유틸리티를 실행하세요."; }
     else { state = "answered"; notice = ""; }
     return { state, notice, proposals };

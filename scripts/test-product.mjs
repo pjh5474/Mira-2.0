@@ -3105,6 +3105,36 @@ await test("TEST indicator: only from trusted configuration, in Product /me and 
   } finally { if (before === undefined) delete env.MIRA_ENV_INDICATOR; else env.MIRA_ENV_INDICATOR = before; }
 });
 
+await test("released capabilities (2026-12-12): record tools, automatic organization and large documents in company-test and Production; audio, diagnostics, specialist and RAG stay company-test; no other target", async () => {
+  const A = await import("../src/runtime/think-accounting.ts");
+  const { audioProblem } = await import("../src/product/audio.ts");
+  const { utilityProblem } = await import("../src/runtime/utility-models.ts");
+  const { knowledgeSearchEnabled } = await import("../src/product/knowledge-search.ts");
+  const { conversationLimitsRemoved, unknownSpendAdmits } = await import("../src/studio/limits.ts");
+  const { releasedExpect } = await import("./lib/mode-vars.mjs");
+  const paid = { MIRA_PAID_EXECUTION: "true", MIRA_THINK_EXPERIMENT_ID: "pilot-2026-12", AI_GATEWAY_ID: "g", MIRA_THINK_SPECIALIST_ENABLED: "true", MIRA_KNOWLEDGE_INDEX: {} };
+  const testEnv = { ...paid, MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST" }, prod = { ...paid, MIRA_ENV: "company-dev" };
+  for (const e of [testEnv, prod]) {
+    assert.equal(A.recordsEnabled(e), true); assert.equal(A.largeDocumentsEnabled(e), true); assert.equal(utilityProblem(e), null);
+    assert.equal(A.workspaceTools(true, false, true, true, false, A.largeDocumentsEnabled(e), A.recordsEnabled(e)).includes("proposeContactLog"), true);
+  }
+  assert.equal(A.workspaceProfile({ ...prod, MIRA_THINK_MODEL: A.SOL_MODEL }).maxSteps, 40, "Production turns get the large-document profile");
+  assert.equal(A.workspaceProfile({ ...prod, MIRA_THINK_MODEL: A.SOL_MODEL }).requestUsd, 2, "with Production's own per-request reservation");
+  // Kept on company-test only: audio (ADR-86 authorization), the failed-turn diagnostic, the specialist (F6), RAG (ADR-88) and the test spending rules.
+  assert.equal(audioProblem(testEnv), null); assert.match(audioProblem(prod), /not enabled in this environment/);
+  assert.equal(A.turnDiagnostics(testEnv), true); assert.equal(A.turnDiagnostics(prod), false);
+  assert.equal(A.specialistEnabled(prod), false); assert.equal(knowledgeSearchEnabled(prod), false);
+  assert.equal(conversationLimitsRemoved(prod), false); assert.equal(unknownSpendAdmits(prod), false);
+  // Any other target, or Production claiming the TEST indicator without the company-test identity: nothing new.
+  for (const e of [{ ...paid }, { ...paid, MIRA_ENV: "mira-dev" }, { ...paid, MIRA_ENV: "personal" }, { ...paid, MIRA_ENV: "company-test" }]) {
+    assert.equal(A.recordsEnabled(e), false, JSON.stringify(e.MIRA_ENV)); assert.equal(A.largeDocumentsEnabled(e), false); assert.match(utilityProblem(e), /not enabled/);
+  }
+  assert.equal(A.audioEnabled({ ...prod, MIRA_ENV_INDICATOR: "TEST" }), false); assert.equal(A.turnDiagnostics({ ...prod, MIRA_ENV_INDICATOR: "TEST" }), false);
+  assert.deepEqual(releasedExpect("company-dev"), { largeDocuments: true, records: true, audio: false });
+  assert.deepEqual(releasedExpect("company-test"), { largeDocuments: true, records: true, audio: true });
+  assert.deepEqual(releasedExpect("mira-dev"), { largeDocuments: false, records: false, audio: false });
+});
+
 await test("company-test: no cumulative conversation ceiling (Writer/Judge/Revision case budget, Think counts); per-run limits stay; other environments unchanged", async () => {
   const { limitsOf, conversationLimitsRemoved } = await import("../src/studio/limits.ts");
   const { reserveRun, writerReservationUsd } = await import("../src/studio/ledger-core.ts");

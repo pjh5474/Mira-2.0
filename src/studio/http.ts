@@ -1,6 +1,6 @@
 // Shared by the Studio API routes: JSON responses, identifiers and limits, the case ledger and agent stubs, and run views.
 import { gatewayConfigured } from "../runtime/gateway";
-import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, specialistEnabled, largeDocumentsEnabled, specialistConfigured } from "../runtime/think-accounting";
+import { ACTIVE_TOOLS, THINK_PROFILE, TIMELINE_PROFILE, TIMELINE_TOOLS, originalsEnabled, workspaceProfile, workspaceProfileName, thinkRequestUsd, workspaceFlag, workspaceProfileReady, workspaceTools, pilotEnvelope, specialistEnabled, largeDocumentsEnabled, specialistConfigured, recordsEnabled, audioEnabled } from "../runtime/think-accounting";
 import { environmentIndicator } from "../runtime/environment";
 import { thinkRoute } from "../runtime/pricing";
 import { thinkBilling, thinkUnavailableReason, type ThinkGateEnv } from "../runtime/think-gate";
@@ -66,8 +66,11 @@ export const studioConfig = (env: Env) => ({
   thinkBilling: thinkBilling(env as ThinkGateEnv) ?? "invalid",
   // F6: the procedural specialist. `thinkSpecialistEnabled` is the EFFECTIVE state (switch, trusted company-test identity, and a Think
   // workspace with originals that can offer it); `thinkSpecialistConfigured` is the switch alone. Booleans only.
-  // Large-document reading (2026-12-11): the effective company-TEST profile and tools (extractDocument, larger text openings).
+  // Released capabilities (2026-12-12): large-document reading and the record tools with automatic organization (company-test and
+  // Production); audio transcription (company-test only). Effective environment gates; booleans only.
   thinkLargeDocuments: largeDocumentsEnabled(env),
+  thinkRecords: recordsEnabled(env),
+  audioTranscription: audioEnabled(env),
   thinkSpecialistEnabled: specialistEnabled(env) && originalsEnabled(env) && workspaceProfileReady(env)
     && thinkUnavailableReason(env as ThinkGateEnv, env.MIRA_THINK_MODEL ?? "", "case-00000000-0000-0000-0000-000000000000") === null,
   thinkSpecialistConfigured: specialistConfigured(env),

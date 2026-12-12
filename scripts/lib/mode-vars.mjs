@@ -92,6 +92,8 @@ export function evaluationFlagProblems(t, cmd, flags) {
   return out;
 }
 /** The specialist state a company-test Think preset deploys: on by default there (owner, 2026-12-11), off elsewhere and for Echo. */
+/** Expected effective capability gates by target (2026-12-12): large documents and record tools on company-test and company-dev, audio on company-test only. */
+export const releasedExpect = (env) => ({ largeDocuments: env === "company-test" || env === "company-dev", records: env === "company-test" || env === "company-dev", audio: env === "company-test" });
 export function specialistDefault(t, cmd, flags) {
   if (cmd === "product-echo" || t.env !== "company-test") return false;
   return !flags.includes("--no-specialist");
@@ -254,7 +256,9 @@ export function violations(mode, s, expect = {}) {
   // --specialist); off for the direct-Think control arm, Echo restoration, emergency shutdown and every other preset.
   // ADR-88: Knowledge RAG, in every mode: effective on company-test, off elsewhere.
   out.push(...knowledgeStatusProblems(s, expect.knowledgeSearch));
-  if (expect.largeDocuments !== undefined && s.thinkLargeDocuments !== expect.largeDocuments) out.push(`large-document reading is ${s.thinkLargeDocuments === true ? "on" : "off"}, expected ${expect.largeDocuments ? "on (company-test)" : "off"}`);
+  if (expect.records !== undefined && s.thinkRecords !== expect.records) out.push(`record tools and automatic organization are ${s.thinkRecords === true ? "on" : "off"}, expected ${expect.records ? "on" : "off"}`);
+  if (expect.audio !== undefined && s.audioTranscription !== expect.audio) out.push(`audio transcription is ${s.audioTranscription === true ? "on" : "off"}, expected ${expect.audio ? "on (company-test)" : "off"}`);
+  if (expect.largeDocuments !== undefined && s.thinkLargeDocuments !== expect.largeDocuments) out.push(`large-document reading is ${s.thinkLargeDocuments === true ? "on" : "off"}, expected ${expect.largeDocuments ? "on" : "off"}`);
   if (typeof s.thinkSpecialistEnabled !== "boolean") out.push("status does not report the effective specialist state (thinkSpecialistEnabled)");
   else if (s.thinkSpecialistEnabled !== (expect.specialist === true)) out.push(`the specialist is ${s.thinkSpecialistEnabled ? "ENABLED" : "disabled"}, expected ${expect.specialist === true ? "enabled (evaluation arm)" : "disabled"}`);
   // PF-11: the rollback floor (expect.productFloor; scripts/mode.mjs sets it for every mode): code below the Product isolation floor

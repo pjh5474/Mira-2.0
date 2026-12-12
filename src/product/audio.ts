@@ -8,7 +8,7 @@
 import { unknownSpendAdmits } from "../studio/limits";
 import type { OrganizationStore } from "./organization";
 import { parseBudget } from "../runtime/budget-config";
-import { pilotEnvelope, recordsEnabled } from "../runtime/think-accounting";
+import { audioEnabled, pilotEnvelope } from "../runtime/think-accounting";
 import { sha256Hex } from "../runtime/workspace";
 import { handleStudio } from "../studio/api";
 import { connectSource } from "./workspace";
@@ -23,8 +23,8 @@ const refuse = (r: { status: number; error: string }) => json({ error: r.error }
 type E = Env & { MIRA_STT_MODEL?: string; MIRA_THINK_EXPERIMENT_ID?: string; MIRA_THINK_EXPERIMENT_CAP_USD?: string; MIRA_PAID_EXECUTION?: string; AI_GATEWAY_ID?: string };
 
 export const sttModel = (env: E) => (env.MIRA_STT_MODEL && Object.hasOwn(STT_MODELS, env.MIRA_STT_MODEL) ? env.MIRA_STT_MODEL : DEFAULT_STT_MODEL);
-/** Audio transcription runs where Operational Records run (company-test), with paid execution and a pilot envelope to book on. */
-export const audioProblem = (env: E) => !recordsEnabled(env) ? "audio transcription is not enabled in this environment"
+/** Audio transcription runs only on company-test (audioEnabled), with paid execution and a pilot envelope to book on. */
+export const audioProblem = (env: E) => !audioEnabled(env) ? "audio transcription is not enabled in this environment"
   : env.MIRA_PAID_EXECUTION !== "true" || !pilotEnvelope(env) ? "audio transcription needs paid execution and the pilot envelope" : !env.AI_GATEWAY_ID ? "the AI Gateway is not configured" : null;
 
 function base64(bytes: Uint8Array) {
