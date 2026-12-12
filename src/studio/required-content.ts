@@ -137,6 +137,11 @@ export interface AssessmentContext {
 
 const norm = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
 const key = (s: string) => norm(s);
+/**
+ * A value as text that can appear in the document: without the planner's evidence markers ("[ev-0002]"), which point to where a value was
+ * read and are never part of the document (company-test 2026-12-12: an approved value carrying its marker could not match anything).
+ */
+const valueText = (s: string) => s.replace(/\s*[[(（]\s*ev-\d{4,6}(?:\s*[,;]\s*ev-\d{4,6})*\s*[\])）]/g, "").trim();
 /** Values shorter than this (after normalization) are too generic to identify by text ("1", "Yes", "N/A"). */
 const MIN_VERIFIABLE = 4;
 const worst = (issues: Exclude<Attention, null>[]): Attention => SEVERITY.find((a) => issues.includes(a)) ?? null;
@@ -201,10 +206,10 @@ export function assessRequiredContent(contract: RequiredItem[] | undefined, repo
     else if (r.status === "placeholder") issues.push(r.verifiedInSources ? "verified_but_omitted" : "unresolved_mandatory");
     else {
       // Included. A specified item is checked against the APPROVED value; a differing reported value is a conflict, never a pass.
-      documentCheck = check(c.basis === "specified" ? c.value : r.value);
+      documentCheck = check(valueText((c.basis === "specified" ? c.value : r.value) ?? ""));
       const ci = checkIssue(documentCheck);
       if (ci) issues.push(ci);
-      if (c.basis === "specified" && c.value && r.value !== undefined && norm(r.value) !== norm(c.value)) {
+      if (c.basis === "specified" && c.value && r.value !== undefined && norm(valueText(r.value)) !== norm(valueText(c.value))) {
         issues.push("value_conflict"); notes.push("the value the Writer reports differs from the approved value");
       }
       if (c.basis === "to_resolve_from_sources" || c.basis === "specified") {

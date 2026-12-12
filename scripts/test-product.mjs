@@ -218,6 +218,11 @@ await test("required content: verified-but-omitted, owner action, document check
   const inc = (value) => JSON.stringify({ items: [{ item: "visit date", status: "included", ...(value === undefined ? {} : { value }) }] });
   const one = (value, parts = [{ part: "body", text: "Visit 2026-11-02; Yes" }]) => assessRequiredContent([contract[2]], inc(value), parts).items[0];
   assert.deepEqual(one(undefined).documentCheck, { status: "text_present", parts: ["body"] });
+  // company-test 2026-12-12: the planner's evidence marker is not part of the value; a different value is still a conflict.
+  const marked = [{ item: "visit date", basis: "specified", value: "2026-11-02 [ev-0002]", sources: ["11.md"] }];
+  const m1 = assessRequiredContent(marked, inc("2026-11-02"), [{ part: "body", text: "Visit 2026-11-02" }]).items[0];
+  assert.deepEqual(m1.documentCheck, { status: "text_present", parts: ["body"] }); assert.ok(!m1.issues.includes("value_conflict"));
+  assert.ok(assessRequiredContent(marked, inc("2026-11-03"), [{ part: "body", text: "Visit 2026-11-02" }]).items[0].issues.includes("value_conflict"));
   assert.equal(one("Yes").attention, "value_conflict");
   assert.equal(one("2026-11-02", null).documentCheck.status, "unverified");
   assert.equal(assessRequiredContent([contract[2]], inc("2026-11-02"), null).needsAttention, true);
