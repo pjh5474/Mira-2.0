@@ -1,7 +1,7 @@
 // The document registry: registration, listing, version reads (with the revocation linearization point) and Company Knowledge.
 import { AUDIO_NAME } from "../../runtime/transcript";
 import { orgAllows, projectAllows, scopeReadable, type DocScope } from "../permissions";
-import { DENIED, KNOWLEDGE_KINDS, NOT_FOUND, fail, id, type Fail, type Row } from "./common";
+import { DENIED, KNOWLEDGE_KINDS, NOT_FOUND, fail, type Fail, type Row } from "./common";
 import type { DocumentMeta, KnowledgeMeta } from "../organization";
 import type { OrgCtx } from "./context";
 

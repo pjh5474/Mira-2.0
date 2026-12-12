@@ -1,8 +1,8 @@
 // Audio recordings and transcripts (ADR-86): registration at the audio's scope, background transcription booked once per recording,
 // corrected transcripts as new versions, and recordings described in a conversation (suggested sites never override the user).
 import { AUDIO_NAME, TRANSCRIPT_NAME } from "../../runtime/transcript";
-import { type AnyContent } from "../operational-records";
-import { DENIED, NOT_FOUND, fail, id, type Row } from "./common";
+import type { AnyContent } from "../operational-records";
+import { DENIED, NOT_FOUND, fail, type Row } from "./common";
 import { RECOVERY_RETRY_MS, STALE_TRANSCRIPTION_MS } from "./enrichment";
 import * as Records from "./records";
 import * as Enrichment from "./enrichment";

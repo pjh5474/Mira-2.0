@@ -3,7 +3,7 @@
 import { VISIT_EVENTS, rulesProblem, visitDeadlines, type CalendarYear, type DeadlineContext, type MonitoringRules } from "../monitoring";
 import { projectAllows, type ProjectRole } from "../permissions";
 import { recordTitle, type AnyContent } from "../operational-records";
-import { DENIED, NOT_FOUND, fail, id, type Row } from "./common";
+import { DENIED, NOT_FOUND, fail, type Row } from "./common";
 import * as Records from "./records";
 import type { RecordFilter } from "../organization";
 import type { OrgCtx } from "./context";

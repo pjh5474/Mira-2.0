@@ -4,16 +4,11 @@
 // these records; the Worker only authenticates and asks. Deny by default. This store is a logical tenant boundary inside shared platform
 // infrastructure, not dedicated infrastructure, and not by itself complete tenant security: the Worker routes, R2 key checks, agent-tool
 // scoping and Studio/operator guards are the other layers.
-import { AUDIO_NAME, TRANSCRIPT_NAME } from "../runtime/transcript";
-import { VISIT_EVENTS, rulesProblem, visitDeadlines, type CalendarYear, type DeadlineContext, type MonitoringRules } from "./monitoring";
+import type { CalendarYear, MonitoringRules } from "./monitoring";
 import { DurableObject } from "cloudflare:workers";
-import { orgAllows, projectAllows, promotionScope, scopeReadable, ORG_ROLES, PROJECT_ROLES, SITE_LIMITED,
-  type DocScope, type MemberView, type OrgAction, type OrgRole, type ProjectAction, type ProjectRole } from "./permissions";
+import { projectAllows, ORG_ROLES, PROJECT_ROLES, type OrgRole, type ProjectRole } from "./permissions";
 import type { KnowledgeCandidate } from "./knowledge-search";
-import { isoDate, type RecordEvidence } from "./communication-record";
-import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem,
-  type AnyContent, type MilestoneContent, type OperationalContent } from "./operational-records";
-import type { ContactLogContent } from "./communication-record";
+import type { RecordEvidence } from "./communication-record";
 import { CONVERSATION_SOURCES, DENIED, KNOWLEDGE_KINDS, NOT_FOUND, fail, id, seoulDate, type Fail, type KnowledgeKind, type Row } from "./org/common";
 import { storeContext } from "./org/context";
 import * as Home from "./org/home";
@@ -31,7 +26,6 @@ import * as Enrichment from "./org/enrichment";
 import { RECOVERY_RETRY_MS, STALE_ENRICHMENT_MS, STALE_TRANSCRIPTION_MS } from "./org/enrichment";
 import * as Qa from "./org/qa";
 import * as Records from "./org/records";
-import type { RecordSource, StoredEvidence } from "./org/records";
 import * as Notes from "./org/notes";
 export { noteSnapshotText } from "./org/notes";
 

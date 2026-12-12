@@ -1,13 +1,10 @@
 // Project Q&A: threads, posts, confirmation and publication with pinned evidence. Participation never grants access by itself: every
 // reader must be able to read what the thread's snapshots rest on. A publication is fixed (scope, applicability); changing it supersedes.
 import { projectAllows, scopeReadable, SITE_LIMITED } from "../permissions";
-import { DENIED, NOT_FOUND, fail, id, seoulDate, type Row } from "./common";
-import { type QaPin } from "../organization";
-import { type QaDependency } from "../organization";
-import { type QaCoverage } from "../organization";
+import { DENIED, NOT_FOUND, fail, seoulDate, type Row } from "./common";
+import type { QaPin, QaDependency, QaCoverage, OrganizationStore } from "../organization";
 import * as Records from "./records";
 import * as Notes from "./notes";
-import { type OrganizationStore } from "../organization";
 import type { OrgCtx } from "./context";
 
 export type QaEvidence = QaPin | QaDependency | QaCoverage;

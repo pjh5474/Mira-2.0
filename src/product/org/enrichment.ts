@@ -1,7 +1,7 @@
 // Background organization of notes and Q&A (titles, summaries, categories) and recovery of lost background bookings (enrichment and
 // transcription). Runs from the store's alarm; never blocks a save, and a user's own edits always win over a generated value.
-import { NOT_FOUND, fail, id } from "./common";
-import { type EnrichResult } from "../organization";
+import { NOT_FOUND, fail } from "./common";
+import type { EnrichResult } from "../organization";
 import * as Notes from "./notes";
 import * as Qa from "./qa";
 import type { OrgCtx } from "./context";

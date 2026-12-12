@@ -1,6 +1,6 @@
 // Usage scope, activity cases, the audit log view and the records export (metadata only; never document content).
-import { type MonitoringRules } from "../monitoring";
-import { DENIED, NOT_FOUND, id, type Row } from "./common";
+import type { MonitoringRules } from "../monitoring";
+import { DENIED, NOT_FOUND, type Row } from "./common";
 import * as Monitoring from "./monitoring";
 import * as Documents from "./documents";
 import { SCHEMA_VERSION } from "../organization";

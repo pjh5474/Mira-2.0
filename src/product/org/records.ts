@@ -1,12 +1,10 @@
 // Communication and operational records: proposal from a conversation, the CRA's decision, ownership, listing and the record views.
 // Readability follows the record's sources (a record is never wider than what it rests on).
 import { projectAllows, promotionScope, scopeReadable, SITE_LIMITED, type DocScope } from "../permissions";
-import { isoDate, type RecordEvidence } from "../communication-record";
+import { isoDate, type RecordEvidence, type ContactLogContent } from "../communication-record";
 import { INACTIVE_STATES, TRACKABLE_ITEMS, futureActualDates, itemDigest, linkedIssue, mapRefs, ownable, parseRecord, recordColumns, recordDates, recordRefs, recordTitle, trackedItems, verifiedProblem, type AnyContent, type MilestoneContent, type OperationalContent } from "../operational-records";
-import type { ContactLogContent } from "../communication-record";
 import { DENIED, NOT_FOUND, fail, id, seoulDate, type Row } from "./common";
-import { type RecordFilter } from "../organization";
-import { type OwnerChoice } from "../organization";
+import type { RecordFilter, OwnerChoice } from "../organization";
 import type { OrgCtx } from "./context";
 
 // ---- Operational Records: Contact Log (schema 10) ----------------------------------------------------------------------------------
