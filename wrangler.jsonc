@@ -167,6 +167,8 @@
         }
       }],
       "r2_buckets": [{ "binding": "MIRA_FILES", "bucket_name": "mira-files-company-dev" }],
+      // Knowledge RAG in Production (owner, 2026-12-13): its own private namespace; company-test keeps mira-company-test.
+      "ai_search_namespaces": [{ "binding": "MIRA_KNOWLEDGE_INDEX", "namespace": "mira-company-dev" }],
       "ai": { "binding": "AI" },
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "rules": [{ "type": "Text", "globs": ["**/*.md", "**/*.py", "**/*.html", "**/*.txt"], "fallthrough": true }],

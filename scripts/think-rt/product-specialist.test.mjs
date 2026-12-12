@@ -166,8 +166,8 @@ test("ADR-84: the child cannot read outside its grant or beyond its read and cal
   assert.equal(await c.h.agent(c.id, "testReaderCalls"), 2);
 });
 
-test("F6: the specialist switch alone admits nothing outside the trusted company-test identity, and status reports the effective state", async (t) => {
-  for (const identity of [{}, { MIRA_ENV: "company-dev" }, { MIRA_ENV: "company-test" }, { MIRA_ENV: "company-dev", MIRA_ENV_INDICATOR: "TEST" }]) {
+test("F6: the specialist switch alone admits nothing outside company-test (TEST) and Production (company-dev), and status reports the effective state", async (t) => {
+  for (const identity of [{}, { MIRA_ENV: "mira-dev" }, { MIRA_ENV: "company-test" }, { MIRA_ENV: "personal", MIRA_ENV_INDICATOR: "TEST" }]) {
     const c = await conversation(t, { ...BASE, ...identity, MIRA_THINK_SPECIALIST_ENABLED: "true" });
     const r = await c.turn("Which clock applies?", [text("ok")]);
     assert.ok(!r.tools(0).includes("consultProcedure"), `not offered with ${JSON.stringify(identity)}`);

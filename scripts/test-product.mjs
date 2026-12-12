@@ -3041,7 +3041,7 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   assert.equal(modeVars("product-live", { ...opts, experimentId: "wren-eval-2", capUsd: "4.00", specialist: true }).MIRA_THINK_SPECIALIST_ENABLED, "true");
   const { specialistDefault } = await import("./lib/mode-vars.mjs");
   assert.equal(specialistDefault(TARGETS["company-test"], "product-live", []), true); assert.equal(specialistDefault(TARGETS["company-test"], "product-live", ["--no-specialist"]), false);
-  assert.equal(specialistDefault(TARGETS["company-test"], "product-echo", []), false); assert.equal(specialistDefault(TARGETS["company-dev"], "product-live", []), false);
+  assert.equal(specialistDefault(TARGETS["company-test"], "product-echo", []), false); assert.equal(specialistDefault(TARGETS["company-dev"], "product-live", []), true, "Production too (2026-12-13)"); assert.equal(specialistDefault(TARGETS["dev"], "product-live", []), false);
   assert.throws(() => modeVars("product-echo", { specialist: true }), /--specialist/);
   assert.ok(productConfigIssues("product-echo", { ...modeVars("product-echo"), MIRA_THINK_SPECIALIST_ENABLED: "true" }).some((x) => /SPECIALIST/.test(x)));
   assert.deepEqual(productConfigIssues("product-live", { ...live, MIRA_THINK_SPECIALIST_ENABLED: "true" }).filter((x) => /SPECIALIST/.test(x)), []);
@@ -3049,10 +3049,11 @@ await test("Continuous pilot preset: monthly envelope, owner cap, reuse across r
   assert.deepEqual(evaluationFlagProblems(TARGETS["company-dev"], "product-think", []), []);
   for (const cmd of ["product-live", "product-pilot"]) assert.deepEqual(evaluationFlagProblems(TARGETS["company-test"], cmd, ["--specialist"]), [], cmd);
   for (const [env, cmd] of [["company-dev", "product-think"], ["company-test", "product-live"], ["company-test", "product-echo"], ["company-test", "product-pilot"]]) {
-    if (env !== "company-test" || cmd === "product-echo") assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--specialist"]).length, 1, `${env} ${cmd}`);
+    if (cmd === "product-echo") assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--specialist"]).length, 1, `${env} ${cmd}`);
     assert.equal(evaluationFlagProblems(TARGETS[env], cmd, ["--continue-experiment"]).length, 1, `${env} ${cmd}`);
   }
-  for (const t of Object.values(TARGETS).filter((x) => x.env !== "company-test")) assert.equal(evaluationFlagProblems(t, "product-think", ["--specialist"]).length, 1, t.env);
+  for (const t of Object.values(TARGETS).filter((x) => !["company-test", "company-dev"].includes(x.env))) assert.equal(evaluationFlagProblems(t, "product-think", ["--specialist"]).length, 1, t.env);
+  assert.deepEqual(evaluationFlagProblems(TARGETS["company-dev"], "product-pilot", ["--no-specialist"]), [], "Production may deploy without the specialist");
   // F1: --continue-experiment needs the existing cohort under its admitted identity; Luna-to-Sol under the same id is refused.
   const { continuationProblems } = await import("./lib/mode-vars.mjs");
   const lunaArm = modeVars("product-think", th), specArm = modeVars("product-think", { ...th, specialist: true });
@@ -3105,7 +3106,7 @@ await test("TEST indicator: only from trusted configuration, in Product /me and 
   } finally { if (before === undefined) delete env.MIRA_ENV_INDICATOR; else env.MIRA_ENV_INDICATOR = before; }
 });
 
-await test("released capabilities (2026-12-12): record tools, automatic organization and large documents in company-test and Production; audio, diagnostics, specialist and RAG stay company-test; no other target", async () => {
+await test("released capabilities (2026-12-13): all six (records, organization, large documents, audio, specialist, RAG) in company-test and Production; diagnostics and test spending rules stay company-test; no other target", async () => {
   const A = await import("../src/runtime/think-accounting.ts");
   const { audioProblem } = await import("../src/product/audio.ts");
   const { utilityProblem } = await import("../src/runtime/utility-models.ts");
@@ -3120,21 +3121,24 @@ await test("released capabilities (2026-12-12): record tools, automatic organiza
   }
   assert.equal(A.workspaceProfile({ ...prod, MIRA_THINK_MODEL: A.SOL_MODEL }).maxSteps, 40, "Production turns get the large-document profile");
   assert.equal(A.workspaceProfile({ ...prod, MIRA_THINK_MODEL: A.SOL_MODEL }).requestUsd, 2, "with Production's own per-request reservation");
-  // Kept on company-test only: audio (ADR-86 authorization), the failed-turn diagnostic, the specialist (F6), RAG (ADR-88) and the test spending rules.
-  assert.equal(audioProblem(testEnv), null); assert.match(audioProblem(prod), /not enabled in this environment/);
-  { const { uploadRecording } = await import("../src/product/http/uploads.ts");
+  assert.equal(audioProblem(testEnv), null); assert.equal(audioProblem(prod), null, "audio in Production (owner, 2026-12-13)");
+  assert.equal(A.specialistEnabled(prod), true); assert.equal(knowledgeSearchEnabled(prod), true);
+  assert.equal(knowledgeSearchEnabled({ ...prod, MIRA_KNOWLEDGE_INDEX: undefined }), false, "only with its binding");
+  // Kept on company-test only: the failed-turn diagnostic and the test spending rules.
+  { const { uploadRecording } = await import("../src/product/http/uploads.ts"); const prod = { ...paid, MIRA_ENV: "mira-dev" };
     let touched = false; const org = new Proxy({}, { get: () => () => { touched = true; return { ok: true }; } });
     const r = await uploadRecording(new Request("https://x/", { method: "PUT", body: "x", headers: { "content-length": "1" } }), { ...prod, MIRA_FILES: org }, new URL("https://x/?name=call.m4a"), org, "o", "u", "p", null);
-    assert.equal(r.status, 409, "Production refuses a recording upload"); assert.match((await r.json()).error, /not enabled/); assert.equal(touched, false, "before storing or registering anything"); }
+    assert.equal(r.status, 409, "a target without audio refuses a recording upload"); assert.match((await r.json()).error, /not enabled/); assert.equal(touched, false, "before storing or registering anything"); }
   assert.equal(A.turnDiagnostics(testEnv), true); assert.equal(A.turnDiagnostics(prod), false);
-  assert.equal(A.specialistEnabled(prod), false); assert.equal(knowledgeSearchEnabled(prod), false);
   assert.equal(conversationLimitsRemoved(prod), false); assert.equal(unknownSpendAdmits(prod), false);
   // Any other target, or Production claiming the TEST indicator without the company-test identity: nothing new.
   for (const e of [{ ...paid }, { ...paid, MIRA_ENV: "mira-dev" }, { ...paid, MIRA_ENV: "personal" }, { ...paid, MIRA_ENV: "company-test" }]) {
     assert.equal(A.recordsEnabled(e), false, JSON.stringify(e.MIRA_ENV)); assert.equal(A.largeDocumentsEnabled(e), false); assert.match(utilityProblem(e), /not enabled/);
+    assert.equal(A.audioEnabled(e), false); assert.equal(A.specialistEnabled(e), false); assert.equal(knowledgeSearchEnabled(e), false);
   }
-  assert.equal(A.audioEnabled({ ...prod, MIRA_ENV_INDICATOR: "TEST" }), false); assert.equal(A.turnDiagnostics({ ...prod, MIRA_ENV_INDICATOR: "TEST" }), false);
-  assert.deepEqual(releasedExpect("company-dev"), { largeDocuments: true, records: true, audio: false });
+  assert.equal(A.turnDiagnostics({ ...prod, MIRA_ENV_INDICATOR: "TEST" }), false, "Production claiming TEST gets no test diagnostics");
+  assert.equal(conversationLimitsRemoved({ ...prod, MIRA_ENV_INDICATOR: "TEST" }), false);
+  assert.deepEqual(releasedExpect("company-dev"), { largeDocuments: true, records: true, audio: true });
   assert.deepEqual(releasedExpect("company-test"), { largeDocuments: true, records: true, audio: true });
   assert.deepEqual(releasedExpect("mira-dev"), { largeDocuments: false, records: false, audio: false });
 });

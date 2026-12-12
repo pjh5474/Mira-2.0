@@ -25,14 +25,13 @@ export const SPECIALIST_CHILD_TOOLS = ["readProcedure"] as const;
  */
 export const SPECIALIST_LIMITS = { childCalls: 3, reads: 2, synthesisCalls: 2, questionChars: 2000, findingChars: 6000, documents: 4 } as const;
 /**
- * F6: the specialist is an evaluation-only capability. It is effective only when switched on AND the deployment's trusted identity is the
- * company TEST environment: MIRA_ENV and MIRA_ENV_INDICATOR come from that environment's own wrangler.jsonc block, never from a request.
- * Anywhere else (Production, company-dev, personal) the switch alone admits nothing.
+ * F6: the specialist is effective only when switched on AND the deployment's trusted identity is company-test (TEST) or, since 2026-12-13
+ * (owner: all capabilities in Production), company-dev. MIRA_ENV and MIRA_ENV_INDICATOR come from the environment's own wrangler.jsonc
+ * block, never from a request. Anywhere else (mira-dev, personal, local) the switch alone admits nothing.
  */
 export const SPECIALIST_ENVIRONMENT = "company-test";
 export const specialistConfigured = (env: Env) => (env as Env & { MIRA_THINK_SPECIALIST_ENABLED?: string }).MIRA_THINK_SPECIALIST_ENABLED === "true";
-export const specialistEnabled = (env: Env) => specialistConfigured(env)
-  && (env as Env & { MIRA_ENV?: string }).MIRA_ENV === SPECIALIST_ENVIRONMENT && (env as Env & { MIRA_ENV_INDICATOR?: string }).MIRA_ENV_INDICATOR === "TEST";
+export const specialistEnabled = (env: Env) => specialistConfigured(env) && releasedCapability(env);
 /**
  * `product` (ADR-70): a product conversation turn also searches and opens the organization's knowledge (findDocuments, openDocument).
  * `specialist` (ADR-84): a Product turn with originals may also consult the procedural specialist.
@@ -92,8 +91,8 @@ export const releasedCapability = (env: Env) => companyTest(env) || (env as Env 
 export const largeDocumentsEnabled = releasedCapability;
 /** Slice 3 record tools in Think (Contact Log, issues, actions, decisions, milestones; text citations) and automatic organization (Workers AI). */
 export const recordsEnabled = releasedCapability;
-/** Audio transcription (ADR-86): company TEST only. Real recordings need a recording, processing and retention authorization, and xAI STT is a separate processor. */
-export const audioEnabled = companyTest;
+/** Audio recordings and transcription (ADR-86; Production by owner decision, 2026-12-13). */
+export const audioEnabled = releasedCapability;
 /** A failed turn's internal reason in its notice (owner, 2026-12-11): a company TEST diagnostic, never shown in Production. */
 export const turnDiagnostics = companyTest;
 export const LARGE_DOCUMENT_PROFILE = { maxSteps: 40, maxOriginalReads: 40, durationMs: 300_000, maxOutputTokens: 8192 } as const;

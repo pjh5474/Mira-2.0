@@ -30,9 +30,10 @@ export function passageOf(raw: string): KnowledgePassage {
 }
 export type KnowledgeSearchBinding = { get(name: string): Pick<AiSearchInstance, "search"> & Partial<Pick<AiSearchInstance, "items">> };
 
-/** The search is effective only in the trusted company-test environment with the namespace binding installed. Production stays dark. */
+/** The search is effective with the namespace binding installed, in company-test (TEST) or, since 2026-12-13 (owner), Production
+ *  (company-dev, its own namespace mira-company-dev). Every other target stays dark. */
 export function knowledgeSearchEnabled(env: Env) {
-  return !!env.MIRA_KNOWLEDGE_INDEX && env.MIRA_ENV === "company-test" && env.MIRA_ENV_INDICATOR === "TEST";
+  return !!env.MIRA_KNOWLEDGE_INDEX && ((env.MIRA_ENV === "company-test" && env.MIRA_ENV_INDICATOR === "TEST") || env.MIRA_ENV === "company-dev");
 }
 
 /** The deployment's effective Knowledge RAG, for the status route and the mode scripts. Identities only. */

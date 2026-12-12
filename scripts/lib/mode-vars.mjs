@@ -88,14 +88,16 @@ export function evaluationFlagProblems(t, cmd, flags) {
   const out = [];
   if (flags.includes("--continue-experiment") && !(cmd === "product-think" && t.env === "company-test")) out.push("--continue-experiment applies only to product-think on --env company-test");
   const spec = ["--specialist", "--no-specialist"].filter((f) => flags.includes(f));
-  if (spec.length && !(t.env === "company-test" && ["product-think", "product-live", "product-pilot"].includes(cmd))) out.push(`${spec.join(" and ")} ${spec.length > 1 ? "apply" : "applies"} only to product-think, product-live or product-pilot on --env company-test`);
+  if (spec.length && !(RELEASE_ENVS.includes(t.env) && ["product-think", "product-live", "product-pilot"].includes(cmd))) out.push(`${spec.join(" and ")} ${spec.length > 1 ? "apply" : "applies"} only to product-think, product-live or product-pilot on --env company-test`);
   return out;
 }
 /** The specialist state a company-test Think preset deploys: on by default there (owner, 2026-12-11), off elsewhere and for Echo. */
 /** Expected effective capability gates by target (2026-12-12): large documents and record tools on company-test and company-dev, audio on company-test only. */
-export const releasedExpect = (env) => ({ largeDocuments: env === "company-test" || env === "company-dev", records: env === "company-test" || env === "company-dev", audio: env === "company-test" });
+export const RELEASE_ENVS = ["company-test", "company-dev"];
+export const releasedExpect = (env) => ({ largeDocuments: RELEASE_ENVS.includes(env), records: RELEASE_ENVS.includes(env), audio: RELEASE_ENVS.includes(env) });
+/** The specialist state a Think preset deploys: on by default on company-test and, since 2026-12-13, Production (company-dev); off elsewhere and for Echo. */
 export function specialistDefault(t, cmd, flags) {
-  if (cmd === "product-echo" || t.env !== "company-test") return false;
+  if (cmd === "product-echo" || !RELEASE_ENVS.includes(t.env)) return false;
   return !flags.includes("--no-specialist");
 }
 

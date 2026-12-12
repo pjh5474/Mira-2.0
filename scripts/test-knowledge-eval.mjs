@@ -162,11 +162,13 @@ test("deployed status: effective on company-test, off elsewhere", () => {
   assert(violations("echo", on, {}).some((p) => /Knowledge RAG/.test(p)));
   assert.equal(evaluationFlagProblems({ env: "company-test" }, "product-think", ["--knowledge-search"]).length, 0, "the evaluation flag is gone");
 });
-test("worker status: effective only with company-test, TEST and the binding", () => {
+test("worker status: effective only with the binding, in company-test (TEST) or Production (company-dev)", () => {
   const env = { MIRA_ENV: "company-test", MIRA_ENV_INDICATOR: "TEST", MIRA_KNOWLEDGE_INDEX: { get() {} } };
   assert.equal(knowledgeSearchStatus(env).effective, true);
   assert.equal(knowledgeSearchStatus({ ...env, MIRA_KNOWLEDGE_INDEX: undefined }).effective, false);
-  assert.equal(knowledgeSearchStatus({ ...env, MIRA_ENV: "company-dev" }).effective, false);
+  assert.equal(knowledgeSearchStatus({ MIRA_ENV: "company-dev", MIRA_KNOWLEDGE_INDEX: { get() {} } }).effective, true);
+  assert.equal(knowledgeSearchStatus({ MIRA_ENV: "company-dev" }).effective, false);
+  assert.equal(knowledgeSearchStatus({ ...env, MIRA_ENV: "mira-dev" }).effective, false);
   assert.equal(knowledgeSearchStatus({ ...env, MIRA_ENV_INDICATOR: undefined }).effective, false);
 });
 await test("index keys: organization folder, version, digest, within 128 characters", async () => {

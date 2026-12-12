@@ -1,4 +1,5 @@
-// ADR-88: the persistent company-test Knowledge RAG index (namespace mira-company-test, instance mira-knowledge).
+// ADR-88: the persistent Knowledge RAG index, instance mira-knowledge in the target's own namespace: mira-company-test, or
+// mira-company-dev for Production (owner, 2026-12-13). Pass --env company-dev for Production; company-test is the default.
 //   node scripts/knowledge-index.mjs create     namespace + instance (idempotent), then the settings read-back
 //   node scripts/knowledge-index.mjs status     settings read-back, item stats
 //   node scripts/knowledge-index.mjs backfill   POST /api/admin/knowledge-index/backfill on company-test (queues every indexable version)
@@ -9,7 +10,9 @@ import { join } from "node:path";
 import { cloudflare, errorsOf } from "../runs/kr-sol-1/common.mjs";
 import { parseJsonc, resolveTarget } from "./lib/mode-vars.mjs";
 
-const NAMESPACE = "mira-company-test", INSTANCE = "mira-knowledge";
+const ENV = process.argv.includes("--env") ? process.argv[process.argv.indexOf("--env") + 1] : "company-test";
+if (!["company-test", "company-dev"].includes(ENV)) throw new Error("--env must be company-test or company-dev");
+const NAMESPACE = `mira-${ENV}`, INSTANCE = "mira-knowledge";
 const NS = `/ai-search/namespaces/${NAMESPACE}`, BASE = `${NS}/instances/${INSTANCE}`;
 // The kr-sol-1 settings, kept: hybrid (vector + trigram keyword, RRF, "and"), threshold 0.4; reranking, rewrite, summary, cache, OCR and the public endpoint off.
 const SETTINGS = { index_method: { vector: true, keyword: true }, fusion_method: "rrf",
@@ -39,7 +42,7 @@ const cmd = process.argv[2];
 if (cmd === "create") {
   let r = await cloudflare("GET", NS);
   if (r.status === 404) {
-    r = await cloudflare("POST", "/ai-search/namespaces", JSON.stringify({ name: NAMESPACE, description: "Mira company-test Knowledge RAG (synthetic data only)" }), { "content-type": "application/json" });
+    r = await cloudflare("POST", "/ai-search/namespaces", JSON.stringify({ name: NAMESPACE, description: `Mira ${ENV} Knowledge RAG` }), { "content-type": "application/json" });
     if (!r.ok) throw new Error(`namespace create: HTTP ${r.status} ${errorsOf(r)}`);
     console.log(`namespace ${NAMESPACE} created`);
   } else if (!r.ok) throw new Error(`namespace read: HTTP ${r.status} ${errorsOf(r)}`);
@@ -53,8 +56,8 @@ if (cmd === "create") {
 } else if (cmd === "status") {
   if ((await readback()).length) process.exit(1);
 } else if (cmd === "backfill") {
-  const target = resolveTarget("status", ["--env", "company-test", "--profile", "company"], { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) }).target;
-  const token = readFileSync(join(homedir(), ".mira", "company-test", "admin-token"), "utf8").trim();
+  const target = resolveTarget("status", ["--env", ENV, "--profile", "company"], { environ: process.env, home: homedir(), config: parseJsonc(readFileSync("wrangler.jsonc", "utf8")) }).target;
+  const token = readFileSync(join(homedir(), ".mira", ENV, "admin-token"), "utf8").trim();
   const r = await fetch(`${target.base}/api/admin/knowledge-index/backfill`, { method: "POST", headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(120_000) });
   console.log(`backfill: HTTP ${r.status} ${await r.text()}`);
   if (!r.ok) process.exit(1);
